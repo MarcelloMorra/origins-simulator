@@ -1071,5 +1071,10 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
   for (let i = 0; i < 20 && g.winner === null; i++) E.draw(g, g.players[0]);
   ok(g.winner === 1, 'HG: pescare a vuoto porta prima o poi alla sconfitta (vince l\'avversario)'); })();
 
+// HH) Random spell generation never produces a LEGENDARY spell (Legion of the Dead / Mirror Mirror)
+(() => { const g = game(); let legendary = false;
+  for (let i = 0; i < 400; i++) { g.players[0].hand = []; E.api.addRandomCard({ g, rng: g.rng }, 0, 'Spell'); const c = g.players[0].hand[0]; if (c && c.rarity === 'Legendary') legendary = true; }
+  ok(!legendary, 'HH: la generazione random di spell non produce mai spell leggendarie'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

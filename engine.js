@@ -421,7 +421,7 @@ const api = {
   // add a specific real card (by code) or a random real card to a player's hand
   addToHand: (ctx, pid, code) => { const c = cardByCode(code); if (c && addCardToHand(ctx.g, pid, { ...c, created: true })) emit(ctx.g, 'onCardToHand', { pid }); },
   addCustomCard: (ctx, pid, cardObj) => { if (addCardToHand(ctx.g, pid, { ...cardObj, created: true })) emit(ctx.g, 'onCardToHand', { pid }); }, // non-pool generated tokens (Little Lamb, Zombie, Billy Goat Gruffs)
-  addRandomCard: (ctx, pid, type) => { const pool = realPool().filter((c) => !type || c.type === type); if (!pool.length) return; if (addCardToHand(ctx.g, pid, { ...pool[Math.floor(ctx.rng() * pool.length)], created: true })) emit(ctx.g, 'onCardToHand', { pid }); },
+  addRandomCard: (ctx, pid, type) => { const pool = realPool().filter((c) => (!type || c.type === type) && !(c.type === 'Spell' && c.rarity === 'Legendary')); if (!pool.length) return; if (addCardToHand(ctx.g, pid, { ...pool[Math.floor(ctx.rng() * pool.length)], created: true })) emit(ctx.g, 'onCardToHand', { pid }); }, // random generation never makes LEGENDARY spells
   toHand: (ctx, pid, card) => addCardToHand(ctx.g, pid, card), // cap-aware push for ability handlers (Koschei)
   randomMinionOfCost: (ctx, cost) => { const pool = realPool().filter((c) => c.type === 'Minion' && c.mana === cost && c.power != null); return pool.length ? pool[Math.floor(ctx.rng() * pool.length)] : null; }, // Magic Mushroom
   // transform a minion in place into another card/stats (base stats, new abilities via code)
@@ -719,7 +719,7 @@ function runMatch(deckA, deckB, seed) {
     g.movedThisRound = false;
     for (const pl of g.players) { pl.spellsThisRound = 0; pl._repeatNext = false; }
     emit(g, 'onRoundStart', {});
-    for (let pi = 0; pi < 2; pi++) if (g.players[pi]._spellbook) { const sp = realPool().filter((c) => c.type === 'Spell'); if (sp.length) addCardToHand(g, pi, { ...sp[Math.floor(g.rng() * sp.length)], created: true }); } // Spellbook
+    for (let pi = 0; pi < 2; pi++) if (g.players[pi]._spellbook) { const sp = realPool().filter((c) => c.type === 'Spell' && c.rarity !== 'Legendary'); if (sp.length) addCardToHand(g, pi, { ...sp[Math.floor(g.rng() * sp.length)], created: true }); } // Spellbook: random spell, never legendary
     for (const p of g.players) draw(g, p);
     // simultaneous hidden play: both plan vs the SAME pre-reveal board, then reveal in PRIORITY order
     const budget = [roundMana(g, g.players[0]), roundMana(g, g.players[1])];
