@@ -24,15 +24,16 @@
  *   [A7] Round cap 12 + tiebreak (fewer destructions, else more damage) — is there a real
  *        turn limit? unknown; only affects games that never reach 2 destructions.
  *   [A8] ✅ a minion fights the SAME round it is revealed (confirmed by Marcello 2026-12-17).
- * COMBAT KEYWORDS — ASSUMED semantics, TODO(verify) with Marcello:
- *   [K1] First Strike: strikes before a non-FS foe; if the foe dies, it deals no riposte.
- *   [K2] Double Attack: attacks a SECOND time ONLY if it SURVIVED the first exchange
- *        (confirmed by Marcello). [K2a] if the across foe died, the 2nd swing hits the barrier.
- *   [K3] Deathtouch: any damage it deals is lethal to the struck minion.
- *   [K4] Trample: when it kills the across minion, excess damage carries to the barrier.
- *   [K5] Shield: negates the first damage instance taken, then is consumed.
- *   [K6] No First Strike on either side → simultaneous; both sides' hits are committed
- *        (a death on one side does not cancel the other's damage).
+ * COMBAT KEYWORDS — all CONFIRMED by Marcello 2026-12-17:
+ *   [K1] ✅ First Strike: strikes before a non-FS foe; if the foe dies, it deals no riposte.
+ *   [K2] ✅ Double Attack: attacks a SECOND time ONLY if it SURVIVED the first exchange.
+ *        [K2a] if the across foe died, the 2nd swing hits the barrier.
+ *   [K3] ✅ Deathtouch: any damage it deals is lethal to the struck minion.
+ *   [K4] ✅ Trample: when it kills the across minion, excess damage carries to the barrier.
+ *   [K5] ✅ Shield: negates the first damage instance taken, then is consumed.
+ *   [K6] ✅ no First Strike either side → simultaneous; both sides' hits are committed.
+ *   [K7] ✅ Snipe N: deals N directly to the enemy barrier in front (ranged, ignores the
+ *        blocker), each round, in addition to normal combat. N parsed from ability text.
  */
 const fs = require('fs');
 const path = require('path');
@@ -118,11 +119,13 @@ function playPhase(g, pid, agent) {
   }
 }
 
+const parseSnipe = (ability) => { const m = /Snipe\s+(\d+)/i.exec(ability || ''); return m ? Number(m[1]) : 0; };
+
 function mkMinion(card) {
   const kw = (card.keywords || []).filter((k) => COMBAT_KW.has(k));
   return {
     code: card.code, name: card.name, power: card.power, health: card.health,
-    kw: new Set(kw), shield: kw.includes('Shield'), justRevealed: true,
+    kw: new Set(kw), shield: kw.includes('Shield'), snipe: parseSnipe(card.ability), justRevealed: true,
   };
 }
 
@@ -140,7 +143,7 @@ const api = {
     shuffle(empties, ctx.g.rng);
     for (const [l, s] of empties.slice(0, count)) {
       const kw = (tok.keywords || []).filter((k) => COMBAT_KW.has(k));
-      ctx.g.board[l][ownerPid][s] = { code: tok.code || 'TOKEN', name: tok.name, power: tok.power, health: tok.health, kw: new Set(kw), shield: kw.includes('Shield'), justRevealed: false };
+      ctx.g.board[l][ownerPid][s] = { code: tok.code || 'TOKEN', name: tok.name, power: tok.power, health: tok.health, kw: new Set(kw), shield: kw.includes('Shield'), snipe: parseSnipe(tok.ability), justRevealed: false };
     }
   },
 };
@@ -204,6 +207,14 @@ function resolvePair(g, lane, slot) {
 }
 
 function combatPhase(g) {
+  // Snipe N: each minion deals N directly to the enemy barrier of its lane (ranged,
+  // ignores the blocker). Fires for minions present at combat start. [K7]
+  for (let lane = 0; lane < LANES; lane++)
+    for (let pid = 0; pid < 2; pid++)
+      for (let slot = 0; slot < SLOTS; slot++) {
+        const mm = g.board[lane][pid][slot];
+        if (mm && mm.snipe) damageBarrier(g, 1 - pid, lane, mm.snipe);
+      }
   for (let lane = 0; lane < LANES; lane++)
     for (let slot = 0; slot < SLOTS; slot++) resolvePair(g, lane, slot);
   // death sweep: fire On Death (while still on board) then remove

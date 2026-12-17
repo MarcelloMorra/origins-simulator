@@ -68,5 +68,13 @@ const at = (g, pid, lane, slot) => g.board[lane][pid][slot];
   const mice = E.collectMinions(g, 0).filter((x) => x.name === 'Mouse');
   ok(mice.length === 2, `H: On Death evoca 2 Mouse (trovati ${mice.length})`); })();
 
+// L) Snipe 2: ranged — hits the enemy barrier (20→18) each round, PLUS normal melee.
+//    Sniper 1/5 (Snipe 2) vs 1/5 blocker: snipe 2 to barrier; melee trades 1 each (both survive).
+(() => { const g = game();
+  put(g, 0, 0, 0, E.mkMinion({ code: 'S', name: 'Sniper', power: 1, health: 5, keywords: [], ability: 'Snipe 2' }));
+  put(g, 1, 0, 0, m(1, 5)); E.combatPhase(g);
+  ok(g.players[1].barriers[0] === 18, `L: Snipe 2 → barriera nemica (att ${g.players[1].barriers[0]}, atteso 18)`);
+  ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).health === 4, 'L: il sniper combatte anche in mischia (1/5→1/4)'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);
