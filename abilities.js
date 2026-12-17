@@ -518,7 +518,20 @@ const ABILITIES = {
   C00143_MB: { onBarrierHit(ctx) { if (ctx.ev.attacker === ctx.self && ctx.ev.ownerPid !== ctx.pid) ctx.api.draw(ctx, ctx.pid); } },
 
   // Baby Bear — "When an enemy damages your barrier here, deal 1 damage to that enemy." (On Death clause deferred)
-  C00147_MB: { onBarrierHit(ctx) { if (ctx.ev.ownerPid === ctx.pid && ctx.ev.lane === ctx.lane && ctx.ev.attacker) ctx.api.deal(ctx, ctx.ev.attacker, 1); } },
+  // Baby Bear — "When an enemy damages your barrier here, deal 1 to that enemy. On Death: Add Papa Bear [4/4] to your hand."
+  C00147_MB: {
+    onBarrierHit(ctx) { if (ctx.ev.ownerPid === ctx.pid && ctx.ev.lane === ctx.lane && ctx.ev.attacker) ctx.api.deal(ctx, ctx.ev.attacker, 1); },
+    onDeath(ctx) { ctx.api.addCustomCard(ctx, ctx.pid, { code: 'PAPABEAR', name: 'Papa Bear', mana: 5, type: 'Minion', power: 4, health: 4 }); },
+  },
+  // Papa Bear (token, cost 5, 4/4) — "...deal 3 to that enemy. On Death: Add Mama Bear [6/6] to your hand."
+  PAPABEAR: {
+    onBarrierHit(ctx) { if (ctx.ev.ownerPid === ctx.pid && ctx.ev.lane === ctx.lane && ctx.ev.attacker) ctx.api.deal(ctx, ctx.ev.attacker, 3); },
+    onDeath(ctx) { ctx.api.addCustomCard(ctx, ctx.pid, { code: 'MAMABEAR', name: 'Mama Bear', mana: 7, type: 'Minion', power: 6, health: 6 }); },
+  },
+  // Mama Bear (token, cost 7, 6/6) — "When an enemy damages your barrier here, destroy that enemy."
+  MAMABEAR: {
+    onBarrierHit(ctx) { if (ctx.ev.ownerPid === ctx.pid && ctx.ev.lane === ctx.lane && ctx.ev.attacker) { const p = ctx.api.posOf(ctx, ctx.ev.attacker); if (p) ctx.api.destroyAt(ctx, { ...p, m: ctx.ev.attacker }); } },
+  },
 
   // Franken Bride — "Rebirth (auto) / When I enter play from the graveyard, heal 4 damage from your barrier here."
   C00181_MB: { fromGraveyard(ctx) { ctx.api.heal(ctx, { barrier: true, pid: ctx.pid, lane: ctx.lane }, 4); } },
@@ -544,12 +557,18 @@ const ABILITIES = {
   C00054_MB: { onMove(ctx) { const f = ctx.ev.from; if (f && ctx.g.board[f.lane][ctx.pid][f.slot] === null) ctx.api.summonAt(ctx, ctx.pid, { name: 'Card Soldier', power: ctx.self.power, health: ctx.self.health }, f.lane, f.slot); } },
 
   // Jekyll — "On Reveal: Heal 3 from ANY other character or barrier here." (transform clause deferred)
+  // Jekyll — "On Reveal: Heal 3 from ANY other char/barrier here. If I'm in hand after combat, I transform into Hyde [5/3]."
   C00070_MB: {
     onReveal(ctx) {
       const opts = ctx.api.laneAllies(ctx).concat(ctx.api.laneEnemies(ctx))
         .concat([{ barrier: true, pid: 0, lane: ctx.lane }, { barrier: true, pid: 1, lane: ctx.lane }]);
       ctx.api.heal(ctx, ctx.api.pick(ctx, opts), 3);
     },
+    transformInHandAfterCombat: () => ({ code: 'HYDE', name: 'Hyde', mana: 4, type: 'Minion', power: 5, health: 3, keywords: ['Trample'] }),
+  },
+  // Hyde (token) — "Trample. If I'm in your hand after combat, I transform into Jekyll [3/5]." (Trample via card keywords)
+  HYDE: {
+    transformInHandAfterCombat: () => ({ code: 'C00070_MB', name: 'Jekyll', mana: 4, type: 'Minion', power: 3, health: 5, keywords: ['On Reveal'] }),
   },
 
   // Heroic Charge (spell) — "Allies have +2⚔ and Trample this round." (approx: applied now, not auto-removed)
@@ -624,7 +643,11 @@ const ABILITIES = {
   },
 
   // Impundulu — "When I attack, add a Lightning Strike to your hand."
-  C00230_MB: { onAttack(ctx) { ctx.api.addToHand(ctx, ctx.pid, 'C00060_SB'); } },
+  // Impundulu — "When I attack, add a Lightning Strike to your hand. Discard it before combat next round (if unused)."
+  C00230_MB: {
+    onAttack(ctx) { ctx.api.addToHand(ctx, ctx.pid, 'C00060_SB'); const h = ctx.g.players[ctx.pid].hand; h[h.length - 1]._impunduluTemp = true; },
+    beforeCombat(ctx) { const h = ctx.g.players[ctx.pid].hand; for (let i = h.length - 1; i >= 0; i--) if (h[i]._impunduluTemp) ctx.api.discard(ctx, ctx.pid, h[i]); },
+  },
 
   // Spellbook (spell) — "For the rest of the game, add a random spell to your hand at the start of each round." (engine honors _spellbook)
   C00167_SB: { cast(ctx) { ctx.g.players[ctx.pid]._spellbook = true; } },

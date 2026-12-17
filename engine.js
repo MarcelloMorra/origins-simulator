@@ -516,8 +516,10 @@ function livingDefender(g, pid, lane) {
 // A free (unblocked) attacker's hit goes to the defending side's Defender if one lives, else barrier.
 function hitBarrierOrDefender(g, attacker, defenderPid, lane) {
   const d = livingDefender(g, defenderPid, lane);
-  if (d) strikeMinion(g, attacker, d, defenderPid, lane); // parry: Defender soaks, no riposte
-  else damageBarrier(g, defenderPid, lane, attacker.power, false, attacker);
+  if (d) { strikeMinion(g, attacker, d, defenderPid, lane); return; } // parry: Defender soaks, no riposte (onAttack fired inside)
+  fireOn(g, attacker, 'onAttack', { lane, barrier: true }); // "when I attack" also fires on a barrier hit (Impundulu, Grendel)
+  if (attacker.health <= 0) return; // onAttack may have killed/removed the attacker
+  damageBarrier(g, defenderPid, lane, attacker.power, false, attacker);
 }
 // Second Double-Attack swing: hit the across minion if still alive, else barrier/Defender. [K2a]
 function secondSwing(g, attacker, defenderPid, lane, slot) {
@@ -588,6 +590,8 @@ function combatPhase(g) {
     for (let pid = 0; pid < 2; pid++)
       for (let slot = 0; slot < SLOTS; slot++) { const m = g.board[lane][pid][slot]; if (m && m.stunned) m.stunned -= 1; }
   emit(g, 'afterCombat', {});
+  // cards that flip while sitting unplayed in hand after combat (Jekyll <-> Hyde)
+  for (const pl of g.players) for (let i = 0; i < pl.hand.length; i++) { const ab = ABILITIES[pl.hand[i].code]; if (ab && ab.transformInHandAfterCombat) pl.hand[i] = ab.transformInHandAfterCombat(pl.hand[i]); }
 }
 
 function damageBarrier(g, ownerPid, lane, dmg, raw, attacker, viaAbility) {

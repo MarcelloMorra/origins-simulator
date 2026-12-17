@@ -851,5 +851,36 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
   const affected = foe.stunned >= 1 || foe.silenced === true || at(g, 1, 0, 0) === null || foe.health < 1 || g.players[1].barriers.reduce((a, x) => a + x, 0) < b1;
   ok(affected, 'FG: Van Helsing\'s Tools risolve uno dei quattro effetti sul nemico'); })();
 
+// FH) Baby Bear — On Death adds Papa Bear [4/4, cost 5] to hand
+(() => { const g = game(); put(g, 0, 0, 0, card('C00147_MB', 'Baby Bear', 2, 1)); put(g, 1, 0, 0, m(9, 9)); E.combatPhase(g);
+  const p = g.players[0].hand.find((c) => c.code === 'PAPABEAR');
+  ok(p && p.mana === 5 && p.power === 4 && p.health === 4, 'FH: Baby Bear morendo aggiunge Papa Bear [4/4] costo 5'); })();
+
+// FH2) Papa Bear — barrier-hit deals 3; On Death adds Mama Bear [6/6, cost 7]
+(() => { const g = game(); put(g, 0, 0, 0, card('PAPABEAR', 'Papa Bear', 4, 4)); const foe = m(3, 9); put(g, 1, 0, 2, foe); E.combatPhase(g);
+  ok(foe.health === 6, 'FH2: Papa Bear — 3 danni al nemico che colpisce la barriera'); })();
+(() => { const g = game(); put(g, 0, 0, 0, card('PAPABEAR', 'Papa Bear', 4, 4)); put(g, 1, 0, 0, m(9, 9)); E.combatPhase(g);
+  const mm = g.players[0].hand.find((c) => c.code === 'MAMABEAR');
+  ok(mm && mm.mana === 7 && mm.power === 6 && mm.health === 6, 'FH2b: Papa Bear morendo aggiunge Mama Bear [6/6] costo 7'); })();
+
+// FH3) Mama Bear — destroys the enemy that damages the barrier here
+(() => { const g = game(); put(g, 0, 0, 0, card('MAMABEAR', 'Mama Bear', 6, 6)); const foe = m(3, 9); put(g, 1, 0, 2, foe); E.combatPhase(g);
+  ok(at(g, 1, 0, 2) === null, 'FH3: Mama Bear distrugge il nemico che colpisce la barriera'); })();
+
+// FI) Jekyll <-> Hyde — a Jekyll left in hand becomes Hyde after combat, and back
+(() => { const g = game(); g.players[0].hand.push({ code: 'C00070_MB', name: 'Jekyll', type: 'Minion', mana: 4, power: 3, health: 5 });
+  E.combatPhase(g);
+  const h = g.players[0].hand.find((c) => c.code === 'HYDE' || c.code === 'C00070_MB');
+  ok(g.players[0].hand.some((c) => c.code === 'HYDE' && c.power === 5), 'FI: Jekyll in mano → Hyde [5/3] dopo il combattimento');
+  E.combatPhase(g);
+  ok(g.players[0].hand.some((c) => c.code === 'C00070_MB' && c.power === 3), 'FI2: Hyde in mano → di nuovo Jekyll [3/5]'); })();
+
+// FJ) Impundulu — Lightning Strike added on attack is discarded next round's before-combat if unused
+(() => { const g = game(); put(g, 0, 0, 0, card('C00230_MB', 'Impundulu', 3, 3)); put(g, 1, 0, 2, m(1, 9)); E.combatPhase(g);
+  ok(g.players[0].hand.some((c) => c.code === 'C00060_SB' && c._impunduluTemp), 'FJ: Impundulu attacca → Lightning Strike temporanea in mano');
+  E.combatPhase(g); // next round's beforeCombat should discard the unused temp card (and add a fresh one on this attack)
+  const temps = g.players[0].hand.filter((c) => c.code === 'C00060_SB' && c._impunduluTemp);
+  ok(temps.length === 1, 'FJ2: la Lightning Strike non usata del round prima viene scartata (ne resta solo la nuova)'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);
