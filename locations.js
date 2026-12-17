@@ -252,6 +252,14 @@ const LOCATIONS = {
   'poltergeist-party': {},
   // The Dollhouse — "Summon a 1/1 copy of a character from your hand here." (at reveal, for each player, a random hand character)
   'the-dollhouse': { init(ctx) { for (let p = 0; p < 2; p++) { const hand = ctx.g.players[p].hand.filter((c) => c.type !== 'Spell' && c.power != null); if (hand.length) { const c = hand[Math.floor(ctx.rng() * hand.length)]; ctx.api.summonAtRandomInLane(ctx, p, { code: c.code, name: c.name, power: 1, health: 1, keywords: c.keywords }, ctx.lane); } } } },
+  // Magic Mushroom — "After you play a character here, transform it into a (random) character that costs 1 more."
+  'magic-mushroom': { onPlay(ctx) { const e = ctx.ev; if (!here(ctx, e)) return; const cost = (e.cost != null ? e.cost : 0) + 1; const src = ctx.api.randomMinionOfCost(ctx, cost); if (src) ctx.api.transform(ctx, e.played, { code: src.code, name: src.name, power: src.power, health: src.health, keywords: src.keywords, ability: src.ability }); } },
+  // Mana Battery — "Keep your leftover mana between rounds." (engine playPhase carries p._manaCarry while present)
+  'mana-battery': {},
+  // Isochronal Equilibrium — "You can only play cards here on even turns." (engine laneBlocksPlay on odd rounds)
+  'isochronal-equilibrium': {},
+  // Narrow Corridor — "You can only play one character at this location each round." (engine laneBlocksPlay)
+  'narrow-corridor': {},
   // The Mad Tea Party — "After you play an ally here, swap it with a random character in your deck."
   'the-mad-tea-party': {
     onPlay(ctx) {

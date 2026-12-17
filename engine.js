@@ -162,8 +162,9 @@ function draw(g, p) {
 // ── a round ──
 function playPhase(g, pid, agent) {
   const p = g.players[pid];
-  p.mana = Math.min(MANA_START + g.round - 1 + (p.manaBonusNext || 0), MANA_CAP) + (p.manaPermanent || 0); // [A5]
+  p.mana = Math.min(MANA_START + g.round - 1 + (p.manaBonusNext || 0), MANA_CAP) + (p.manaPermanent || 0) + (p._manaCarry || 0); // [A5] (+Mana Battery carryover)
   p.manaBonusNext = 0;
+  const battery = g.locations && g.locations.some((l) => l && l.slug === 'mana-battery');
   let move;
   // greedily let the agent play cards until it passes or can't
   while ((move = agent(g, pid))) {
@@ -187,6 +188,7 @@ function playPhase(g, pid, agent) {
     p.hand.splice(handIndex, 1);
     emit(g, 'onPlay', { pid, lane, slot, played: inst, isSpell: false, cost: card.mana });
   }
+  p._manaCarry = battery ? Math.max(0, p.mana) : 0; // Mana Battery: unspent mana carries to next round
 }
 
 function castSpell(g, pid, card, lane, slot) {
@@ -343,6 +345,7 @@ const api = {
   addToHand: (ctx, pid, code) => { const c = cardByCode(code); if (c) { ctx.g.players[pid].hand.push({ ...c, created: true }); emit(ctx.g, 'onCardToHand', { pid }); } },
   addCustomCard: (ctx, pid, cardObj) => { ctx.g.players[pid].hand.push({ ...cardObj, created: true }); emit(ctx.g, 'onCardToHand', { pid }); }, // non-pool generated tokens (Little Lamb, Zombie, Billy Goat Gruffs)
   addRandomCard: (ctx, pid, type) => { const pool = realPool().filter((c) => !type || c.type === type); if (!pool.length) return; ctx.g.players[pid].hand.push({ ...pool[Math.floor(ctx.rng() * pool.length)], created: true }); emit(ctx.g, 'onCardToHand', { pid }); },
+  randomMinionOfCost: (ctx, cost) => { const pool = realPool().filter((c) => c.type === 'Minion' && c.mana === cost && c.power != null); return pool.length ? pool[Math.floor(ctx.rng() * pool.length)] : null; }, // Magic Mushroom
   // transform a minion in place into another card/stats (base stats, new abilities via code)
   transform: (ctx, m, src) => {
     if (!m || !src) return;
@@ -652,6 +655,14 @@ function runMatch(deckA, deckB, seed) {
 }
 
 // ── random agent: returns one legal play or null to stop ──
+// Location play-restrictions: can this player place a character in this lane right now?
+function laneBlocksPlay(g, pid, lane) {
+  const loc = g.locations && g.locations[lane];
+  if (!loc) return false;
+  if (loc.slug === 'isochronal-equilibrium' && g.round % 2 !== 0) return true; // only on even rounds
+  if (loc.slug === 'narrow-corridor') { for (let s = 0; s < SLOTS; s++) { const mm = g.board[lane][pid][s]; if (mm && mm.playedRound === g.round) return true; } } // one char here per round
+  return false;
+}
 function randomAgent(g, pid) {
   const p = g.players[pid];
   const plays = [];
@@ -659,9 +670,11 @@ function randomAgent(g, pid) {
     const c = p.hand[h];
     if (effectiveCost(g, pid, c) > p.mana) continue;
     if (c.type === 'Spell') { plays.push({ handIndex: h, lane: 0, slot: 0 }); continue; } // spell picks its own target
-    for (let lane = 0; lane < LANES; lane++)
+    for (let lane = 0; lane < LANES; lane++) {
+      if (laneBlocksPlay(g, pid, lane)) continue; // Isochronal Equilibrium / Narrow Corridor
       for (let slot = 0; slot < SLOTS; slot++)
         if (g.board[lane][pid][slot] === null) plays.push({ handIndex: h, lane, slot });
+    }
   }
   if (!plays.length) return null;
   if (g.rng() < 0.25) return null; // sometimes hold mana
@@ -687,4 +700,4 @@ if (require.main === module) {
   console.log(`  (atteso: ~50/50, nessun crash, durate plausibili ≤ ${MAX_ROUNDS})`);
 }
 
-module.exports = { runMatch, newGame, loadMinions, loadCards, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, castSpell, emit, effectiveCost, collectMinions, draw, api, LANES, SLOTS };
+module.exports = { runMatch, newGame, loadMinions, loadCards, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, castSpell, emit, effectiveCost, collectMinions, draw, api, playPhase, laneBlocksPlay, LANES, SLOTS };

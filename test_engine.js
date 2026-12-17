@@ -966,5 +966,28 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
   ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).name === 'DeckChar', 'GQ: The Mad Tea Party — il giocato è sostituito da un personaggio del mazzo');
   ok(g.players[0].deck.some((c) => c.code === 'PLAYED'), 'GQ2: ...e il giocato torna nel mazzo'); })();
 
+// ── Location batch L8 ──
+// GR) Magic Mushroom — a character played here transforms into a (random) character costing 1 more
+(() => { const g = game(); atLoc(g, 0, 'magic-mushroom'); const x = m(2, 2, [], 'X', 'X'); put(g, 0, 0, 0, x);
+  E.emit(g, 'onPlay', { pid: 0, lane: 0, slot: 0, played: x, isSpell: false, cost: 3 });
+  // transformed in place: name changed to some real 4-cost minion (power/health differ from 2/2 in general); at minimum its identity changed
+  ok(x.name !== 'X', 'GR: Magic Mushroom — il giocato si trasforma (in un personaggio di costo+1)'); })();
+// GS) Mana Battery — unspent mana carries to next round
+(() => { const g = game(); atLoc(g, 0, 'mana-battery'); g.round = 1;
+  E.playPhase(g, 0, () => null); // play nothing this round
+  ok(g.players[0]._manaCarry === 2, 'GS: Mana Battery — mana non speso (2) messo in carry');
+  g.round = 2; E.playPhase(g, 0, () => null); // round-2 base = 3, +2 carry = 5, nothing spent
+  ok(g.players[0].mana === 5 && g.players[0]._manaCarry === 5, 'GS2: Mana Battery — il carry si somma al round dopo (3+2=5)'); })();
+// GT) Narrow Corridor — blocks a 2nd placement here the same round; a free lane doesn't
+(() => { const g = game(); g.round = 2; atLoc(g, 0, 'narrow-corridor');
+  const mm = m(1, 1); mm.playedRound = 2; put(g, 0, 0, 0, mm); // already played one here this round
+  ok(E.laneBlocksPlay(g, 0, 0) === true, 'GT: Narrow Corridor — blocca la 2ª giocata qui nello stesso round');
+  ok(E.laneBlocksPlay(g, 0, 1) === false, 'GT2: Narrow Corridor — un\'altra corsia non è bloccata'); })();
+// GU) Isochronal Equilibrium — can only play here on even rounds
+(() => { const g = game(); atLoc(g, 0, 'isochronal-equilibrium');
+  g.round = 3; const odd = E.laneBlocksPlay(g, 0, 0);
+  g.round = 4; const even = E.laneBlocksPlay(g, 0, 0);
+  ok(odd === true && even === false, 'GU: Isochronal Equilibrium — bloccata nei round dispari, libera nei pari'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);
