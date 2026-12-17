@@ -58,16 +58,26 @@ const randint = (rng, n) => Math.floor(rng() * n);
 function shuffle(arr, rng) { for (let i = arr.length - 1; i > 0; i--) { const j = randint(rng, i + 1); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
 
 // ── cards ──
-function loadMinions() {
-  const all = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'cards.json'), 'utf8'));
-  // Phase 1: only vanilla-usable minions (have power/health, not tokens).
-  return all.filter((c) => c.type === 'Minion' && c.power != null && c.health != null && !c.isToken);
+// The 55 "hidden in game files" cards on originsvault are NOT in the live game —
+// exclude them from the playable pool so decks/optimizer use only real cards.
+let _hidden = null;
+function hiddenCodes() {
+  if (!_hidden) { try { _hidden = new Set(JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'hidden_codes.json'), 'utf8'))); } catch (_) { _hidden = new Set(); } }
+  return _hidden;
 }
 
-// Phase 3: full playable pool — minions AND spells (spells have mana, no power/health).
+function loadMinions() {
+  const all = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'cards.json'), 'utf8'));
+  const H = hiddenCodes();
+  // Phase 1: only vanilla-usable minions (have power/health, not tokens, not hidden).
+  return all.filter((c) => c.type === 'Minion' && c.power != null && c.health != null && !c.isToken && !H.has(c.code));
+}
+
+// Phase 3: full playable pool — minions AND spells (spells have mana, no power/health); real cards only.
 function loadCards() {
   const all = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'cards.json'), 'utf8'));
-  return all.filter((c) => (c.type === 'Minion' || c.type === 'Spell') && c.mana != null && !c.isToken);
+  const H = hiddenCodes();
+  return all.filter((c) => (c.type === 'Minion' || c.type === 'Spell') && c.mana != null && !c.isToken && !H.has(c.code));
 }
 // code → card template (for return-to-hand); built once.
 let _cardIndex = null;
