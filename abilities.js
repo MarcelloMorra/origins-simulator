@@ -274,6 +274,42 @@ const ABILITIES = {
   // Freeze! (spell) — "Stun ANY character."
   C00124_SB: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (t) ctx.api.stun(ctx, t.m); } },
 
+  // ── Batch 5: REACTIVE effects (event system) ──
+  // ctx.ev = the event payload: onPlay {pid, lane?, slot?, played?, isSpell, card?}, etc.
+
+  // Beast — "When you play an ally, I get +1⚔/+1♥."
+  C00109_MB: { onPlay(ctx) { const e = ctx.ev; if (!e.isSpell && e.pid === ctx.pid && e.played !== ctx.self) ctx.api.buff(ctx, ctx.self, 1, 1); } },
+
+  // Beauty — "When you play an ally, draw a card."
+  C00173_MB: { onPlay(ctx) { const e = ctx.ev; if (!e.isSpell && e.pid === ctx.pid && e.played !== ctx.self) ctx.api.draw(ctx, ctx.pid); } },
+
+  // Lancelot — "After a Good ally enters play here, it gets +2⚔/+2♥."
+  C00047_MB: { onPlay(ctx) { const e = ctx.ev; if (!e.isSpell && e.pid === ctx.pid && e.lane === ctx.lane && e.played && e.played !== ctx.self && e.played.alignment === 'Good') ctx.api.buff(ctx, e.played, 2, 2); } },
+
+  // Lady of the Lake — "When you play a Good character, give it Defender."
+  C00168_MB: { onPlay(ctx) { const e = ctx.ev; if (!e.isSpell && e.pid === ctx.pid && e.played && e.played !== ctx.self && e.played.alignment === 'Good') ctx.api.giveKeyword(ctx, e.played, 'Defender'); } },
+
+  // Glinda — "When you play a spell, give allies +1⚔."
+  C00022_MB: { onPlay(ctx) { if (ctx.ev.isSpell && ctx.ev.pid === ctx.pid) for (const a of ctx.api.allies(ctx)) a.power += 1; } },
+
+  // Queen of the Night — "When you play a spell, deal 2 to the opponent's barrier here."
+  C00270_MB: { onPlay(ctx) { if (ctx.ev.isSpell && ctx.ev.pid === ctx.pid) ctx.api.damageEnemyBarrier(ctx, ctx.lane, 2); } },
+
+  // Big Bad Wolf — "After combat, I get +1⚔/+1♥."
+  C00021_MB: { afterCombat(ctx) { ctx.api.buff(ctx, ctx.self, 1, 1); } },
+
+  // Huntsman — "On Kill: I get +1⚔/+1♥."
+  C00017_MB: { onKill(ctx) { ctx.api.buff(ctx, ctx.self, 1, 1); } },
+
+  // Slime — "When I survive damage, summon a Slime [2/2] on a random space."
+  C00224_MB: { onSurvive(ctx) { ctx.api.summonRandom(ctx, ctx.pid, { name: 'Slime', power: 2, health: 2 }, 1); } },
+
+  // Rapunzel — "Before combat, I get +1⚔/+1♥ for each unspent mana you have."
+  C00174_MB: { beforeCombat(ctx) { const n = ctx.g.players[ctx.pid].mana || 0; if (n > 0) ctx.api.buff(ctx, ctx.self, n, n); } },
+
+  // Pegasus — "After I move, double my ⚔."
+  C00052_MB: { onMove(ctx) { ctx.self.power *= 2; } },
+
   // Three Musketeers — "First Strike (auto) / On Reveal: Summon a Musketeer [2/1] with First Strike on another space here."
   C00072_MB: {
     onReveal(ctx) {

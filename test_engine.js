@@ -309,5 +309,61 @@ const defender = (p, h) => card('DW', 'Wall', p, h, 'Defender');
   E.combatPhase(g); // 3/1 (no Rebirth) vs 9/x -> dies for good
   ok(at(g, 0, 0, 0) === null, 'BF: la seconda morte è definitiva'); })();
 
+// ── Batch 5: reactive event tests ──
+const goodAlly = (p, h) => { const x = m(p, h); x.alignment = 'Good'; return x; };
+
+// BG) Beast — reacts to an ally being played
+(() => { const g = game(); put(g, 0, 0, 0, card('C00109_MB', 'Beast', 2, 3)); put(g, 0, 0, 1, m(2, 2));
+  E.emit(g, 'onPlay', { pid: 0, lane: 0, slot: 1, played: at(g, 0, 0, 1), isSpell: false });
+  ok(at(g, 0, 0, 0).power === 3 && at(g, 0, 0, 0).health === 4, 'BG: Beast +1/+1 quando giochi un alleato'); })();
+
+// BH) Beauty — draws when you play an ally
+(() => { const g = game(); put(g, 0, 0, 0, card('C00173_MB', 'Beauty', 2, 1)); const b = g.players[0].hand.length;
+  E.emit(g, 'onPlay', { pid: 0, played: m(1, 1), isSpell: false });
+  ok(g.players[0].hand.length === b + 1, 'BH: Beauty pesca quando giochi un alleato'); })();
+
+// BI) Lancelot — a Good ally entering HERE gets +2/+2 (not one in another lane)
+(() => { const g = game(); put(g, 0, 0, 0, card('C00047_MB', 'Lancelot', 4, 4));
+  const here = goodAlly(2, 2); put(g, 0, 0, 1, here); const elsewhere = goodAlly(2, 2); put(g, 0, 1, 0, elsewhere);
+  E.emit(g, 'onPlay', { pid: 0, lane: 0, slot: 1, played: here, isSpell: false });
+  E.emit(g, 'onPlay', { pid: 0, lane: 1, slot: 0, played: elsewhere, isSpell: false });
+  ok(here.power === 4 && here.health === 4, 'BI: Good ally nella corsia di Lancelot +2/+2');
+  ok(elsewhere.power === 2, 'BI: Good ally in altra corsia NON buffato'); })();
+
+// BJ) Lady of the Lake — Good character you play gets Defender
+(() => { const g = game(); put(g, 0, 0, 0, card('C00168_MB', 'Lady of the Lake', 2, 3)); const gd = goodAlly(2, 2); put(g, 0, 0, 1, gd);
+  E.emit(g, 'onPlay', { pid: 0, played: gd, isSpell: false });
+  ok(gd.kw.has('Defender'), 'BJ: Lady of the Lake dà Defender a un Good'); })();
+
+// BK) Glinda — allies +1⚔ when you play a spell
+(() => { const g = game(); put(g, 0, 0, 0, card('C00022_MB', 'Glinda', 2, 3)); put(g, 0, 0, 1, m(2, 2));
+  E.emit(g, 'onPlay', { pid: 0, isSpell: true });
+  ok(at(g, 0, 0, 1).power === 3, 'BK: Glinda +1⚔ agli alleati quando giochi una spell'); })();
+
+// BL) Queen of the Night — 2 to enemy barrier here when you play a spell
+(() => { const g = game(); put(g, 0, 0, 0, card('C00270_MB', 'Queen of the Night', 3, 3));
+  E.emit(g, 'onPlay', { pid: 0, isSpell: true });
+  ok(g.players[1].barriers[0] === 18, `BL: Queen of the Night 2 alla barriera nemica (att ${g.players[1].barriers[0]})`); })();
+
+// BM) Big Bad Wolf — afterCombat +1/+1
+(() => { const g = game(); put(g, 0, 0, 0, card('C00021_MB', 'Big Bad Wolf', 3, 3)); E.combatPhase(g);
+  ok(at(g, 0, 0, 0).power === 4 && at(g, 0, 0, 0).health === 4, 'BM: Big Bad Wolf +1/+1 dopo il combattimento'); })();
+
+// BN) Huntsman — onKill +1/+1
+(() => { const g = game(); put(g, 0, 0, 0, card('C00017_MB', 'Huntsman', 5, 5)); put(g, 1, 0, 0, m(1, 1)); E.combatPhase(g);
+  ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).power === 6, 'BN: Huntsman +1⚔ dopo aver ucciso (→6)'); })();
+
+// BO) Slime — onSurvive summons a Slime
+(() => { const g = game(); put(g, 0, 0, 0, card('C00224_MB', 'Slime', 2, 5)); put(g, 1, 0, 0, m(2, 2)); E.combatPhase(g);
+  ok(E.collectMinions(g, 0).filter((x) => x.name === 'Slime').length >= 2, 'BO: Slime ne evoca un altro sopravvivendo al danno'); })();
+
+// BP) Rapunzel — beforeCombat +1/+1 per unspent mana
+(() => { const g = game(); g.players[0].mana = 3; put(g, 0, 0, 0, card('C00174_MB', 'Rapunzel', 2, 2)); E.combatPhase(g);
+  ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).power === 5, 'BP: Rapunzel +3/+3 con 3 mana non spesi (→5)'); })();
+
+// BQ) Pegasus — onMove doubles its power (moved via Twister Toss, only ally → deterministic)
+(() => { const g = game(); put(g, 0, 0, 0, card('C00052_MB', 'Pegasus', 3, 4)); casts(g, 0, 'C00061_SB', 'Twister Toss');
+  ok(E.collectMinions(g, 0)[0].power === 6, 'BQ: Pegasus raddoppia ⚔ dopo essersi mosso (3→6)'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

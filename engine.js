@@ -144,6 +144,7 @@ function playPhase(g, pid, agent) {
       castSpell(g, pid, card, lane, slot);
       p.mana -= card.mana;
       p.hand.splice(handIndex, 1);
+      emit(g, 'onPlay', { pid, isSpell: true, card });
       continue;
     }
     if (g.board[lane][pid][slot] !== null) break;
@@ -151,6 +152,7 @@ function playPhase(g, pid, agent) {
     g.board[lane][pid][slot] = inst;
     p.mana -= card.mana;
     p.hand.splice(handIndex, 1);
+    emit(g, 'onPlay', { pid, lane, slot, played: inst, isSpell: false });
   }
 }
 
@@ -217,7 +219,7 @@ const api = {
   // ── spell helpers (targets can be a cell {lane,slot,pid,m} or a barrier {barrier,pid,lane}) ──
   allCells: (ctx) => cellsOf(ctx.g, 0).concat(cellsOf(ctx.g, 1)),
   allBarriers: (ctx) => { const o = []; for (let p = 0; p < 2; p++) for (let l = 0; l < LANES; l++) o.push({ barrier: true, pid: p, lane: l }); return o; },
-  dealTo: (ctx, t, dmg) => { if (!t) return; if (t.barrier) damageBarrier(ctx.g, t.pid, t.lane, dmg); else if (t.m) { if (t.m.shield) { t.m.shield = false; return; } t.m.health -= dmg; } },
+  dealTo: (ctx, t, dmg) => { if (!t) return; if (t.barrier) damageBarrier(ctx.g, t.pid, t.lane, dmg); else if (t.m) { if (t.m.shield) { t.m.shield = false; return; } t.m.health -= dmg; if (t.m.health > 0) fireOn(ctx.g, t.m, 'onSurvive', {}); } },
   buff: (ctx, m, pw, h) => { if (m) { m.power += pw; m.health += h; m.maxHealth += h; } }, // buffs raise max too
   giveKeyword: (ctx, m, kw) => { if (m) { m.kw.add(kw); if (kw === 'Shield') m.shield = true; } },
   destroyAll: (ctx) => { for (let p = 0; p < 2; p++) for (const c of cellsOf(ctx.g, p)) { fire(ctx.g, p, c.lane, c.slot, 'onDeath'); if (ctx.g.board[c.lane][p][c.slot] === c.m) ctx.g.board[c.lane][p][c.slot] = null; } },
@@ -227,6 +229,7 @@ const api = {
     if (!t) return;
     if (t.barrier) { const pl = ctx.g.players[t.pid]; pl.barriers[t.lane] = Math.min(pl.barriers[t.lane] + amt, pl.barriersMax[t.lane]); }
     else if (t.m) t.m.health = Math.min(t.m.health + amt, t.m.maxHealth);
+    emit(ctx.g, 'onHeal', { target: t });
   },
   // move a minion to (toLane,toSlot) on its OWN side; swaps if the destination is occupied
   moveTo: (ctx, fromCell, toLane, toSlot) => {
@@ -234,6 +237,7 @@ const api = {
     if (!mover) return;
     const dest = b[toLane][pid][toSlot];
     b[toLane][pid][toSlot] = mover; b[fromCell.lane][pid][fromCell.slot] = dest;
+    fireOn(ctx.g, mover, 'onMove', { from: { lane: fromCell.lane, slot: fromCell.slot } });
   },
   ownSpaces: (ctx, pid) => { const o = []; for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) o.push([l, s]); return o; },
   laneSpaces: (ctx, lane) => { const o = []; for (let s = 0; s < SLOTS; s++) o.push(s); return o; },
@@ -263,6 +267,30 @@ function fire(g, pid, lane, slot, trigger) {
   const ab = ABILITIES[m.code];
   if (ab && ab[trigger]) ab[trigger]({ g, pid, lane, slot, self: m, api, rng: g.rng });
 }
+
+// ── reactive event system ──────────────────────────────────────────────────
+// Listeners are minions in play whose ability defines a handler for the event
+// type (onPlay/beforeCombat/afterCombat/onSurvive/onKill/onMove/onHeal/onBarrierHit…).
+function findPos(g, m) {
+  for (let l = 0; l < LANES; l++) for (let p = 0; p < 2; p++) for (let s = 0; s < SLOTS; s++) if (g.board[l][p][s] === m) return { lane: l, slot: s, pid: p };
+  return null;
+}
+function fireOn(g, m, type, ev) {            // trigger ONE minion's reactive handler
+  if (!m || m.health <= 0) return;
+  const ab = ABILITIES[m.code];
+  if (!ab || !ab[type]) return;
+  const pos = findPos(g, m);
+  if (!pos) return;
+  ab[type]({ g, pid: pos.pid, lane: pos.lane, slot: pos.slot, self: m, api, rng: g.rng, ev: ev || {} });
+}
+function emit(g, type, ev) {                 // broadcast to every listener in play
+  const ls = [];
+  for (let l = 0; l < LANES; l++) for (let p = 0; p < 2; p++) for (let s = 0; s < SLOTS; s++) {
+    const m = g.board[l][p][s];
+    if (m && ABILITIES[m.code] && ABILITIES[m.code][type]) ls.push(m);
+  }
+  for (const m of ls) fireOn(g, m, type, ev);
+}
 // Fire On Reveal for all freshly-played minions (player 0 then 1 — [order assumption]).
 function revealPhase(g) {
   for (let pid = 0; pid < 2; pid++)
@@ -284,6 +312,8 @@ function strikeMinion(g, attacker, defender, defenderPid, lane) {
   if (hasKw(attacker, 'Deathtouch')) dmg = Math.max(dmg, defender.health);
   defender.health -= dmg;
   if (hasKw(attacker, 'Trample') && defender.health < 0) damageBarrier(g, defenderPid, lane, -defender.health);
+  if (defender.health > 0) fireOn(g, defender, 'onSurvive', { by: attacker }); // survived combat damage
+  else fireOn(g, attacker, 'onKill', { victim: defender });                     // this attacker killed it
 }
 
 // A living Defender in (pid, lane), if any — it parries "free" attacks aimed at the barrier.
@@ -320,6 +350,7 @@ function resolveMutual(g, lane, slot) {
 }
 
 function combatPhase(g) {
+  emit(g, 'beforeCombat', {});
   // Snipe N: each minion deals N directly to the enemy barrier of its lane (ranged,
   // ignores blocker AND Defender). Fires for minions present at combat start. [K7]
   for (let lane = 0; lane < LANES; lane++)
@@ -363,6 +394,7 @@ function combatPhase(g) {
   for (let lane = 0; lane < LANES; lane++)
     for (let pid = 0; pid < 2; pid++)
       for (let slot = 0; slot < SLOTS; slot++) { const m = g.board[lane][pid][slot]; if (m && m.stunned) m.stunned -= 1; }
+  emit(g, 'afterCombat', {});
 }
 
 function damageBarrier(g, ownerPid, lane, dmg) {
@@ -375,6 +407,7 @@ function damageBarrier(g, ownerPid, lane, dmg) {
     p.barriersMax[lane] = BARRIER_REGEN;
     if (p.destructions >= WIN_DESTRUCTIONS && g.winner === null) g.winner = 1 - ownerPid;
   }
+  emit(g, 'onBarrierHit', { ownerPid, lane, dmg });
 }
 
 function runMatch(deckA, deckB, seed) {
@@ -432,4 +465,4 @@ if (require.main === module) {
   console.log(`  (atteso: ~50/50, nessun crash, durate plausibili ≤ ${MAX_ROUNDS})`);
 }
 
-module.exports = { runMatch, newGame, loadMinions, loadCards, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, castSpell, collectMinions, LANES, SLOTS };
+module.exports = { runMatch, newGame, loadMinions, loadCards, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, castSpell, emit, collectMinions, LANES, SLOTS };
