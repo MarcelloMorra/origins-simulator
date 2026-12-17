@@ -195,6 +195,7 @@ function roundMana(g, p) { return Math.min(MANA_START + g.round - 1 + (p.manaBon
 // then are undone. Returns the ordered action list + leftover mana (for Mana Battery). No board/hand mutation persists.
 function planActions(g, pid, agent, budget) {
   const p = g.players[pid];
+  const savedMana = p.mana;   // restored at the end so a REENTRANT planActions (MCTS candidate gen) can't clobber the caller's budget
   p.mana = budget;
   const savedHand = p.hand.slice();
   const filled = [];
@@ -215,6 +216,7 @@ function planActions(g, pid, agent, budget) {
   const leftover = Math.max(0, p.mana);
   for (const [l, s] of filled) g.board[l][pid][s] = null; // undo tentative placements
   p.hand = savedHand;
+  p.mana = savedMana;         // restore caller's mana (reentrancy-safe)
   return { actions, leftover };
 }
 
@@ -716,31 +718,50 @@ function damageBarrier(g, ownerPid, lane, dmg, raw, attacker, viaAbility) {
   emit(g, 'onBarrierHit', { ownerPid, lane, dmg, attacker });
 }
 
+// one full round in place (draw → simultaneous hidden plan → resolve in priority order → combat → swap priority)
+function playRound(g, agents) {
+  const ag = [(agents && agents[0]) || randomAgent, (agents && agents[1]) || randomAgent];
+  g.movedThisRound = false;
+  for (const pl of g.players) { pl.spellsThisRound = 0; pl._repeatNext = false; }
+  emit(g, 'onRoundStart', {});
+  for (let pi = 0; pi < 2; pi++) if (g.players[pi]._spellbook) { const sp = realPool().filter((c) => c.type === 'Spell' && c.rarity !== 'Legendary'); if (sp.length) addCardToHand(g, pi, { ...sp[Math.floor(g.rng() * sp.length)], created: true }); } // Spellbook: random spell, never legendary
+  for (const p of g.players) draw(g, p);
+  const budget = [roundMana(g, g.players[0]), roundMana(g, g.players[1])];
+  g.players[0].manaBonusNext = 0; g.players[1].manaBonusNext = 0;
+  const plan = [planActions(g, 0, ag[0], budget[0]), planActions(g, 1, ag[1], budget[1])];
+  const prio = g.priority;
+  resolvePlayer(g, prio, plan[prio].actions);          // priority player reveals first
+  resolvePlayer(g, 1 - prio, plan[1 - prio].actions);  // then the other
+  const battery = g.locations && g.locations.some((l) => l && l.slug === 'mana-battery');
+  g.players[0]._manaCarry = battery ? plan[0].leftover : 0;
+  g.players[1]._manaCarry = battery ? plan[1].leftover : 0;
+  combatPhase(g);
+  g.priority = 1 - g.priority; // priority swaps each round
+}
+
+// deep clone a game state (for MCTS rollouts). Minions carry a Set (kw) → cloned explicitly; rng is NOT
+// copied (caller re-seeds each rollout so the stochastic future varies).
+function cloneMinion(m) { return m ? { ...m, kw: new Set(m.kw), _card: null } : null; }
+function cloneGame(g) {
+  return {
+    rng: g.rng,
+    round: g.round,
+    winner: g.winner,
+    priority: g.priority,
+    movedThisRound: g.movedThisRound,
+    players: g.players.map((p) => ({ ...p, deck: p.deck.map((c) => ({ ...c })), hand: p.hand.map((c) => ({ ...c })), graveyard: p.graveyard.map((c) => ({ ...c })), barriers: p.barriers.slice(), barriersMax: p.barriersMax.slice(), barrierShield: p.barrierShield.slice(), barrierDestroyed: p.barrierDestroyed.slice() })),
+    board: g.board.map((lane) => [lane[0].map(cloneMinion), lane[1].map(cloneMinion)]),
+    items: g.items.map((lane) => lane.map((side) => side.map((it) => (it ? { ...it } : null)))),
+    locations: g.locations.map((l) => (l ? JSON.parse(JSON.stringify(l)) : null)),
+  };
+}
+
 function runMatch(deckA, deckB, seed, agents) {
   const rng = makeRng(seed);
   const g = newGame(deckA, deckB, rng);
-  const ag = [(agents && agents[0]) || randomAgent, (agents && agents[1]) || randomAgent];
   mulligan(g, 0, defaultMulligan);
   mulligan(g, 1, defaultMulligan);
-  for (g.round = 1; g.round <= SAFETY_ROUNDS && g.winner === null; g.round++) {
-    g.movedThisRound = false;
-    for (const pl of g.players) { pl.spellsThisRound = 0; pl._repeatNext = false; }
-    emit(g, 'onRoundStart', {});
-    for (let pi = 0; pi < 2; pi++) if (g.players[pi]._spellbook) { const sp = realPool().filter((c) => c.type === 'Spell' && c.rarity !== 'Legendary'); if (sp.length) addCardToHand(g, pi, { ...sp[Math.floor(g.rng() * sp.length)], created: true }); } // Spellbook: random spell, never legendary
-    for (const p of g.players) draw(g, p);
-    // simultaneous hidden play: both plan vs the SAME pre-reveal board, then reveal in PRIORITY order
-    const budget = [roundMana(g, g.players[0]), roundMana(g, g.players[1])];
-    g.players[0].manaBonusNext = 0; g.players[1].manaBonusNext = 0;
-    const plan = [planActions(g, 0, ag[0], budget[0]), planActions(g, 1, ag[1], budget[1])];
-    const prio = g.priority;
-    resolvePlayer(g, prio, plan[prio].actions);          // priority player reveals first
-    resolvePlayer(g, 1 - prio, plan[1 - prio].actions);  // then the other
-    const battery = g.locations && g.locations.some((l) => l && l.slug === 'mana-battery');
-    g.players[0]._manaCarry = battery ? plan[0].leftover : 0;
-    g.players[1]._manaCarry = battery ? plan[1].leftover : 0;
-    combatPhase(g);
-    g.priority = 1 - g.priority; // priority swaps each round
-  }
+  for (g.round = 1; g.round <= SAFETY_ROUNDS && g.winner === null; g.round++) playRound(g, agents);
   if (g.winner === null) { // [A7] tiebreak
     const [x, y] = g.players;
     if (x.destructions !== y.destructions) g.winner = x.destructions < y.destructions ? 0 : 1;
@@ -833,4 +854,4 @@ if (require.main === module) {
   console.log(`  (atteso: ~50/50, nessun crash, niente patte — la fatigue chiude sempre)`);
 }
 
-module.exports = { runMatch, newGame, loadMinions, loadCards, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, castSpell, emit, effectiveCost, collectMinions, draw, api, playPhase, planActions, resolvePlayer, mulligan, laneBlocksPlay, randomAgent, greedyAgent, LANES, SLOTS };
+module.exports = { runMatch, newGame, loadMinions, loadCards, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, castSpell, emit, effectiveCost, collectMinions, draw, api, playPhase, planActions, resolvePlayer, mulligan, laneBlocksPlay, randomAgent, greedyAgent, playRound, cloneGame, roundMana, LANES, SLOTS };
