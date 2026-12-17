@@ -668,5 +668,32 @@ const atLoc = (g, lane, slug) => { g.locations[lane] = { slug, name: slug }; };
   E.emit(g, 'onPlay', { pid: 0, lane: 0, slot: 0, played: x, isSpell: false });
   ok(g.players[1].barriers[0] === 15, 'EH: Overloaded Circuit — 5 alla barriera nemica riempiendo'); })();
 
+// ── Batch 12 tests ──
+// EI) Don Quixote — enemies here gain Defender (so my free attacker is parried)
+(() => { const g = game(); put(g, 0, 0, 0, card('C00142_MB', 'Don Quixote', 3, 3)); const en = m(0, 5); put(g, 1, 1, 0, card('C00142_MB', 'Don Quixote', 3, 3));
+  // simpler: Don Quixote gives lane enemies Defender; test via beforeCombat granting
+  const dq = at(g, 0, 0, 0); const foe = m(1, 1); put(g, 1, 0, 1, foe); E.combatPhase(g);
+  ok(foe.kw.has('Defender'), 'EI: Don Quixote dà Defender ai nemici nella corsia'); })();
+
+// EJ) Grendel — on attack, 1 to all others + barriers here
+(() => { const g = game(); put(g, 0, 0, 0, card('C00139_MB', 'Grendel', 5, 9)); const ally = m(0, 5); put(g, 0, 0, 1, ally); const en = m(0, 5); put(g, 1, 0, 0, en); E.combatPhase(g);
+  ok(ally.health === 4 && g.players[1].barriers[0] === 19, 'EJ: Grendel attaccando colpisce 1 tutti gli altri + barriere'); })();
+
+// EK) Mothman — ruins the location (clears effect)
+(() => { const g = game(); atLoc(g, 0, 'amplifying-amphitheatre'); put(g, 0, 0, 0, card('C00263_MB', 'Mothman', 4, 3)); E.revealPhase(g);
+  ok(g.locations[0] === null, 'EK: Mothman annulla la location'); })();
+
+// EL) Count Orlok — suppresses On Death (Three Blind Mice summons nothing)
+(() => { const g = game(); put(g, 0, 1, 0, card('C00262_MB', 'Count Orlok', 3, 7)); put(g, 0, 0, 0, card('C00002_MB', 'Three Blind Mice', 1, 1)); put(g, 1, 0, 0, m(5, 5)); E.combatPhase(g);
+  ok(E.collectMinions(g, 0).filter((x) => x.name === 'Mouse').length === 0, 'EL: Count Orlok blocca gli On Death'); })();
+
+// EM) Morgiana — suppresses On Reveal in her lane (Black Knight deals nothing)
+(() => { const g = game(); put(g, 0, 0, 2, card('C00144_MB', 'Morgiana', 2, 3)); put(g, 0, 0, 0, card('C00006_MB', 'Black Knight', 2, 2)); const en = m(2, 9); put(g, 1, 0, 0, en); E.revealPhase(g);
+  ok(en.health === 9, 'EM: Morgiana blocca gli On Reveal nella corsia'); })();
+
+// EN) Davy Crockett — On Death buffs top character of deck
+(() => { const g = game(); g.players[0].deck = [{ code: 'Z', name: 'Z', type: 'Minion', power: 2, health: 2 }]; put(g, 0, 0, 0, card('C00361_MB', 'Davy Crockett', 2, 1)); put(g, 1, 0, 0, m(5, 5)); E.combatPhase(g);
+  ok(g.players[0].deck[0].power === 4, 'EN: Davy Crockett — top deck +2/+2 alla morte'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

@@ -182,6 +182,12 @@ function castSpell(g, pid, card, lane, slot) {
     g._repeating = true;
     try { ab.cast(ctx); } finally { g._repeating = false; }
   }
+  // Merlin's Prophecy: repeat the NEXT spell you play this round
+  if (!g._repeating && pl._repeatNext && card.code !== 'C00306_SB' && ab && ab.cast) {
+    pl._repeatNext = false;
+    g._repeating = true;
+    try { ab.cast(ctx); } finally { g._repeating = false; }
+  }
 }
 
 function countCode(g, pid, code) { let n = 0; for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) { const m = g.board[l][pid][s]; if (m && m.code === code) n++; } return n; }
@@ -372,10 +378,14 @@ function cellsOf(g, pid) {
   return out;
 }
 function allyHasCode(g, pid, code) { for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) { const m = g.board[l][pid][s]; if (m && m.health > 0 && m.code === code) return true; } return false; }
+function anyAlive(g, code) { for (let l = 0; l < LANES; l++) for (let p = 0; p < 2; p++) for (let s = 0; s < SLOTS; s++) { const m = g.board[l][p][s]; if (m && m.health > 0 && m.code === code) return true; } return false; }
+function laneHasCode(g, lane, code) { for (let p = 0; p < 2; p++) for (let s = 0; s < SLOTS; s++) { const m = g.board[lane][p][s]; if (m && m.health > 0 && m.code === code) return true; } return false; }
 
 function fire(g, pid, lane, slot, trigger) {
   const m = g.board[lane][pid][slot];
   if (!m || m.silenced) return;              // Prince Charming removes abilities
+  if (trigger === 'onDeath' && anyAlive(g, 'C00262_MB')) return;           // Count Orlok suppresses On Death
+  if (trigger === 'onReveal' && laneHasCode(g, lane, 'C00144_MB')) return; // Morgiana suppresses On Reveal here
   const ab = ABILITIES[m.code];
   if (!ab || !ab[trigger]) return;
   const ctx = { g, pid, lane, slot, self: m, api, rng: g.rng };
@@ -455,6 +465,7 @@ function laneDamageMult(g, lane) {
 // One strike instance attacker→defender. [K5] Shield absorbs one instance;
 // [K3] Deathtouch makes it lethal; [K4] Trample sends overflow to the barrier behind.
 function strikeMinion(g, attacker, defender, defenderPid, lane) {
+  fireOn(g, attacker, 'onAttack', { defender, lane }); // "when I attack" (Grendel, Impundulu)
   if (defender.shield) { defender.shield = false; return; }
   let dmg = attacker.power;
   if (hasKw(attacker, 'Deathtouch')) dmg = Math.max(dmg, defender.health);
@@ -532,7 +543,7 @@ function combatPhase(g) {
         if (m && m.health <= 0) {
           // Rebirth: instead of dying, revive ONCE in place at 1 health (keeping current
           // power incl. buffs), then lose the tag. Death (and On Death) is prevented. [Rebirth]
-          if (hasKw(m, 'Rebirth')) { m.kw.delete('Rebirth'); m.health = 1; continue; }
+          if (hasKw(m, 'Rebirth') && !anyAlive(g, 'C00262_MB')) { m.kw.delete('Rebirth'); m.health = 1; continue; } // Count Orlok suppresses Rebirth
           // else fire On Death, then clear — but only if the slot still holds the dead minion
           // (an On Death that summons onto its OWN space, e.g. Golden Egg, must survive).
           fire(g, pid, lane, slot, 'onDeath');
@@ -570,8 +581,9 @@ function runMatch(deckA, deckB, seed) {
   const g = newGame(deckA, deckB, rng);
   for (g.round = 1; g.round <= MAX_ROUNDS && g.winner === null; g.round++) {
     g.movedThisRound = false;
-    for (const pl of g.players) pl.spellsThisRound = 0;
+    for (const pl of g.players) { pl.spellsThisRound = 0; pl._repeatNext = false; }
     emit(g, 'onRoundStart', {});
+    for (const pl of g.players) if (pl._spellbook) { const sp = realPool().filter((c) => c.type === 'Spell'); if (sp.length) { pl.hand.push({ ...sp[Math.floor(g.rng() * sp.length)], created: true }); } } // Spellbook
     for (const p of g.players) draw(g, p);
     playPhase(g, 0, randomAgent);
     playPhase(g, 1, randomAgent);

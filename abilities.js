@@ -591,6 +591,44 @@ const ABILITIES = {
     },
   },
 
+  // ── Batch 12: card tail (Count Orlok C00262 / Morgiana C00144 = engine suppression, no entry) ──
+
+  // Dorothy — "I have +1⚔/+1♥ for each time an ally moved this game." (counted while in play)
+  C00063_MC: { onMoved(ctx) { const m = ctx.ev.mover, p = ctx.api.posOf(ctx, m); if (p && p.pid === ctx.pid && m !== ctx.self) ctx.api.buff(ctx, ctx.self, 1, 1); } },
+
+  // Don Quixote — "Defender (auto) / Enemies here have Defender."
+  C00142_MB: { beforeCombat(ctx) { for (const c of ctx.api.laneEnemies(ctx)) c.m.kw.add('Defender'); } },
+
+  // Davy Crockett — "Defender (auto) / On Death: the top character of your deck gets +2⚔/+2♥."
+  C00361_MB: { onDeath(ctx) { const d = ctx.g.players[ctx.pid].deck; for (let i = d.length - 1; i >= 0; i--) if (d[i].type === 'Minion' && d[i].power != null) { d[i] = { ...d[i], power: d[i].power + 2, health: d[i].health + 2 }; break; } } },
+
+  // Grendel — "When I attack, deal 1 damage to ALL other characters and barriers here."
+  C00139_MB: {
+    onAttack(ctx) {
+      for (let p = 0; p < 2; p++) for (let s = 0; s < 3; s++) { const o = ctx.g.board[ctx.lane][p][s]; if (o && o !== ctx.self) ctx.api.dealTo(ctx, { m: o, lane: ctx.lane }, 1); }
+      ctx.api.dealTo(ctx, { barrier: true, pid: 0, lane: ctx.lane }, 1);
+      ctx.api.dealTo(ctx, { barrier: true, pid: 1, lane: ctx.lane }, 1);
+    },
+  },
+
+  // Mothman — "On Reveal: Ruin this location." (clears the lane's location effect)
+  C00263_MB: { onReveal(ctx) { ctx.g.locations[ctx.lane] = null; } },
+
+  // Merlin's Prophecy (spell) — "Repeat the next spell you play this round." (engine honors _repeatNext)
+  C00306_SB: { cast(ctx) { ctx.g.players[ctx.pid]._repeatNext = true; } },
+
+  // King Shahryar — "At the start of the round, draw a card. Discard it before combat."
+  C00121_MB: {
+    onRoundStart(ctx) { const b = ctx.g.players[ctx.pid].hand.length; ctx.api.draw(ctx, ctx.pid); const h = ctx.g.players[ctx.pid].hand; ctx.self._card = h.length > b ? h[h.length - 1] : null; },
+    beforeCombat(ctx) { if (ctx.self._card) ctx.api.discard(ctx, ctx.pid, ctx.self._card); ctx.self._card = null; },
+  },
+
+  // Impundulu — "When I attack, add a Lightning Strike to your hand."
+  C00230_MB: { onAttack(ctx) { ctx.api.addToHand(ctx, ctx.pid, 'C00060_SB'); } },
+
+  // Spellbook (spell) — "For the rest of the game, add a random spell to your hand at the start of each round." (engine honors _spellbook)
+  C00167_SB: { cast(ctx) { ctx.g.players[ctx.pid]._spellbook = true; } },
+
   // Three Musketeers — "First Strike (auto) / On Reveal: Summon a Musketeer [2/1] with First Strike on another space here."
   C00072_MB: {
     onReveal(ctx) {
