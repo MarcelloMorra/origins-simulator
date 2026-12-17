@@ -11,6 +11,8 @@
 function firstHere(loc, pid) { if (!loc._first) loc._first = {}; if (loc._first[pid]) return false; loc._first[pid] = true; return true; }
 const here = (ctx, e) => !e.isSpell && e.played && e.lane === ctx.lane;       // a character entered this location
 const laneMinions = (ctx) => { const o = []; for (let p = 0; p < 2; p++) for (let s = 0; s < 3; s++) { const m = ctx.g.board[ctx.lane][p][s]; if (m) o.push({ lane: ctx.lane, slot: s, pid: p, m }); } return o; };
+// random empty slot in another lane on pid's side, as [lane, slot]
+const otherLaneDest = (ctx, pid) => { const d = []; for (let l = 0; l < 3; l++) if (l !== ctx.lane) for (let s = 0; s < 3; s++) if (ctx.g.board[l][pid][s] === null) d.push([l, s]); return ctx.api.pick(ctx, d); };
 
 const LOCATIONS = {
   // Amplifying Amphitheatre — "ALL damage here is doubled."
@@ -178,6 +180,17 @@ const LOCATIONS = {
   // The Robber's Den — "Draw 2 cards from your opponent's deck."
   'the-robbers-den': {
     init(ctx) { for (let p = 0; p < 2; p++) { const d = ctx.g.players[1 - p].deck; for (let k = 0; k < 2 && d.length; k++) ctx.g.players[p].hand.push(d.splice(Math.floor(ctx.rng() * d.length), 1)[0]); } } },
+
+  // ── Batch L5 ──
+  ruins: {}, // "(This location has no ability)" — inert by design
+  'the-enchanted-forest': { onPlay(ctx) { const e = ctx.ev; if (!here(ctx, e)) return; const k = ['First Strike', 'Double Attack', 'Deathtouch', 'Trample', 'Shield']; ctx.api.giveKeyword(ctx, e.played, k[Math.floor(ctx.rng() * k.length)]); } },
+  'darkwood-trail': { onPlay(ctx) { const e = ctx.ev; if (!here(ctx, e)) return; const t = ctx.api.pick(ctx, laneMinions(ctx).filter((c) => c.pid !== e.pid)); if (t) { const d = otherLaneDest(ctx, t.pid); if (d) ctx.api.moveTo(ctx, t, d[0], d[1]); } } },
+  'dorothys-farmhouse': { beforeCombat(ctx) { if (ctx.g.round !== 5) return; for (const c of laneMinions(ctx)) { const d = otherLaneDest(ctx, c.pid); if (d) ctx.api.moveTo(ctx, { lane: ctx.lane, slot: c.slot, pid: c.pid }, d[0], d[1]); } } },
+  'heart-of-the-sea': { beforeCombat(ctx) { for (let p = 0; p < 2; p++) { let kept = false; for (let s = 0; s < 3; s++) { const m = ctx.g.board[ctx.lane][p][s]; if (m) { if (!kept) kept = true; else ctx.api.destroyAt(ctx, { lane: ctx.lane, slot: s, pid: p, m }); } } } } },
+  hamelin: { beforeCombat(ctx) { if (ctx.g.round === 5) { ctx.api.summonFromHand(ctx, 0, ctx.lane); ctx.api.summonFromHand(ctx, 1, ctx.lane); } } },
+  'the-rabbit-hole': { onRoundStart(ctx) { if (ctx.g.round !== 5) return; for (let p = 0; p < 2; p++) { const pl = ctx.g.players[p]; pl.deck.push(...pl.hand.splice(0)); for (let i = pl.deck.length - 1; i > 0; i--) { const j = Math.floor(ctx.rng() * (i + 1)); [pl.deck[i], pl.deck[j]] = [pl.deck[j], pl.deck[i]]; } ctx.api.draw(ctx, p); ctx.api.draw(ctx, p); } } },
+  'treasure-cave': { onRoundStart(ctx) { if (ctx.g.round !== 7) return; const a = ctx.g.players[0].barriers[ctx.lane], b = ctx.g.players[1].barriers[ctx.lane]; if (a > b) ctx.g.players[0].manaBonusNext = (ctx.g.players[0].manaBonusNext || 0) + 7; else if (b > a) ctx.g.players[1].manaBonusNext = (ctx.g.players[1].manaBonusNext || 0) + 7; } },
+  'windy-woods': { afterCombat(ctx) { for (const c of laneMinions(ctx)) if (ctx.rng() < 0.5) { const d = otherLaneDest(ctx, c.pid); if (d) ctx.api.moveTo(ctx, { lane: ctx.lane, slot: c.slot, pid: c.pid }, d[0], d[1]); } } },
 };
 
 module.exports = { LOCATIONS };

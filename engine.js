@@ -338,6 +338,16 @@ const api = {
     if (sp) { ctx.g.board[sp[0]][pid][sp[1]] = mkToken({ code: c.code, name: c.name, power: c.power, health: c.health, keywords: c.keywords, ability: c.ability }); fireOn(ctx.g, ctx.g.board[sp[0]][pid][sp[1]], 'fromGraveyard', {}); }
   },
   silence: (ctx, m) => { if (m) { m.silenced = true; m.kw = new Set(); m.shield = false; m.snipe = 0; } },
+  summonFromHand: (ctx, pid, lane) => {
+    const h = ctx.g.players[pid].hand, mins = h.map((c, i) => [c, i]).filter(([c]) => c.type === 'Minion' && c.power != null);
+    if (!mins.length) return;
+    let slot = -1; for (let s = 0; s < SLOTS; s++) if (ctx.g.board[lane][pid][s] === null) { slot = s; break; }
+    if (slot < 0) return;
+    const [c, i] = mins[Math.floor(ctx.rng() * mins.length)];
+    h.splice(i, 1);
+    const inst = mkMinion(c); inst.playedRound = ctx.g.round;
+    ctx.g.board[lane][pid][slot] = inst;
+  },
   // summon a random Minion from the opponent's deck onto your side in this lane
   summonFromEnemyDeck: (ctx) => {
     const opp = ctx.g.players[1 - ctx.pid];
