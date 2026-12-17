@@ -648,5 +648,25 @@ const atLoc = (g, lane, slug) => { g.locations[lane] = { slug, name: slug }; };
 (() => { const g = game(); atLoc(g, 0, 'the-hill'); put(g, 0, 0, 0, m(5, 5)); put(g, 0, 0, 1, m(2, 5)); E.combatPhase(g);
   ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).power === 5 && at(g, 0, 0, 1) === null, 'ED: The Hill tiene solo il ⚔ più alto'); })();
 
+// ── Location batch L4 tests ──
+// EE) Reflecting Pool — copy the played character in another lane
+(() => { const g = game(); atLoc(g, 0, 'reflecting-pool'); const x = m(4, 4); put(g, 0, 0, 0, x); E.emit(g, 'onPlay', { pid: 0, lane: 0, played: x, isSpell: false });
+  const copies = E.collectMinions(g, 0).filter((c) => c.power === 4 && c.health === 4);
+  ok(copies.length === 2, 'EE: Reflecting Pool copia in un\'altra corsia'); })();
+
+// EF) Knowledge Vault — filling the location draws a card
+(() => { const g = game(); atLoc(g, 0, 'knowledge-vault'); put(g, 0, 0, 1, m(1, 1)); put(g, 0, 0, 2, m(1, 1)); const x = m(1, 1); put(g, 0, 0, 0, x); const b = g.players[0].hand.length;
+  E.emit(g, 'onPlay', { pid: 0, lane: 0, slot: 0, played: x, isSpell: false });
+  ok(g.players[0].hand.length === b + 1, 'EF: Knowledge Vault — pesca riempiendo la corsia'); })();
+
+// EG) Treasurer's Office — cards cost 1 more
+(() => { const g = game(); atLoc(g, 0, 'treasurers-office');
+  ok(E.effectiveCost(g, 0, { mana: 3, type: 'Minion' }) === 4, 'EG: Treasurer\'s Office costo +1'); })();
+
+// EH) Overloaded Circuit — filling → 5 to opponent barrier
+(() => { const g = game(); atLoc(g, 0, 'overloaded-circuit'); put(g, 0, 0, 1, m(1, 1)); put(g, 0, 0, 2, m(1, 1)); const x = m(1, 1); put(g, 0, 0, 0, x);
+  E.emit(g, 'onPlay', { pid: 0, lane: 0, slot: 0, played: x, isSpell: false });
+  ok(g.players[1].barriers[0] === 15, 'EH: Overloaded Circuit — 5 alla barriera nemica riempiendo'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

@@ -197,6 +197,7 @@ function effectiveCost(g, pid, card) {
     if (loc.slug === 'drury-lane') c -= 1;                                     // all cards -1
     else if (loc.slug === 'gold-spinning-wheel' && card.type === 'Spell') c -= 1; // spells -1
     else if (loc.slug === 'castle-in-the-clouds' && card.mana >= 7) c -= 1;    // 7+ cards -1
+    else if (loc.slug === 'treasurers-office') c += 1;                         // all cards +1
   }
   return Math.max(0, c);
 }

@@ -145,6 +145,39 @@ const LOCATIONS = {
   'tornado-alley': { init(ctx) { ctx.api.addToHand(ctx, 0, 'C00061_SB'); ctx.api.addToHand(ctx, 1, 'C00061_SB'); } },
 
   // Mirror Dimension (On Reveal ×2) & Burial Grounds (On Death ×2) handled in engine fire() — no entry.
+  // treasurers-office (cost +1), drury-lane etc. handled in engine effectiveCost — no entry.
+
+  // ── Batch L4 ──
+  // Junkyard — "Both players discard a random card."
+  junkyard: { init(ctx) { for (let p = 0; p < 2; p++) { const c = ctx.api.handRandom(ctx, p); if (c) ctx.api.discard(ctx, p, c); } } },
+  // Crystal Sanctum — "Add Merlin's Prophecy to both players' hands."
+  'crystal-sanctum': { init(ctx) { ctx.api.addToHand(ctx, 0, 'C00306_SB'); ctx.api.addToHand(ctx, 1, 'C00306_SB'); } },
+  // Reflecting Pool — "After you play a character here, copy it in another location."
+  'reflecting-pool': { onPlay(ctx) { const e = ctx.ev; if (here(ctx, e)) ctx.api.summonElsewhere(ctx, e.pid, { name: e.played.name, power: e.played.power, health: e.played.health }, ctx.lane); } },
+  // Sherwood Outpost — "The first time an ally is summoned here each round, draw a card."
+  'sherwood-outpost': { onPlay(ctx) { const e = ctx.ev; if (!here(ctx, e)) return; if (!ctx.loc._r) ctx.loc._r = {}; if (ctx.loc._r[e.pid] === ctx.g.round) return; ctx.loc._r[e.pid] = ctx.g.round; ctx.api.draw(ctx, e.pid); } },
+  // Knowledge Vault — "The first player to fill this location draws a card."
+  'knowledge-vault': {
+    onPlay(ctx) { const e = ctx.ev; if (!here(ctx, e) || ctx.loc._done) return; let full = true; for (let s = 0; s < 3; s++) if (ctx.g.board[ctx.lane][e.pid][s] === null) full = false; if (full) { ctx.loc._done = true; ctx.api.draw(ctx, e.pid); } },
+  },
+  // Overloaded Circuit — "The first player to fill this location deals 5 damage to the opponent's barrier here."
+  'overloaded-circuit': {
+    onPlay(ctx) { const e = ctx.ev; if (!here(ctx, e) || ctx.loc._done) return; let full = true; for (let s = 0; s < 3; s++) if (ctx.g.board[ctx.lane][e.pid][s] === null) full = false; if (full) { ctx.loc._done = true; ctx.api.dealTo(ctx, { barrier: true, pid: 1 - e.pid, lane: ctx.lane }, 5); } },
+  },
+  // The Sultan's Court — "At the start of each round, draw a card."
+  'the-sultans-court': { onRoundStart(ctx) { ctx.api.draw(ctx, 0); ctx.api.draw(ctx, 1); } },
+  // Giant's Beacon — "Draw your highest-cost card. Set its cost to 5."
+  'giants-beacon': {
+    init(ctx) { for (let p = 0; p < 2; p++) { const d = ctx.g.players[p].deck; if (!d.length) continue; let bi = 0; for (let i = 1; i < d.length; i++) if (d[i].mana > d[bi].mana) bi = i; const c = { ...d.splice(bi, 1)[0], mana: 5 }; ctx.g.players[p].hand.push(c); } } },
+  // Hero Emerges — "Draw your legendary card. If you can't, draw a card instead."
+  'hero-emerges': {
+    init(ctx) { for (let p = 0; p < 2; p++) { const d = ctx.g.players[p].deck; const i = d.findIndex((c) => c.rarity === 'Legendary'); if (i >= 0) ctx.g.players[p].hand.push(d.splice(i, 1)[0]); else ctx.api.draw(ctx, p); } } },
+  // Tinkerer's Toolbox — "Both players draw a random 1-cost card from their deck."
+  'tinkerers-toolbox': {
+    init(ctx) { for (let p = 0; p < 2; p++) { const d = ctx.g.players[p].deck; const ones = d.map((c, i) => [c, i]).filter(([c]) => c.mana === 1); if (ones.length) { const [, i] = ones[Math.floor(ctx.rng() * ones.length)]; ctx.g.players[p].hand.push(d.splice(i, 1)[0]); } } } },
+  // The Robber's Den — "Draw 2 cards from your opponent's deck."
+  'the-robbers-den': {
+    init(ctx) { for (let p = 0; p < 2; p++) { const d = ctx.g.players[1 - p].deck; for (let k = 0; k < 2 && d.length; k++) ctx.g.players[p].hand.push(d.splice(Math.floor(ctx.rng() * d.length), 1)[0]); } } },
 };
 
 module.exports = { LOCATIONS };
