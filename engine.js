@@ -401,6 +401,8 @@ const api = {
   putFoodRandomInLane: (ctx, pid, lane) => { const em = []; for (let s = 0; s < SLOTS; s++) if (ctx.g.board[lane][pid][s] === null && !(ctx.g.items && ctx.g.items[lane][pid][s])) em.push(s); if (em.length) ctx.g.items[lane][pid][em[Math.floor(ctx.g.rng() * em.length)]] = { type: 'Food' }; },
   summonAtRandomInLane: (ctx, ownerPid, tok, lane) => { const empties = []; for (let s = 0; s < SLOTS; s++) if (ctx.g.board[lane][ownerPid][s] === null) empties.push([lane, s]); placeTokens(ctx.g, ownerPid, tok, empties, 1); },
   baseStats: (ctx, code) => { const c = cardByCode(code); return c ? { code, name: c.name, power: c.power, health: c.health, keywords: c.keywords } : null; }, // printed (un-buffed) stats
+  // a taught spell→minion target (data/synergies.json spellOnto): the own-side cell holding the preferred target, if present
+  pickSynergyTarget: (ctx, spellCode) => { const want = synergy().spellOnto[spellCode]; if (!want) return null; for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) { const m = ctx.g.board[l][ctx.pid][s]; if (m && want.has(m.code)) return { lane: l, slot: s, pid: ctx.pid, m }; } return null; },
   anyOtherCells: (ctx) => cellsOf(ctx.g, 0).concat(cellsOf(ctx.g, 1)).filter((c) => c.m !== ctx.self),
   posOf: (ctx, m) => findPos(ctx.g, m),
   addManaPermanent: (ctx, pid, delta) => { ctx.g.players[pid].manaPermanent = (ctx.g.players[pid].manaPermanent || 0) + delta; },
@@ -850,17 +852,18 @@ const codeNum = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 
 // human-taught synergies (data/synergies.json): pairs that want the SAME lane → greedy gets a co-location bonus,
 // so the combo actually fires in simulation and the optimiser learns to value it (fixes greedy's synergy-blindness)
 let _synergy = null;
-function synergyMap() {
+function synergy() {
   if (_synergy) return _synergy;
-  _synergy = {};
+  const coLane = {}, spellOnto = {}, frontSlot = new Set();
   let list = [];
   try { list = require('./data/synergies.json'); } catch { list = []; }
-  const resolve = (n) => { if (n[0] === '#') return n.slice(1); const c = cardByName(n); return c ? c.code : null; }; // "#BILLY" = literal token code; else resolve a card name
+  const resolve = (n) => { if (!n) return null; if (n[0] === '#') return n.slice(1); const c = cardByName(n); return c ? c.code : null; }; // "#BILLY" = token code; else card name
   for (const s of list) {
-    if (!s.sameLane) continue;
-    const codes = (s.cards || []).map(resolve).filter(Boolean);
-    for (const a of codes) for (const b of codes) if (a !== b) { (_synergy[a] = _synergy[a] || new Set()).add(b); }
+    if (s.sameLane && s.cards) { const cs = s.cards.map(resolve).filter(Boolean); for (const a of cs) for (const b of cs) if (a !== b) { (coLane[a] = coLane[a] || new Set()).add(b); } }
+    if (s.spellOnto) { const sp = resolve(s.spellOnto[0]), tg = resolve(s.spellOnto[1]); if (sp && tg) (spellOnto[sp] = spellOnto[sp] || new Set()).add(tg); } // cast this spell onto that minion
+    if (s.frontSlot) { const c = resolve(s.frontSlot); if (c) frontSlot.add(c); } // this minion wants the front slot (slot 0)
   }
+  _synergy = { coLane, spellOnto, frontSlot };
   return _synergy;
 }
 // value a spell by its ACTUAL effect: cast it on a clone (fresh rng → doesn't touch the real game) and measure the board delta
@@ -883,8 +886,10 @@ function scoreMinionPlay(g, pid, c, lane, slot) {
     s += c.power * 1.2; // unblocked → hits the barrier
   }
   s += Math.max(0, 40 - g.players[1 - pid].barriers[lane]) * 0.05; // finish an already-damaged barrier
-  const partners = synergyMap()[c.code]; // co-locate a taught synergy partner that's already in this lane
+  const syn = synergy();
+  const partners = syn.coLane[c.code]; // co-locate a taught synergy partner already in this lane
   if (partners) for (let sl = 0; sl < SLOTS; sl++) { const m = g.board[lane][pid][sl]; if (m && partners.has(m.code)) { s += 5; break; } }
+  if (syn.frontSlot.has(c.code) && slot === 0) s += 3; // taught 'wants the front slot' (e.g. Grendel wipes first)
   return s;
 }
 // Returns the single best affordable play (or null to stop). Called repeatedly by planActions.

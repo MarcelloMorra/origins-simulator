@@ -177,7 +177,8 @@ const ABILITIES = {
   // Defense Matrix — "Give ANY character Shield."
   C00062_SB: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (t) ctx.api.giveKeyword(ctx, t.m, 'Shield'); } },
   // Poison Apple — "Give ANY character Deathtouch."
-  C00236_SB: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (t) ctx.api.giveKeyword(ctx, t.m, 'Deathtouch'); } },
+  // Poison Apple (spell) — "Give ANY character Deathtouch." (prefer a taught synergy target like Grendel, else an ally)
+  C00236_SB: { cast(ctx) { const t = ctx.api.pickSynergyTarget(ctx, 'C00236_SB') || ctx.api.pick(ctx, ctx.api.allyCells(ctx)) || ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (t) ctx.api.giveKeyword(ctx, t.m, 'Deathtouch'); } },
   // Mind Palace — "Draw 2 cards."
   C00163_SB: { cast(ctx) { ctx.api.draw(ctx, ctx.pid); ctx.api.draw(ctx, ctx.pid); } },
   // Piggy Bank — "You get +1 mana permanently."
@@ -624,7 +625,8 @@ const ABILITIES = {
   // Grendel — "When I attack, deal 1 damage to ALL other characters and barriers here."
   C00139_MB: {
     onAttack(ctx) {
-      for (let p = 0; p < 2; p++) for (let s = 0; s < 3; s++) { const o = ctx.g.board[ctx.lane][p][s]; if (o && o !== ctx.self) ctx.api.dealTo(ctx, { m: o, lane: ctx.lane }, 1); }
+      const lethal = ctx.self.kw.has('Deathtouch'); // Poison Apple → Grendel's AoE becomes lethal (wipes the lane)
+      for (let p = 0; p < 2; p++) for (let s = 0; s < 3; s++) { const o = ctx.g.board[ctx.lane][p][s]; if (o && o !== ctx.self) ctx.api.dealTo(ctx, { m: o, lane: ctx.lane }, lethal ? o.health : 1); }
       ctx.api.dealTo(ctx, { barrier: true, pid: 0, lane: ctx.lane }, 1);
       ctx.api.dealTo(ctx, { barrier: true, pid: 1, lane: ctx.lane }, 1);
     },

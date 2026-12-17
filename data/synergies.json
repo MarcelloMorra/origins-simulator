@@ -14,5 +14,10 @@
     "sameLane": true,
     "firstHint": "Don Quixote",
     "note": "Big Billy Goat Gruff [8/3] (ultima evoluzione, token): immune ai Defender E On Reveal distrugge TUTTI i nemici con Defender. Giocare PRIMA Don Quixote (dà Defender ai nemici) → Big Billy ne fa piazza pulita."
+  },
+  {
+    "spellOnto": ["Poison Apple", "Grendel"],
+    "frontSlot": "Grendel",
+    "note": "Poison Apple dà Deathtouch a Grendel; l'1 danno a tutti del suo attacco diventa letale → pulisce la corsia (anche alleati!). Meglio nel primo slot della corsia così pulisce subito senza subire danni."
   }
 ]
