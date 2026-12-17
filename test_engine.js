@@ -76,5 +76,51 @@ const at = (g, pid, lane, slot) => g.board[lane][pid][slot];
   ok(g.players[1].barriers[0] === 18, `L: Snipe 2 → barriera nemica (att ${g.players[1].barriers[0]}, atteso 18)`);
   ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).health === 4, 'L: il sniper combatte anche in mischia (1/5→1/4)'); })();
 
+// ── Batch 1 ability tests ──
+const card = (code, name, power, health, ab = '') => E.mkMinion({ code, name, power, health, keywords: [], ability: ab });
+
+// M) Scarecrow — draw a card (hand +1)
+(() => { const g = game(); put(g, 0, 0, 0, card('C00155_MB', 'Scarecrow', 1, 1)); const before = g.players[0].hand.length; E.revealPhase(g);
+  ok(g.players[0].hand.length === before + 1, 'M: Scarecrow pesca (+1 in mano)'); })();
+
+// N) Piglet — other allies here +1 power
+(() => { const g = game(); put(g, 0, 0, 0, card('C00199_MB', 'Piglet', 2, 1)); put(g, 0, 0, 1, m(2, 2)); E.revealPhase(g);
+  ok(at(g, 0, 0, 1).power === 3, 'N: Piglet dà +1⚔ agli altri alleati nella corsia'); })();
+
+// O) Bagheera — middle space → +2/+2
+(() => { const g = game(); put(g, 0, 0, 1, card('C00245_MB', 'Bagheera', 1, 1)); E.revealPhase(g);
+  ok(at(g, 0, 0, 1).power === 3 && at(g, 0, 0, 1).health === 3, 'O: Bagheera al centro → +2/+2'); })();
+
+// P) Mad Hatter — exactly 3 damage split among enemies-in-lane + barrier
+(() => { const g = game(); put(g, 0, 0, 0, card('C00005_MB', 'Mad Hatter', 3, 3)); put(g, 1, 0, 1, m(0, 10)); E.revealPhase(g);
+  const dealt = (10 - at(g, 1, 0, 1).health) + (20 - g.players[1].barriers[0]);
+  ok(dealt === 3, `P: Mad Hatter infligge 3 totali (att ${dealt})`); })();
+
+// Q) Jack — destroy a random enemy with power ≥ 7
+(() => { const g = game(); put(g, 0, 0, 0, card('C00110_MB', 'Jack', 4, 2)); put(g, 1, 1, 0, m(7, 7)); put(g, 1, 1, 1, m(3, 3)); E.revealPhase(g);
+  ok(at(g, 1, 1, 0) === null, 'Q: Jack distrugge il nemico con ⚔≥7');
+  ok(at(g, 1, 1, 1) && at(g, 1, 1, 1).power === 3, 'Q: lascia stare il 3/3'); })();
+
+// R) Moby — destroy other allies here, absorb their stats (3/3 + 2/2 + 1/4 → 6/9)
+(() => { const g = game(); put(g, 0, 0, 0, card('C00049_MB', 'Moby', 3, 3)); put(g, 0, 0, 1, m(2, 2)); put(g, 0, 0, 2, m(1, 4)); E.revealPhase(g);
+  const mob = at(g, 0, 0, 0);
+  ok(mob && mob.power === 6 && mob.health === 9, `R: Moby assorbe (att ${mob && mob.power}/${mob && mob.health}, atteso 6/9)`);
+  ok(at(g, 0, 0, 1) === null && at(g, 0, 0, 2) === null, 'R: gli altri alleati distrutti'); })();
+
+// S) Rumple — +1 mana next round
+(() => { const g = game(); put(g, 0, 0, 0, card('C00016_MB', 'Rumple', 2, 2)); E.revealPhase(g);
+  ok(g.players[0].manaBonusNext === 1, 'S: Rumple → +1 mana il prossimo round'); })();
+
+// T) Tweedledum — summon a copy in ANOTHER lane
+(() => { const g = game(); put(g, 0, 0, 0, card('C00106_MB', 'Tweedledum', 2, 2)); E.revealPhase(g);
+  const dee = E.collectMinions(g, 0).filter((x) => x.name === 'Tweedledee');
+  ok(dee.length === 1 && dee[0].power === 2 && dee[0].health === 2, 'T: Tweedledum evoca una copia (Tweedledee 2/2)');
+  ok(at(g, 0, 0, 0) !== null && at(g, 0, 0, 1) === null && at(g, 0, 0, 2) === null, 'T: la copia è in un\'ALTRA corsia'); })();
+
+// U) Cheshire — swap spaces with another ally
+(() => { const g = game(); put(g, 0, 0, 0, card('C00004_MB', 'Cheshire', 4, 2)); put(g, 0, 1, 0, card('ALLY', 'Ally', 1, 1)); E.revealPhase(g);
+  ok(at(g, 0, 1, 0) && at(g, 0, 1, 0).name === 'Cheshire', 'U: Cheshire si è spostato nella casella dell\'alleato');
+  ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).name === 'Ally', 'U: l\'alleato è nella vecchia casella di Cheshire'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

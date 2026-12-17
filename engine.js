@@ -80,6 +80,7 @@ function newGame(deckA, deckB, rng) {
     deck: shuffle(deck.slice(), rng),
     hand: [],
     mana: 0,
+    manaBonusNext: 0,         // one-shot mana added next round (e.g. Rumple)
     destructions: 0,          // barrier destructions SUFFERED (lose at WIN_DESTRUCTIONS)
     barriers: Array.from({ length: LANES }, () => BARRIER_HP),
     damageDealt: 0,           // tiebreak bookkeeping
@@ -105,7 +106,8 @@ function draw(g, p) {
 // ── a round ──
 function playPhase(g, pid, agent) {
   const p = g.players[pid];
-  p.mana = Math.min(MANA_START + g.round - 1, MANA_CAP); // [A5] per-round pool, round starts at 1
+  p.mana = Math.min(MANA_START + g.round - 1 + (p.manaBonusNext || 0), MANA_CAP); // [A5] per-round pool
+  p.manaBonusNext = 0;
   let move;
   // greedily let the agent play cards until it passes or can't
   while ((move = agent(g, pid))) {
@@ -113,7 +115,8 @@ function playPhase(g, pid, agent) {
     const card = p.hand[handIndex];
     if (!card || card.mana > p.mana) break;
     if (g.board[lane][pid][slot] !== null) break;
-    g.board[lane][pid][slot] = mkMinion(card);
+    const inst = mkMinion(card); inst.playedRound = g.round;
+    g.board[lane][pid][slot] = inst;
     p.mana -= card.mana;
     p.hand.splice(handIndex, 1);
   }
@@ -131,25 +134,51 @@ function mkMinion(card) {
 
 // ── ability triggers ──────────────────────────────────────────────────────
 // ctx + api passed to ability handlers (abilities.js). api never imports engine.
+function mkToken(tok) {
+  const kw = (tok.keywords || []).filter((k) => COMBAT_KW.has(k));
+  return { code: tok.code || 'TOKEN', name: tok.name, power: tok.power, health: tok.health, kw: new Set(kw), shield: kw.includes('Shield'), snipe: parseSnipe(tok.ability), justRevealed: false, playedRound: -1 };
+}
+function placeTokens(g, ownerPid, tok, cells, count) {
+  shuffle(cells, g.rng);
+  for (const [l, s] of cells.slice(0, count)) g.board[l][ownerPid][s] = mkToken(tok);
+}
 const api = {
   across: (ctx) => ctx.g.board[ctx.lane][1 - ctx.pid][ctx.slot],
   deal: (ctx, target, dmg) => { if (!target) return; if (target.shield) { target.shield = false; return; } target.health -= dmg; },
   enemies: (ctx) => collectMinions(ctx.g, 1 - ctx.pid),
   allies: (ctx) => collectMinions(ctx.g, ctx.pid),
   draw: (ctx, pid) => draw(ctx.g, ctx.g.players[pid]),
+  // positioned cells (alive minions) for targeting/destruction
+  enemyCells: (ctx) => cellsOf(ctx.g, 1 - ctx.pid),
+  allyCells: (ctx) => cellsOf(ctx.g, ctx.pid),
+  laneEnemies: (ctx) => cellsOf(ctx.g, 1 - ctx.pid).filter((c) => c.lane === ctx.lane),
+  laneAllies: (ctx) => cellsOf(ctx.g, ctx.pid).filter((c) => c.lane === ctx.lane && c.m !== ctx.self),
+  pick: (ctx, arr) => (arr && arr.length ? arr[Math.floor(ctx.rng() * arr.length)] : null),
+  enemyPlayedInLaneThisRound: (ctx) => cellsOf(ctx.g, 1 - ctx.pid).some((c) => c.lane === ctx.lane && c.m.playedRound === ctx.g.round),
+  destroyAt: (ctx, cell) => { const m = ctx.g.board[cell.lane][cell.pid][cell.slot]; if (!m) return; fire(ctx.g, cell.pid, cell.lane, cell.slot, 'onDeath'); if (ctx.g.board[cell.lane][cell.pid][cell.slot] === m) ctx.g.board[cell.lane][cell.pid][cell.slot] = null; },
+  swap: (ctx, c1, c2) => { const b = ctx.g.board; const t = b[c1.lane][c1.pid][c1.slot]; b[c1.lane][c1.pid][c1.slot] = b[c2.lane][c2.pid][c2.slot]; b[c2.lane][c2.pid][c2.slot] = t; },
+  addManaNext: (ctx, pid) => { ctx.g.players[pid].manaBonusNext = (ctx.g.players[pid].manaBonusNext || 0) + 1; },
+  damageEnemyBarrier: (ctx, lane, dmg) => damageBarrier(ctx.g, 1 - ctx.pid, lane, dmg),
   summonRandom: (ctx, ownerPid, tok, count) => {
     const empties = [];
     for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) if (ctx.g.board[l][ownerPid][s] === null) empties.push([l, s]);
-    shuffle(empties, ctx.g.rng);
-    for (const [l, s] of empties.slice(0, count)) {
-      const kw = (tok.keywords || []).filter((k) => COMBAT_KW.has(k));
-      ctx.g.board[l][ownerPid][s] = { code: tok.code || 'TOKEN', name: tok.name, power: tok.power, health: tok.health, kw: new Set(kw), shield: kw.includes('Shield'), snipe: parseSnipe(tok.ability), justRevealed: false };
-    }
+    placeTokens(ctx.g, ownerPid, tok, empties, count);
+  },
+  summonElsewhere: (ctx, ownerPid, tok, excludeLane) => {
+    const empties = [];
+    for (let l = 0; l < LANES; l++) if (l !== excludeLane) for (let s = 0; s < SLOTS; s++) if (ctx.g.board[l][ownerPid][s] === null) empties.push([l, s]);
+    placeTokens(ctx.g, ownerPid, tok, empties, 1);
   },
 };
 function collectMinions(g, pid) {
   const out = [];
   for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) { const m = g.board[l][pid][s]; if (m) out.push(m); }
+  return out;
+}
+// positioned, alive minions: [{lane, slot, pid, m}]
+function cellsOf(g, pid) {
+  const out = [];
+  for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) { const m = g.board[l][pid][s]; if (m && m.health > 0) out.push({ lane: l, slot: s, pid, m }); }
   return out;
 }
 function fire(g, pid, lane, slot, trigger) {
