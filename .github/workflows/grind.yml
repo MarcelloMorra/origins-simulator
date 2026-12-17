@@ -1,0 +1,42 @@
+name: deck-grind
+
+# The Origins TCG deck grind (Phase 4): greedy co-evolution → MCTS ranking → MCTS refine.
+# Writes DECKS.md + data/discovered_decks.json and commits them back.
+#
+# NOTE ON MINUTES: on a PRIVATE repo, Actions minutes are limited (~2000/month free), so the
+# nightly default budget is conservative (30 min). For the BIG grind, either bump the budget via
+# a manual run, or make the repo PUBLIC (unlimited Actions minutes; there are no secrets here).
+
+on:
+  schedule:
+    - cron: '23 3 * * *'   # nightly ~03:23 UTC (off-minute)
+  workflow_dispatch:
+    inputs:
+      budget:
+        description: 'grind budget in seconds'
+        default: '1800'
+      rollouts:
+        description: 'MCTS rollouts (higher = stronger judge, slower)'
+        default: '4'
+
+permissions:
+  contents: write
+
+jobs:
+  grind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run grind
+        run: node grind.js "${{ github.event.inputs.budget || '1800' }}" "${{ github.event.inputs.rollouts || '4' }}"
+      - name: Commit results
+        run: |
+          git config user.name "origins-grind-bot"
+          git config user.email "noreply@github.com"
+          git add DECKS.md data/discovered_decks.json
+          git commit -m "deck grind results $(date -u +%Y-%m-%d) [skip ci]" || echo "no changes to commit"
+          git push
