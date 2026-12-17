@@ -40,6 +40,10 @@ function mutate(g) { const x = { normals: g.normals.slice(), legend: g.legend };
 function crossover(a, b) { const u = [...new Set([...a.normals, ...b.normals])]; for (let i = u.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [u[i], u[j]] = [u[j], u[i]]; } const n = [], s = new Set(); for (const c of u) { if (n.length >= 12) break; if (!s.has(c)) { s.add(c); n.push(c); } } while (n.length < 12) { const c = pick(NORMALS).code; if (!s.has(c)) { s.add(c); n.push(c); } } return { normals: n, legend: rng() < 0.5 ? a.legend : b.legend }; }
 const toDeck = (g) => { const o = []; for (const c of g.normals) { const k = byCode.get(c); o.push({ ...k }, { ...k }); } o.push({ ...byCode.get(g.legend) }); return o; };
 const key = (g) => g.normals.slice().sort().join(',') + '|' + g.legend;
+// deck similarity in [0..1.2]: shared non-leg fraction + same-legendary bonus (for diversity pressure)
+function sim(a, b) { const s = new Set(a.normals); let n = 0; for (const c of b.normals) if (s.has(c)) n++; return n / 12 + (a.legend === b.legend ? 0.2 : 0); }
+const SAME_NICHE = 0.55;   // decks more similar than this share a niche
+const DISTINCT = 0.6;      // discovered decks must be at least this different from each other
 
 function winrate(me, field, agents, games, salt) { let w = 0, n = 0; for (let j = 0; j < field.length; j++) for (let k = 0; k < games; k++) { const s = (salt + j * 97 + k) * 2 + 1; if (E.runMatch(me, field[j], s, agents).winner === 0) w++; n++; if (E.runMatch(field[j], me, s + 1, agents).winner === 1) w++; n++; } return w / n; }
 
@@ -60,9 +64,11 @@ console.log(`Phase A: discovery (greedy co-evolution) — resuming at gen ${tota
 let gen = 0;
 while (left() > BUDGET * 0.45 && gen < 500) {
   const hofMeta = hof.map(toDeck).concat(builtMeta);
-  const scored = pop.map((g) => ({ g, f: winrate(toDeck(g), pop.filter((o) => o !== g).map(toDeck).concat(hofMeta), [E.greedyAgent, E.greedyAgent], 1, totalGens + gen) })).sort((a, b) => b.f - a.f);
-  const champ = scored[0].g;
-  if (!hof.some((h) => key(h) === key(champ))) { hof.push(champ); if (hof.length > HOF_CAP) hof.shift(); } // FIFO, distinct
+  const raw = pop.map((g) => ({ g, f: winrate(toDeck(g), pop.filter((o) => o !== g).map(toDeck).concat(hofMeta), [E.greedyAgent, E.greedyAgent], 1, totalGens + gen) }));
+  const champ = raw.slice().sort((a, b) => b.f - a.f)[0].g;         // hall-of-fame = the actually-best deck (raw fitness)
+  if (!hof.some((h) => key(h) === key(champ))) { hof.push(champ); if (hof.length > HOF_CAP) hof.shift(); }
+  // fitness sharing: divide each deck's score by how many population members crowd its niche → spreads archetypes
+  const scored = raw.map((x) => { let niche = 0; for (const y of raw) if (sim(x.g, y.g) > SAME_NICHE) niche++; return { g: x.g, f: x.f / niche }; }).sort((a, b) => b.f - a.f);
   const elite = scored.slice(0, 6).map((x) => x.g);
   const top = scored.slice(0, 14);
   const tourn = () => { let b = null; for (let t = 0; t < 3; t++) { const c = pick(top); if (!b || c.f > b.f) b = c; } return b.g; };
@@ -80,7 +86,13 @@ const poolForDisc = pop.concat(hof);
 const discScored = poolForDisc.map((g) => ({ g, f: winrate(toDeck(g), builtMeta, [E.greedyAgent, E.greedyAgent], 2, 777) })).sort((a, b) => b.f - a.f);
 const discovered = [];
 const seenK = new Set();
-for (const x of discScored) { const k = key(x.g); if (metaKeys.has(k) || seenK.has(k)) continue; seenK.add(k); discovered.push(x.g); if (discovered.length >= 8) break; }
+for (const x of discScored) {
+  const k = key(x.g);
+  if (metaKeys.has(k) || seenK.has(k)) continue;
+  if (discovered.some((d) => sim(d, x.g) >= DISTINCT)) continue; // keep only DISTINCT archetypes (not near-clones)
+  seenK.add(k); discovered.push(x.g);
+  if (discovered.length >= 6) break;
+}
 
 // ── Phase B: MCTS judge — round-robin over (discovered + meta) ──
 console.log('Phase B: MCTS ranking…');
