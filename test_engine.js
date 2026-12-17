@@ -548,5 +548,24 @@ const bell = () => card('C00345_MB', 'Bell Witch', 1, 4);
 (() => { const g = game(); put(g, 0, 0, 0, card('C00158_MB', 'Prince Charming', 3, 1)); const en = m(3, 3); en.kw.add('Deathtouch'); put(g, 1, 0, 0, en); E.revealPhase(g);
   ok(en.silenced === true && en.kw.size === 0, 'DG: Prince Charming azzera le abilità del bersaglio'); })();
 
+// ── Batch 11 tests ──
+// DH) Underworld Flare — 6 to the only enemy
+(() => { const g = game(); put(g, 1, 0, 0, m(0, 10)); casts(g, 0, 'C00043_SB', 'Underworld Flare');
+  ok(at(g, 1, 0, 0).health === 4, 'DH: Underworld Flare 6 danni (10→4)'); })();
+
+// (Card Soldier: copy-on-move logic implemented; not unit-tested — Twister Toss dest is random)
+
+// DJ) Heroic Charge — all allies +2⚔ and Trample
+(() => { const g = game(); put(g, 0, 0, 0, m(2, 2)); put(g, 0, 1, 0, m(3, 3)); casts(g, 0, 'C00108_SB', 'Heroic Charge');
+  ok(at(g, 0, 0, 0).power === 4 && at(g, 0, 0, 0).kw.has('Trample') && at(g, 0, 1, 0).power === 5, 'DJ: Heroic Charge +2⚔ e Trample a tutti gli alleati'); })();
+
+// DK) Trash for Treasure — destroy an ally, draw 2
+(() => { const g = game(); put(g, 0, 0, 0, m(2, 2)); const b = g.players[0].hand.length; casts(g, 0, 'C00169_SB', 'Trash for Treasure');
+  ok(at(g, 0, 0, 0) === null && g.players[0].hand.length === b + 2, 'DK: Trash for Treasure distrugge un alleato e pesca 2'); })();
+
+// DL) Blow the House Down — ally hits all enemies in its lane
+(() => { const g = game(); put(g, 0, 0, 0, m(4, 4)); put(g, 1, 0, 1, m(0, 10)); put(g, 1, 0, 2, m(0, 10)); casts(g, 0, 'C00162_SB', 'Blow the House Down');
+  ok(at(g, 1, 0, 1).health === 6 && at(g, 1, 0, 2).health === 6, 'DL: Blow the House Down — l\'alleato (4⚔) colpisce tutti i nemici nella corsia'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

@@ -532,6 +532,65 @@ const ABILITIES = {
   // Pied Piper — "On Reveal: Summon a random character from the opponent's deck here, on your side."
   C00281_MB: { onReveal(ctx) { ctx.api.summonFromEnemyDeck(ctx); } },
 
+  // ── Batch 11: more spells + move-copy + heal ──
+
+  // Underworld Flare (spell) — "Deal 6 to an enemy. When discarded, deal 6 to a random enemy."
+  C00043_SB: {
+    cast(ctx) { const e = ctx.api.pick(ctx, ctx.api.enemyCells(ctx)); if (e) ctx.api.dealTo(ctx, e, 6); },
+    whenDiscarded(ctx) { const e = ctx.api.pick(ctx, ctx.api.enemyCells(ctx)); if (e) ctx.api.dealTo(ctx, e, 6); },
+  },
+
+  // Card Soldier — "After I move, summon a copy of me on my previous space."
+  C00054_MB: { onMove(ctx) { const f = ctx.ev.from; if (f && ctx.g.board[f.lane][ctx.pid][f.slot] === null) ctx.api.summonAt(ctx, ctx.pid, { name: 'Card Soldier', power: ctx.self.power, health: ctx.self.health }, f.lane, f.slot); } },
+
+  // Jekyll — "On Reveal: Heal 3 from ANY other character or barrier here." (transform clause deferred)
+  C00070_MB: {
+    onReveal(ctx) {
+      const opts = ctx.api.laneAllies(ctx).concat(ctx.api.laneEnemies(ctx))
+        .concat([{ barrier: true, pid: 0, lane: ctx.lane }, { barrier: true, pid: 1, lane: ctx.lane }]);
+      ctx.api.heal(ctx, ctx.api.pick(ctx, opts), 3);
+    },
+  },
+
+  // Heroic Charge (spell) — "Allies have +2⚔ and Trample this round." (approx: applied now, not auto-removed)
+  C00108_SB: { cast(ctx) { for (const a of ctx.api.allies(ctx)) { a.power += 2; a.kw.add('Trample'); } } },
+
+  // Trash for Treasure (spell) — "Destroy an ally to draw 2 cards."
+  C00169_SB: { cast(ctx) { const a = ctx.api.pick(ctx, ctx.api.allyCells(ctx)); if (a) { ctx.api.destroyAt(ctx, a); ctx.api.draw(ctx, ctx.pid); ctx.api.draw(ctx, ctx.pid); } } },
+
+  // Animate Object (spell) — "Choose a space. Summon a Broomstick there."
+  C00215_SB: { cast(ctx) { ctx.api.summonRandom(ctx, ctx.pid, { name: 'Broomstick', power: 1, health: 1 }, 1); } },
+
+  // Dragon's Breath (spell) — "Deal 1 to an ally. It deals damage equal to its ⚔ to the enemy across."
+  C00309_SB: {
+    cast(ctx) {
+      const a = ctx.api.pick(ctx, ctx.api.allyCells(ctx));
+      if (!a) return;
+      ctx.api.dealTo(ctx, a, 1);
+      const foe = ctx.api.acrossOf(ctx, a.lane, a.slot, a.pid);
+      if (foe) ctx.api.dealTo(ctx, { m: foe }, a.m.power);
+    },
+  },
+
+  // Blow the House Down (spell) — "Choose an ally. It deals damage equal to its ⚔ to ALL enemies there."
+  C00162_SB: {
+    cast(ctx) {
+      const a = ctx.api.pick(ctx, ctx.api.allyCells(ctx));
+      if (!a) return;
+      for (const e of ctx.api.enemyCells(ctx)) if (e.lane === a.lane) ctx.api.dealTo(ctx, e, a.m.power);
+    },
+  },
+
+  // Eeyore's Tail (spell) — "Deal 1 to a character. If this doesn't kill it, return this to your hand."
+  C00225_SB: {
+    cast(ctx) {
+      const t = ctx.api.pick(ctx, ctx.api.allCells(ctx));
+      if (!t) return;
+      ctx.api.dealTo(ctx, t, 1);
+      if (t.m.health > 0) ctx.api.addToHand(ctx, ctx.pid, 'C00225_SB');
+    },
+  },
+
   // Three Musketeers — "First Strike (auto) / On Reveal: Summon a Musketeer [2/1] with First Strike on another space here."
   C00072_MB: {
     onReveal(ctx) {
