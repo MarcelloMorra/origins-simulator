@@ -16,7 +16,7 @@ const { makeSearchAgent } = require('./mcts');
 const META = require('./data/meta_decks.json');
 
 const BUDGET = (Number(process.argv[2]) || 1200) * 1000;
-const ROLL = Number(process.argv[3]) || 3;
+const ROLL = Number(process.argv[3]) || 8;   // MCTS rollouts for the JUDGE (higher = stronger, less noise)
 const START = Date.now();
 const left = () => BUDGET - (Date.now() - START);
 
@@ -99,24 +99,40 @@ console.log('Phase B: MCTS ranking…');
 const mcts = makeSearchAgent({ candidates: 4, rollouts: ROLL });
 const entries = META_G.map((g, i) => ({ name: g.name, g })).concat(discovered.map((g, i) => ({ name: 'Discovered #' + (i + 1), g })));
 const field = entries.map((e) => toDeck(e.g));
-for (const e of entries) { if (left() < BUDGET * 0.15) break; e.wr = winrate(toDeck(e.g), field.filter((_, i) => entries[i] !== e), [mcts, mcts], 1, 11); }
+for (const e of entries) { if (left() < BUDGET * 0.30) break; e.wr = winrate(toDeck(e.g), field.filter((_, i) => entries[i] !== e), [mcts, mcts], 1, 11); } // reserve 30% for school+tournament
 const ranked = entries.filter((e) => e.wr != null).sort((a, b) => b.wr - a.wr);
 
-// ── Phase C: MCTS refine of the top 2 ──
-console.log('Phase C: MCTS refine (top 2)…');
+// ── Phase C: the MCTS SCHOOL — take the top candidates and EVOLVE them under MCTS (mutate + keep if the
+//    MCTS win-rate vs the field improves). This is discovery piloted by the smart agent, on a small set. ──
+console.log('Phase C: MCTS school (evolve top candidates under MCTS)…');
+const SCHOOL_N = 6, PASSES = 12;
 const refinements = [];
-for (const e of ranked.slice(0, 2)) {
-  if (left() < 30000) break;
+for (const e of ranked.slice(0, SCHOOL_N)) {
+  if (left() < BUDGET * 0.12) break;   // reserve ~15% of the budget for the Phase D final tournament
   let cur = { normals: e.g.normals.slice(), legend: e.g.legend };
-  const fieldG = entries.filter((o) => o !== e).map((o) => toDeck(o.g));
+  const fieldG = ranked.slice(0, 8).filter((o) => o !== e).map((o) => toDeck(o.g)); // school vs the strongest 8 (cheaper + more relevant)
   const fit = (g) => winrate(toDeck(g), fieldG, [mcts, mcts], 1, 5);
   let cf = fit(cur); const sf = cf; const swaps = [];
-  for (let it = 0; it < 8 && left() > 25000; it++) {
+  for (let it = 0; it < PASSES && left() > BUDGET * 0.10; it++) {
     const slot = Math.floor(rng() * 13); const have = new Set(cur.normals); let best = null, bf = cf, desc = null;
-    for (let c = 0; c < 4; c++) { const cand = { normals: cur.normals.slice(), legend: cur.legend }; let o, i2; if (slot === 12) { let l; do { l = pick(LEGENDS).code; } while (l === cur.legend); o = cardName(cur.legend); i2 = cardName(l); cand.legend = l; } else { let nc; do { nc = pick(NORMALS).code; } while (have.has(nc)); o = cardName(cur.normals[slot]); i2 = cardName(nc); cand.normals[slot] = nc; } const f = fit(cand); if (f > bf) { bf = f; best = cand; desc = `${o} → ${i2}`; } }
+    for (let c = 0; c < 5; c++) { const cand = { normals: cur.normals.slice(), legend: cur.legend }; let o, i2; if (slot === 12) { let l; do { l = pick(LEGENDS).code; } while (l === cur.legend); o = cardName(cur.legend); i2 = cardName(l); cand.legend = l; } else { let nc; do { nc = pick(NORMALS).code; } while (have.has(nc)); o = cardName(cur.normals[slot]); i2 = cardName(nc); cand.normals[slot] = nc; } const f = fit(cand); if (f > bf) { bf = f; best = cand; desc = `${o} → ${i2}`; } }
     if (best) { cur = best; cf = bf; swaps.push(desc); }
   }
-  refinements.push({ name: e.name, from: sf, to: cf, swaps, genome: cur });
+  refinements.push({ name: e.name, from: sf, to: cf, swaps, g: cur });
+}
+
+// ── Phase D: FINAL MCTS tournament among the schooled decks (bigger sample) → crown the champion ──
+console.log('Phase D: final MCTS tournament…');
+let finalRank = [];
+if (refinements.length && left() > BUDGET * 0.03) {
+  const decks = refinements.map((r) => toDeck(r.g));
+  for (let i = 0; i < refinements.length; i++) {
+    if (left() < BUDGET * 0.01) break;
+    const opp = decks.filter((_, j) => j !== i);
+    const w = opp.length ? winrate(decks[i], opp, [mcts, mcts], 3, 313) : refinements[i].to; // vs the other schooled decks (fallback to school fitness if alone)
+    finalRank.push({ ...refinements[i], champWr: w });
+  }
+  finalRank.sort((a, b) => b.champWr - a.champWr);
 }
 
 // ── per-card strength signal: frequency in the top half of the MCTS ranking ──
@@ -129,14 +145,21 @@ const cardSignal = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15).
 const pct = (x) => (100 * x).toFixed(0) + '%';
 let md = `# Origins TCG — deck grind results\n\n`;
 md += `_Run #${runs} · ${totalGens} cumulative co-evolution generations · hall-of-fame ${hof.length}. Judged under the MCTS agent (rollouts=${ROLL}). Caveats: the agent is heuristic (not perfect play), small-sample noise, and the real meta shifts each game patch — treat as directional._\n\n`;
-md += `## Ranking (win-rate vs the field)\n\n`;
+if (finalRank.length) {
+  md += `## 🏆 Final MCTS verdict (schooled champions, ${finalRank.length}-deck tournament, 3 games/pairing/seat)\n\n`;
+  for (const r of finalRank) {
+    md += `### ${pct(r.champWr)} — ${cardName(r.g.legend)}  _(from ${r.name}, ${pct(r.from)}→${pct(r.to)} in school)_\n`;
+    md += `${r.g.normals.map(cardName).sort().join(', ')}\n`;
+    if (r.swaps.length) md += `_school swaps: ${r.swaps.join('; ')}_\n`;
+    md += `\n`;
+  }
+}
+md += `## Broad ranking (win-rate vs the whole field)\n\n`;
 for (const e of ranked) md += `- **${pct(e.wr)}** — ${e.name}\n`;
 md += `\n## Discovered decks (new, not in the meta seed set)\n\n`;
 for (let i = 0; i < discovered.length; i++) { const g = discovered[i]; md += `### Discovered #${i + 1} — ${cardName(g.legend)}\n${g.normals.map(cardName).sort().join(', ')}\n\n`; }
-md += `## Refinements (improve an existing deck, same archetype)\n\n`;
-for (const r of refinements) { md += `### ${r.name}: ${pct(r.from)} → ${pct(r.to)}\n`; md += r.swaps.length ? r.swaps.map((s) => `- ${s}`).join('\n') + '\n\n' : '- (already locally optimal)\n\n'; }
 md += `## Card strength signal (appearances in the top-half decks)\n\n${cardSignal.join(', ')}\n`;
 fs.writeFileSync(path.join(__dirname, 'DECKS.md'), md);
 fs.writeFileSync(path.join(__dirname, 'data', 'discovered_decks.json'), JSON.stringify(discovered.map((g, i) => ({ name: 'Discovered #' + (i + 1), legend: cardName(g.legend), cards: g.normals.map(cardName).sort() })), null, 2));
 console.log('\nwrote DECKS.md + data/discovered_decks.json');
-console.log('top:', ranked.slice(0, 3).map((e) => `${e.name} ${pct(e.wr)}`).join(' | '));
+if (finalRank.length) console.log('champion:', cardName(finalRank[0].g.legend), pct(finalRank[0].champWr));

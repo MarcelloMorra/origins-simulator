@@ -19,7 +19,7 @@ on:
         default: '7200'
       rollouts:
         description: 'MCTS rollouts (higher = stronger judge, slower)'
-        default: '4'
+        default: '8'
 
 permissions:
   contents: write
@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: '20'
       - name: Run grind
-        run: node grind.js "${{ github.event.inputs.budget || '7200' }}" "${{ github.event.inputs.rollouts || '4' }}"
+        run: node grind.js "${{ github.event.inputs.budget || '7200' }}" "${{ github.event.inputs.rollouts || '8' }}"
       - name: Commit results (resumable state accumulates across runs)
         run: |
           git config user.name "origins-grind-bot"
