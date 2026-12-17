@@ -8,13 +8,15 @@ name: deck-grind
 # a manual run, or make the repo PUBLIC (unlimited Actions minutes; there are no secrets here).
 
 on:
+  push:
+    paths: ['.github/trigger']   # bump .github/trigger to kick off a run from a commit (no API token needed)
   schedule:
     - cron: '23 */6 * * *'   # every 6h (~:23, off-minute) — continuous accumulating grind (needs PUBLIC repo for unlimited minutes)
   workflow_dispatch:
     inputs:
       budget:
         description: 'grind budget in seconds'
-        default: '5400'
+        default: '7200'
       rollouts:
         description: 'MCTS rollouts (higher = stronger judge, slower)'
         default: '4'
@@ -32,7 +34,7 @@ jobs:
         with:
           node-version: '20'
       - name: Run grind
-        run: node grind.js "${{ github.event.inputs.budget || '5400' }}" "${{ github.event.inputs.rollouts || '4' }}"
+        run: node grind.js "${{ github.event.inputs.budget || '7200' }}" "${{ github.event.inputs.rollouts || '4' }}"
       - name: Commit results (resumable state accumulates across runs)
         run: |
           git config user.name "origins-grind-bot"
