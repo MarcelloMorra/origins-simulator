@@ -73,8 +73,9 @@ function fitness(genome, gauntlet, gamesEach) {
 }
 
 function genomeKey(g) { return g.normals.slice().sort().join(',') + '|' + g.legend; }
+const deEnt = (s) => String(s).replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 function describe(genome) {
-  const name = (code) => (byCode.get(code) || {}).name || code;
+  const name = (code) => deEnt((byCode.get(code) || {}).name || code);
   return { legend: name(genome.legend), cards: genome.normals.map(name).sort() };
 }
 

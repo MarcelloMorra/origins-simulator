@@ -512,7 +512,11 @@ function laneHasCodePid(g, lane, pid, code) { for (let s = 0; s < SLOTS; s++) { 
 function fire(g, pid, lane, slot, trigger) {
   const m = g.board[lane][pid][slot];
   if (!m || m.silenced) return;              // Prince Charming removes abilities
-  if (trigger === 'onDeath' && anyAlive(g, 'C00262_MB')) return;           // Count Orlok suppresses On Death
+  if (trigger === 'onDeath') {
+    if (m._deathFired) return;               // On Death fires at most ONCE per minion (prevents Cockatrice-vs-Cockatrice recursion)
+    m._deathFired = true;
+    if (anyAlive(g, 'C00262_MB')) return;    // Count Orlok suppresses On Death
+  }
   if (trigger === 'onReveal' && laneHasCode(g, lane, 'C00144_MB')) return; // Morgiana suppresses On Reveal here
   const ab = ABILITIES[m.code];
   if (!ab || !ab[trigger]) return;
