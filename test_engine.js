@@ -811,5 +811,16 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
   // whichever Choose-One direction: if left, A→lane0 s2; if right, A stays (blocked). Accept either but assert no crash + A still on board.
   ok(E.collectMinions(g, 0).includes(a), 'FA2: Magic Carpet — shift cross-lane senza crash (alleato resta in campo)'); })();
 
+// FA3) Magic Carpet — a contiguous block slides as a unit (a cell held by another MOVING ally is not a blocker).
+// Three allies at idx 3,4,5 (lane1 s0,s1,s2) with free cells on both sides; whatever the Choose-One direction, all 3 shift by one and stay contiguous.
+(() => { const g = game(); const A = m(2, 2, [], 'A', 'A'), B = m(2, 2, [], 'B', 'B'), C = m(2, 2, [], 'C', 'C');
+  put(g, 0, 1, 0, A); put(g, 0, 1, 1, B); put(g, 0, 1, 2, C);
+  put(g, 0, 0, 0, card('C00269_MB', 'Magic Carpet', 1, 1)); // idx 0, far from the block, won't block
+  E.revealPhase(g);
+  const alive = E.collectMinions(g, 0);
+  const movedLeft = at(g, 0, 0, 2) === A && at(g, 0, 1, 0) === B && at(g, 0, 1, 1) === C;   // block → idx 2,3,4
+  const movedRight = at(g, 0, 1, 1) === A && at(g, 0, 1, 2) === B && at(g, 0, 2, 0) === C;   // block → idx 4,5,6
+  ok([A, B, C].every((x) => alive.includes(x)) && (movedLeft || movedRight), 'FA3: Magic Carpet — blocco contiguo scorre tutto insieme (nessuno perso)'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);
