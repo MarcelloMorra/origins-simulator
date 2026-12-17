@@ -11,6 +11,7 @@ function game() {
   const pool = E.loadMinions();
   const g = E.newGame(E.randomDeck(pool, rng), E.randomDeck(pool, rng), rng);
   for (let l = 0; l < E.LANES; l++) for (let p = 0; p < 2; p++) for (let s = 0; s < E.SLOTS; s++) g.board[l][p][s] = null;
+  g.locations = [null, null, null]; // clean board for deterministic tests; location tests set these explicitly
   return g;
 }
 const m = (power, health, keywords = [], code = 'X', name = 'T') => E.mkMinion({ code, name, power, health, keywords });
@@ -566,6 +567,31 @@ const bell = () => card('C00345_MB', 'Bell Witch', 1, 4);
 // DL) Blow the House Down — ally hits all enemies in its lane
 (() => { const g = game(); put(g, 0, 0, 0, m(4, 4)); put(g, 1, 0, 1, m(0, 10)); put(g, 1, 0, 2, m(0, 10)); casts(g, 0, 'C00162_SB', 'Blow the House Down');
   ok(at(g, 1, 0, 1).health === 6 && at(g, 1, 0, 2).health === 6, 'DL: Blow the House Down — l\'alleato (4⚔) colpisce tutti i nemici nella corsia'); })();
+
+// ── Location tests (Phase 3) ──
+const atLoc = (g, lane, slug) => { g.locations[lane] = { slug, name: slug }; };
+
+// DM) Amplifying Amphitheatre — damage in this lane doubled (unblocked 3 → 6 to barrier)
+(() => { const g = game(); atLoc(g, 0, 'amplifying-amphitheatre'); put(g, 1, 0, 0, m(3, 3)); E.combatPhase(g);
+  ok(g.players[0].barriers[0] === 14, `DM: Amplifying Amphitheatre raddoppia (att ${g.players[0].barriers[0]}, atteso 14)`); })();
+
+// DN) Ante Up — ally entering here damages your barrier 1
+(() => { const g = game(); atLoc(g, 0, 'ante-up'); E.emit(g, 'onPlay', { pid: 0, lane: 0, played: m(2, 2), isSpell: false });
+  ok(g.players[0].barriers[0] === 19, 'DN: Ante Up — 1 danno alla tua barriera quando entra un alleato qui'); })();
+
+// DO) Anti-Magic Vault — character played here is silenced
+(() => { const g = game(); atLoc(g, 0, 'anti-magic-vault'); const x = m(3, 3); x.kw.add('Deathtouch'); put(g, 0, 0, 0, x);
+  E.emit(g, 'onPlay', { pid: 0, lane: 0, played: x, isSpell: false });
+  ok(x.silenced === true && x.kw.size === 0, 'DO: Anti-Magic Vault azzera le abilità di chi entra'); })();
+
+// DP) Blessed Grounds — Good character played here gets Shield
+(() => { const g = game(); atLoc(g, 0, 'blessed-grounds'); const gd = goodAlly(2, 2); put(g, 0, 0, 0, gd);
+  E.emit(g, 'onPlay', { pid: 0, lane: 0, played: gd, isSpell: false });
+  ok(gd.shield === true, 'DP: Blessed Grounds dà Shield a un Good giocato qui'); })();
+
+// DQ) Berserker's Ring — a character here that survives damage gets +2⚔
+(() => { const g = game(); atLoc(g, 0, 'berserkers-ring'); put(g, 0, 0, 0, m(3, 9)); put(g, 1, 0, 0, m(2, 9)); E.combatPhase(g);
+  ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).power === 5, 'DQ: Berserker\'s Ring +2⚔ a chi sopravvive qui (3→5)'); })();
 
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

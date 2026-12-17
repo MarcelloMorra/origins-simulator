@@ -38,6 +38,7 @@
 const fs = require('fs');
 const path = require('path');
 const { ABILITIES } = require('./abilities');
+const { LOCATIONS } = require('./locations');
 
 const LANES = 3, SLOTS = 3, BARRIER_HP = 20, BARRIER_REGEN = 40;
 const MANA_START = 2, MANA_CAP = 10, DECK_SIZE = 25, START_HAND = 4, MAX_ROUNDS = 12;
@@ -86,6 +87,8 @@ let _cardIndex = null;
 function cardByCode(code) { if (!_cardIndex) { _cardIndex = {}; for (const c of loadCards()) _cardIndex[c.code] = c; } return _cardIndex[code]; }
 let _realPool = null;
 function realPool() { if (!_realPool) _realPool = loadCards(); return _realPool; }
+let _locPool = null;
+function locPool() { if (!_locPool) { try { _locPool = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'locations.json'), 'utf8')); } catch (_) { _locPool = []; } } return _locPool; }
 
 // Build a legal-ish random 25-card deck: 12 distinct non-legendary ×2 + 1 legendary.
 function randomDeck(pool, rng) {
@@ -123,7 +126,10 @@ function newGame(deckA, deckB, rng) {
     board: Array.from({ length: LANES }, () => [newRow(), newRow()]),
     round: 0,
     winner: null,
+    locations: [null, null, null], // one location per lane (assigned below)
   };
+  const lp = shuffle(locPool().slice(), rng);         // Phase 3: random location per lane
+  for (let l = 0; l < LANES; l++) g.locations[l] = lp[l] || null;
   for (const p of g.players) for (let i = 0; i < START_HAND; i++) draw(g, p);
   return g;
 }
@@ -381,13 +387,21 @@ function fireOn(g, m, type, ev) {            // trigger ONE minion's reactive ha
   if (!pos) return;
   ab[type]({ g, pid: pos.pid, lane: pos.lane, slot: pos.slot, self: m, api, rng: g.rng, ev: ev || {} });
 }
-function emit(g, type, ev) {                 // broadcast to every listener in play
+function fireLocation(g, lane, type, ev) {   // a lane's location reacting to an event
+  const loc = g.locations && g.locations[lane];
+  if (!loc) return;
+  const h = LOCATIONS[loc.slug];
+  if (h && h[type]) h[type]({ g, lane, api, rng: g.rng, ev: ev || {} });
+}
+function emit(g, type, ev) {                 // broadcast to every listener in play + lane locations
   const ls = [];
   for (let l = 0; l < LANES; l++) for (let p = 0; p < 2; p++) for (let s = 0; s < SLOTS; s++) {
     const m = g.board[l][p][s];
     if (m && ABILITIES[m.code] && ABILITIES[m.code][type]) ls.push(m);
   }
   for (const m of ls) fireOn(g, m, type, ev);
+  if (ev && ev.lane != null) fireLocation(g, ev.lane, type, ev);    // lane-scoped event
+  else for (let l = 0; l < LANES; l++) fireLocation(g, l, type, ev); // global event → every lane's location
 }
 // Fire On Reveal for all freshly-played minions (player 0 then 1 — [order assumption]).
 function revealPhase(g) {
@@ -405,8 +419,11 @@ const hasKw = (m, k) => m.kw && m.kw.has(k);
 const BELL_WITCH = 'C00345_MB';
 function laneDamageMult(g, lane) {
   if (lane == null || !g.board[lane]) return 1;
-  for (let p = 0; p < 2; p++) for (let s = 0; s < SLOTS; s++) { const m = g.board[lane][p][s]; if (m && m.health > 0 && m.code === BELL_WITCH) return 2; }
-  return 1;
+  let mult = 1;
+  for (let p = 0; p < 2; p++) for (let s = 0; s < SLOTS; s++) { const m = g.board[lane][p][s]; if (m && m.health > 0 && m.code === BELL_WITCH) { mult = 2; break; } }
+  const loc = g.locations && g.locations[lane]; // e.g. Amplifying Amphitheatre
+  if (loc && LOCATIONS[loc.slug] && LOCATIONS[loc.slug].damageMult) mult = Math.max(mult, LOCATIONS[loc.slug].damageMult);
+  return mult;
 }
 
 // One strike instance attacker→defender. [K5] Shield absorbs one instance;
