@@ -508,6 +508,9 @@ const ABILITIES = {
   // Ugly Duckling — "When you discard a card, I transform into Beautiful Swan [4/4]."
   C00030_MB: { onDiscard(ctx) { if (ctx.ev.pid === ctx.pid) ctx.api.transform(ctx, ctx.self, { name: 'Beautiful Swan', power: 4, health: 4 }); } },
 
+  // Blue Knight — "Before combat, if you are losing here, I get +2⚔/+2♥."
+  C00347_MB: { beforeCombat(ctx) { if (ctx.api.losingHere(ctx)) ctx.api.buff(ctx, ctx.self, 2, 2); } },
+
   // Three Musketeers — "First Strike (auto) / On Reveal: Summon a Musketeer [2/1] with First Strike on another space here."
   C00072_MB: {
     onReveal(ctx) {

@@ -112,6 +112,7 @@ function newGame(deckA, deckB, rng) {
     barriers: Array.from({ length: LANES }, () => BARRIER_HP),
     barriersMax: Array.from({ length: LANES }, () => BARRIER_HP), // heal cap per lane
     barrierShield: Array.from({ length: LANES }, () => false),    // Queen Guinevere: negate next hit
+    barrierDestroyed: Array.from({ length: LANES }, () => 0),     // per-lane destruction count (for "losing here")
     graveyard: [],            // discarded / used cards
     damageDealt: 0,           // tiebreak bookkeeping
   });
@@ -283,6 +284,12 @@ const api = {
     m.kw = new Set(kw); m.shield = kw.includes('Shield'); m.snipe = parseSnipe(src.ability);
   },
   shieldBarriers: (ctx, pid) => { ctx.g.players[pid].barrierShield = [true, true, true]; },
+  // "losing here": more barrier destructions suffered in this lane, or (tie) lower barrier HP
+  losingHere: (ctx) => {
+    const me = ctx.g.players[ctx.pid], opp = ctx.g.players[1 - ctx.pid], l = ctx.lane;
+    if (me.barrierDestroyed[l] !== opp.barrierDestroyed[l]) return me.barrierDestroyed[l] > opp.barrierDestroyed[l];
+    return me.barriers[l] < opp.barriers[l];
+  },
   // ── discard / graveyard ──
   discard: (ctx, pid, c) => {
     const h = ctx.g.players[pid].hand, i = h.indexOf(c);
@@ -471,6 +478,7 @@ function damageBarrier(g, ownerPid, lane, dmg, raw) {
   p.barriers[lane] -= dmg;
   if (p.barriers[lane] <= 0) {
     p.destructions += 1;
+    p.barrierDestroyed[lane] += 1;
     p.barriers[lane] = BARRIER_REGEN; // regen tougher
     p.barriersMax[lane] = BARRIER_REGEN;
     if (p.destructions >= WIN_DESTRUCTIONS && g.winner === null) g.winner = 1 - ownerPid;

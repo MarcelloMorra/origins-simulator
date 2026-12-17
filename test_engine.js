@@ -505,5 +505,18 @@ const bell = () => card('C00345_MB', 'Bell Witch', 1, 4);
 (() => { const g = game(); put(g, 0, 0, 2, bell()); put(g, 1, 1, 0, m(3, 3)); E.combatPhase(g);
   ok(g.players[0].barriers[1] === 17, 'CW: in un\'altra corsia il danno è normale (barriera 17)'); })();
 
+// ── Blue Knight tests ("losing here") ──
+// CX) losing by HP → +2/+2
+(() => { const g = game(); g.players[0].barriers[0] = 15; g.players[1].barriers[0] = 20; put(g, 0, 0, 0, card('C00347_MB', 'Blue Knight', 4, 4)); E.combatPhase(g);
+  ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).power === 6, 'CX: Blue Knight +2/+2 se perdi per HP (15<20)'); })();
+
+// CY) NOT losing → no buff
+(() => { const g = game(); g.players[0].barriers[0] = 20; g.players[1].barriers[0] = 15; put(g, 0, 0, 0, card('C00347_MB', 'Blue Knight', 4, 4)); E.combatPhase(g);
+  ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).power === 4, 'CY: Blue Knight non si buffa se stai vincendo'); })();
+
+// CZ) destruction nuance: 35 HP (1 destruction) vs 15 HP (0) → still "losing"
+(() => { const g = game(); g.players[0].barriers[0] = 35; g.players[0].barrierDestroyed[0] = 1; g.players[1].barriers[0] = 15; put(g, 0, 0, 0, card('C00347_MB', 'Blue Knight', 4, 4)); E.combatPhase(g);
+  ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).power === 6, 'CZ: perdi se hai più distruzioni, anche con più HP (35 vs 15)'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);
