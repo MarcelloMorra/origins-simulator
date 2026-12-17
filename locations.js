@@ -201,6 +201,46 @@ const LOCATIONS = {
   'the-rabbit-hole': { onRoundStart(ctx) { if (ctx.g.round !== 5) return; for (let p = 0; p < 2; p++) { const pl = ctx.g.players[p]; pl.deck.push(...pl.hand.splice(0)); for (let i = pl.deck.length - 1; i > 0; i--) { const j = Math.floor(ctx.rng() * (i + 1)); [pl.deck[i], pl.deck[j]] = [pl.deck[j], pl.deck[i]]; } ctx.api.draw(ctx, p); ctx.api.draw(ctx, p); } } },
   'treasure-cave': { onRoundStart(ctx) { if (ctx.g.round !== 7) return; const a = ctx.g.players[0].barriers[ctx.lane], b = ctx.g.players[1].barriers[ctx.lane]; if (a > b) ctx.g.players[0].manaBonusNext = (ctx.g.players[0].manaBonusNext || 0) + 7; else if (b > a) ctx.g.players[1].manaBonusNext = (ctx.g.players[1].manaBonusNext || 0) + 7; } },
   'windy-woods': { afterCombat(ctx) { for (const c of laneMinions(ctx)) if (ctx.rng() < 0.5) { const d = otherLaneDest(ctx, c.pid); if (d) ctx.api.moveTo(ctx, { lane: ctx.lane, slot: c.slot, pid: c.pid }, d[0], d[1]); } } },
+
+  // ── Batch L6 (2026-12-17, autonomous — texts/tokens from originsmeta) ──
+  // Alchemical Fallout — "Ruin one of the other locations after round 4."
+  'alchemical-fallout': { onRoundStart(ctx) { if (ctx.g.round > 4 && !ctx.loc._done) { ctx.loc._done = true; const o = []; for (let l = 0; l < 3; l++) if (l !== ctx.lane && ctx.g.locations[l]) o.push(l); if (o.length) ctx.g.locations[o[Math.floor(ctx.rng() * o.length)]] = null; } } },
+  // Conveyor Belt — "After combat, move ALL characters here one space to the right." (3-slot rotate per side)
+  'conveyor-belt': { afterCombat(ctx) { const b = ctx.g.board[ctx.lane]; for (let p = 0; p < 2; p++) { const r = b[p], n = [r[2], r[0], r[1]]; for (let s = 0; s < 3; s++) { b[p][s] = n[s]; if (n[s]) n[s].movedRound = ctx.g.round; } } ctx.g.movedThisRound = true; } },
+  // Farmstead — "When this reveals, shuffle 3 Pumpkins into both players' decks."
+  'farmstead': { init(ctx) { for (let p = 0; p < 2; p++) { const d = ctx.g.players[p].deck; for (let i = 0; i < 3; i++) { const at = Math.floor(ctx.rng() * (d.length + 1)); d.splice(at, 0, { code: 'PUMPKIN', name: 'Pumpkin', mana: 0, type: 'Spell' }); } } } },
+  // Sleepy Hollow — "When an Evil character here enters play, shuffle a Pumpkin into the opponent's deck."
+  'sleepy-hollow': { onPlay(ctx) { const e = ctx.ev; if (here(ctx, e) && e.played.alignment === 'Evil') { const d = ctx.g.players[1 - e.pid].deck; const at = Math.floor(ctx.rng() * (d.length + 1)); d.splice(at, 0, { code: 'PUMPKIN', name: 'Pumpkin', mana: 0, type: 'Spell' }); } } },
+  // The Endless Crypt — "When a Good ally dies here, add a Zombie to your hand."
+  'the-endless-crypt': { onCharDeath(ctx) { const e = ctx.ev; if (e.m && e.m.alignment === 'Good') ctx.api.addCustomCard(ctx, e.pid, { code: 'ZOMBIE', name: 'Zombie', mana: 1, type: 'Minion', power: 2, health: 2 }); } },
+  // Scales of Justice — "If you are losing here, allies here have +2 power."
+  'scales-of-justice': { beforeCombat(ctx) { for (let p = 0; p < 2; p++) if (ctx.g.players[p].barriers[ctx.lane] < ctx.g.players[1 - p].barriers[ctx.lane]) for (const c of laneMinions(ctx)) if (c.pid === p) c.m.power += 2; } },
+  // Valhalla — "If your barrier here has been destroyed, all allies have +2 power."
+  'valhalla': { beforeCombat(ctx) { for (let p = 0; p < 2; p++) if (ctx.g.players[p].barrierDestroyed[ctx.lane] > 0) for (const c of laneMinions(ctx)) if (c.pid === p) c.m.power += 2; } },
+  // Wukong's Solitude — "If you only have 1 character here, it has +3 power/+3 health and Defender."
+  'wukongs-solitude': { beforeCombat(ctx) { for (let p = 0; p < 2; p++) { const mine = laneMinions(ctx).filter((c) => c.pid === p); if (mine.length === 1) { const m = mine[0].m; m.power += 3; m.health += 3; m.maxHealth += 3; m.kw.add('Defender'); } } } },
+  // Power Catalyst — "While this location is full of allies, all allies have +2 power/+2 health."
+  'power-catalyst': { beforeCombat(ctx) { for (let p = 0; p < 2; p++) { const mine = laneMinions(ctx).filter((c) => c.pid === p); if (mine.length === 3) for (const c of mine) { c.m.power += 2; c.m.health += 2; c.m.maxHealth += 2; } } } },
+  // Hunting Grounds — 'Characters here have "On Kill: I get +2 power".' (engine fires location onKill with killer)
+  'hunting-grounds': { onKill(ctx) { if (ctx.ev.killer) ctx.ev.killer.power += 2; } },
+  // Open Meadow — "When a character enters play here, give it Move."
+  'open-meadow': { onPlay(ctx) { if (here(ctx, ctx.ev)) ctx.api.giveKeyword(ctx, ctx.ev.played, 'Move'); } },
+  // Wonderland — "Characters here have Movable."
+  'wonderland': { beforeCombat(ctx) { for (const c of laneMinions(ctx)) c.m.kw.add('Movable'); } },
+  // Yellow Brick Road — "The first character you play here gets Move."
+  'yellow-brick-road': { onPlay(ctx) { if (here(ctx, ctx.ev) && firstHere(ctx.loc, ctx.ev.pid)) ctx.api.giveKeyword(ctx, ctx.ev.played, 'Move'); } },
+  // Hundred Acre Wood — "Summon Christopher Robin here for both players." (Christopher Robin 5/4 vanilla, originsmeta)
+  'hundred-acre-wood': { init(ctx) { for (let p = 0; p < 2; p++) ctx.api.summonAtRandomInLane(ctx, p, { code: 'CHRISROBIN', name: 'Christopher Robin', power: 5, health: 4 }, ctx.lane); } },
+  // Bandersnatch Burrow — "After you play a character here, 10% chance it transforms into a Bandersnatch this round." (Bandersnatch 7/7 Trample)
+  'bandersnatch-burrow': { onPlay(ctx) { if (here(ctx, ctx.ev) && ctx.rng() < 0.10) ctx.api.transform(ctx, ctx.ev.played, { code: 'BANDERSNATCH', name: 'Bandersnatch', power: 7, health: 7, keywords: ['Trample'] }); } },
+  // Reanimation Vault — "The first time you empty your hand, summon the highest-power character in your graveyard at a random space here." (approx: checked at round start)
+  'reanimation-vault': { onRoundStart(ctx) { if (!ctx.loc._done) ctx.loc._done = {}; for (let p = 0; p < 2; p++) { if (ctx.loc._done[p] || ctx.g.players[p].hand.length !== 0) continue; ctx.loc._done[p] = true; const gy = ctx.g.players[p].graveyard.filter((c) => c.type !== 'Spell' && c.power != null); if (gy.length) { gy.sort((a, b) => b.power - a.power); const c = gy[0]; ctx.g.players[p].graveyard.splice(ctx.g.players[p].graveyard.indexOf(c), 1); ctx.api.summonAtRandomInLane(ctx, p, { code: c.code, name: c.name, power: c.power, health: c.health, keywords: c.keywords }, ctx.lane); } } } },
+  // Gingerbread Grove — "Each round, put a Food on a random empty space here for each player." (Food = +2/+2 to the character that enters it)
+  'gingerbread-grove': { onRoundStart(ctx) { for (let p = 0; p < 2; p++) ctx.api.putFoodRandomInLane(ctx, p, ctx.lane); } },
+  // Fleet St. Barbershop — "Characters that die here have a 50% chance of leaving a Food on their space."
+  'fleet-st-barbershop': { onCharDeath(ctx) { const e = ctx.ev; if (e.slot != null && ctx.rng() < 0.5) ctx.api.putFoodAt(ctx, e.pid, ctx.lane, e.slot); } },
+  // The Witch's Oven — "After combat, destroy a random character here and put a Food on its space."
+  'the-witchs-oven': { afterCombat(ctx) { const ms = laneMinions(ctx); if (ms.length) { const c = ms[Math.floor(ctx.rng() * ms.length)]; ctx.api.destroyAt(ctx, c); ctx.api.putFoodAt(ctx, c.pid, ctx.lane, c.slot); } } },
 };
 
 module.exports = { LOCATIONS };

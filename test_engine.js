@@ -892,5 +892,48 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
   E.emit(g, 'onPlay', { pid: 1, lane: 0, played: B, isSpell: false });
   ok(at(g, 0, 0, 0) === null && at(g, 1, 0, 0) === null, 'FK2: Chicken Coop — entrambi giocano qui → distrugge tutti i personaggi qui'); })();
 
+// ── Location batch L6 ──
+// GA) Food — a character entering a space with Food gets +2/+2 (item consumed)
+(() => { const g = game(); g.items[0][0][0] = { type: 'Food' }; E.api.summonAt({ g, rng: g.rng }, 0, { code: 'T', name: 'T', power: 1, health: 1 }, 0, 0);
+  const x = at(g, 0, 0, 0); ok(x && x.power === 3 && x.health === 3 && g.items[0][0][0] === null, 'GA: Food dà +2/+2 a chi entra e viene consumato'); })();
+// GB) Gingerbread Grove — each round puts a Food on an empty space here per player
+(() => { const g = game(); g.round = 1; atLoc(g, 0, 'gingerbread-grove'); E.emit(g, 'onRoundStart', {});
+  let n = 0; for (let p = 0; p < 2; p++) for (let s = 0; s < 3; s++) if (g.items[0][p][s]) n++;
+  ok(n === 2, 'GB: Gingerbread Grove — 1 Food per giocatore nella corsia'); })();
+// GC) Conveyor Belt — after combat all chars here rotate one slot right
+(() => { const g = game(); atLoc(g, 0, 'conveyor-belt'); const x = m(2, 9, [], 'X'); put(g, 0, 0, 0, x); E.combatPhase(g);
+  ok(at(g, 0, 0, 1) === x, 'GC: Conveyor Belt — personaggio ruotato da slot0 a slot1'); })();
+// GD) Wukong's Solitude — a lone character here gets +3/+3 and Defender
+(() => { const g = game(); atLoc(g, 0, 'wukongs-solitude'); const x = m(2, 2, [], 'X'); put(g, 0, 0, 0, x); E.emit(g, 'beforeCombat', {});
+  ok(x.power === 5 && x.health === 5 && x.kw.has('Defender'), 'GD: Wukong\'s Solitude — solo → +3/+3 + Defender'); })();
+// GE) Valhalla — if your barrier here is destroyed, allies here +2 power
+(() => { const g = game(); atLoc(g, 0, 'valhalla'); g.players[0].barrierDestroyed[0] = 1; const x = m(2, 2, [], 'X'); put(g, 0, 0, 0, x); E.emit(g, 'beforeCombat', {});
+  ok(x.power === 4, 'GE: Valhalla — barriera distrutta → +2 power'); })();
+// GF) Scales of Justice — losing here → allies here +2 power
+(() => { const g = game(); atLoc(g, 0, 'scales-of-justice'); g.players[0].barriers[0] = 10; const x = m(2, 2, [], 'X'); put(g, 0, 0, 0, x); E.emit(g, 'beforeCombat', {});
+  ok(x.power === 4, 'GF: Scales of Justice — stai perdendo qui → +2 power'); })();
+// GG) Power Catalyst — lane full of allies → +2/+2 each
+(() => { const g = game(); atLoc(g, 0, 'power-catalyst'); const a = m(1, 1, [], 'A'), b = m(1, 1, [], 'B'), c = m(1, 1, [], 'C');
+  put(g, 0, 0, 0, a); put(g, 0, 0, 1, b); put(g, 0, 0, 2, c); E.emit(g, 'beforeCombat', {});
+  ok(a.power === 3 && b.health === 3 && c.power === 3, 'GG: Power Catalyst — corsia piena → +2/+2'); })();
+// GH) Hunting Grounds — a character that kills here gets +2 power
+(() => { const g = game(); atLoc(g, 0, 'hunting-grounds'); const k = m(5, 9, [], 'K'); put(g, 0, 0, 0, k); put(g, 1, 0, 0, m(1, 3)); E.combatPhase(g);
+  ok(at(g, 0, 0, 0) === k && k.power === 7, 'GH: Hunting Grounds — chi uccide qui → +2 power'); })();
+// GI) The Endless Crypt — a Good ally dying here adds a Zombie to your hand
+(() => { const g = game(); atLoc(g, 0, 'the-endless-crypt'); put(g, 0, 0, 0, goodAlly(2, 2)); put(g, 1, 0, 0, m(9, 9)); E.combatPhase(g);
+  ok(g.players[0].hand.some((c) => c.code === 'ZOMBIE'), 'GI: The Endless Crypt — Good muore qui → Zombie in mano'); })();
+// GJ) Sleepy Hollow — Evil char entering here shuffles a Pumpkin into opponent's deck
+(() => { const g = game(); atLoc(g, 0, 'sleepy-hollow'); const ev = m(2, 2); ev.alignment = 'Evil'; put(g, 0, 0, 0, ev);
+  const before = g.players[1].deck.filter((c) => c.code === 'PUMPKIN').length;
+  E.emit(g, 'onPlay', { pid: 0, lane: 0, played: ev, isSpell: false });
+  ok(g.players[1].deck.filter((c) => c.code === 'PUMPKIN').length === before + 1, 'GJ: Sleepy Hollow — Evil entra → Pumpkin nel mazzo avversario'); })();
+// GK) Hundred Acre Wood — init summons Christopher Robin [5/4] here for both players
+(() => { const g = game(); atLoc(g, 0, 'hundred-acre-wood'); E.emit(g, 'init', { lane: 0 });
+  const cr0 = E.collectMinions(g, 0).find((x) => x.name === 'Christopher Robin');
+  ok(cr0 && cr0.power === 5 && cr0.health === 4 && E.collectMinions(g, 1).some((x) => x.name === 'Christopher Robin'), 'GK: Hundred Acre Wood — Christopher Robin [5/4] per entrambi'); })();
+// GL) Alchemical Fallout — ruins another location after round 4
+(() => { const g = game(); atLoc(g, 0, 'alchemical-fallout'); atLoc(g, 1, 'ruins'); atLoc(g, 2, 'ruins'); g.round = 5; E.emit(g, 'onRoundStart', {});
+  ok((g.locations[1] === null) !== (g.locations[2] === null), 'GL: Alchemical Fallout — dopo il round 4 rovina UNA delle altre location'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

@@ -124,6 +124,7 @@ function newGame(deckA, deckB, rng) {
     players: [mkPlayer(deckA), mkPlayer(deckB)],
     // board[lane][player] = array of SLOTS slots, each null or a minion instance
     board: Array.from({ length: LANES }, () => [newRow(), newRow()]),
+    items: Array.from({ length: LANES }, () => [newRow(), newRow()]), // space items (Food): item consumed when a character enters that space
     round: 0,
     winner: null,
     locations: [null, null, null], // one location per lane (assigned below)
@@ -135,6 +136,12 @@ function newGame(deckA, deckB, rng) {
   return g;
 }
 const newRow = () => Array.from({ length: SLOTS }, () => null);
+// Food item on a space: a character entering that space eats it for +2/+2 (Gingerbread Grove, Fleet St, Witch's Oven)
+function consumeItem(g, lane, pid, slot, m) {
+  if (!g.items || !m) return;
+  const it = g.items[lane][pid][slot];
+  if (it && it.type === 'Food') { m.power += 2; m.health += 2; m.maxHealth += 2; g.items[lane][pid][slot] = null; }
+}
 
 function draw(g, p) {
   if (p.deck.length === 0) { /* [A6] overdraw damage — TODO(verify) */ return; }
@@ -172,6 +179,7 @@ function playPhase(g, pid, agent) {
     if (g.board[lane][pid][slot] !== null) break;
     const inst = mkMinion(card); inst.playedRound = g.round;
     g.board[lane][pid][slot] = inst;
+    consumeItem(g, lane, pid, slot, inst); // Food on this space
     p.mana -= ec;
     p.hand.splice(handIndex, 1);
     emit(g, 'onPlay', { pid, lane, slot, played: inst, isSpell: false, cost: card.mana });
@@ -236,7 +244,7 @@ function mkToken(tok) {
 }
 function placeTokens(g, ownerPid, tok, cells, count) {
   shuffle(cells, g.rng);
-  for (const [l, s] of cells.slice(0, count)) g.board[l][ownerPid][s] = mkToken(tok);
+  for (const [l, s] of cells.slice(0, count)) { const inst = mkToken(tok); g.board[l][ownerPid][s] = inst; consumeItem(g, l, ownerPid, s, inst); }
 }
 const api = {
   across: (ctx) => ctx.g.board[ctx.lane][1 - ctx.pid][ctx.slot],
@@ -266,7 +274,10 @@ const api = {
     for (let l = 0; l < LANES; l++) if (l !== excludeLane) for (let s = 0; s < SLOTS; s++) if (ctx.g.board[l][ownerPid][s] === null) empties.push([l, s]);
     placeTokens(ctx.g, ownerPid, tok, empties, 1);
   },
-  summonAt: (ctx, ownerPid, tok, lane, slot) => { ctx.g.board[lane][ownerPid][slot] = mkToken(tok); },
+  summonAt: (ctx, ownerPid, tok, lane, slot) => { const inst = mkToken(tok); ctx.g.board[lane][ownerPid][slot] = inst; consumeItem(ctx.g, lane, ownerPid, slot, inst); },
+  // Food item placement (location producers)
+  putFoodAt: (ctx, pid, lane, slot) => { if (ctx.g.items && !ctx.g.items[lane][pid][slot]) ctx.g.items[lane][pid][slot] = { type: 'Food' }; }, // placed on a dying/empty space; consumed by the NEXT character to enter
+  putFoodRandomInLane: (ctx, pid, lane) => { const em = []; for (let s = 0; s < SLOTS; s++) if (ctx.g.board[lane][pid][s] === null && !(ctx.g.items && ctx.g.items[lane][pid][s])) em.push(s); if (em.length) ctx.g.items[lane][pid][em[Math.floor(ctx.g.rng() * em.length)]] = { type: 'Food' }; },
   summonAtRandomInLane: (ctx, ownerPid, tok, lane) => { const empties = []; for (let s = 0; s < SLOTS; s++) if (ctx.g.board[lane][ownerPid][s] === null) empties.push([lane, s]); placeTokens(ctx.g, ownerPid, tok, empties, 1); },
   anyOtherCells: (ctx) => cellsOf(ctx.g, 0).concat(cellsOf(ctx.g, 1)).filter((c) => c.m !== ctx.self),
   posOf: (ctx, m) => findPos(ctx.g, m),
@@ -505,7 +516,7 @@ function strikeMinion(g, attacker, defender, defenderPid, lane) {
   defender.health -= dmg;
   if (hasKw(attacker, 'Trample') && defender.health < 0) damageBarrier(g, defenderPid, lane, -defender.health, true, attacker); // overflow already doubled → raw
   if (defender.health > 0) { fireOn(g, defender, 'onSurvive', { by: attacker }); emit(g, 'onSurviveAny', { minion: defender }); } // survived
-  else fireOn(g, attacker, 'onKill', { victim: defender });                     // this attacker killed it
+  else { fireOn(g, attacker, 'onKill', { victim: defender }); fireLocation(g, lane, 'onKill', { killer: attacker, victim: defender }); } // attacker killed it (cards + location, e.g. Hunting Grounds)
 }
 
 // A living Defender in (pid, lane), if any — it parries "free" attacks aimed at the barrier.
@@ -581,7 +592,7 @@ function combatPhase(g) {
           // else fire On Death, then clear — but only if the slot still holds the dead minion
           // (an On Death that summons onto its OWN space, e.g. Golden Egg, must survive).
           fire(g, pid, lane, slot, 'onDeath');
-          emit(g, 'onCharDeath', { lane, pid, m }); // locations react to a death in their lane
+          emit(g, 'onCharDeath', { lane, pid, slot, m }); // locations react to a death in their lane
           if (g.board[lane][pid][slot] === m) g.board[lane][pid][slot] = null;
         }
       }
