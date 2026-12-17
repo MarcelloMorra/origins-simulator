@@ -7,25 +7,24 @@
  * ~balanced win rate in the mirror, sane game lengths), a base to graft abilities on.
  *
  * ── RULES: CONFIRMED vs ASSUMED ─────────────────────────────────────────────
- * CONFIRMED (from Steam/community): 3 lanes; each location holds 3 cards per player;
- *   deck 25 (2× of 12 non-legendary + 1 legendary); start 4, draw 1/round, 1 mulligan;
- *   mana starts 2, +1/round, cap 10; win by destroying 2 opponent barriers (same one
- *   counts twice); barrier HP 20, regen to 40 after destruction; simultaneous reveal;
- *   units fight ("Power is what you hit for, Health is what you take"); overdraw from an
- *   empty deck deals damage.
- * ASSUMED — TODO(verify) against the real game (watch a match / Discord / tutorial):
- *   [A1] Combat targeting: a minion in lane L slot i fights the enemy minion "across
- *        from" it (same slot i). (Strongly implied by cards "...the enemy across from me".)
- *   [A2] Minions PERSIST in their slot and fight EVERY round until they die (lane-combat,
- *        not Marvel-Snap power-totals). Implied by First Strike/Deathtouch/Health.
- *   [A3] An unblocked minion (no enemy across) deals its Power to the enemy barrier of
- *        that lane. This is how barriers take damage.
- *   [A4] Combat is simultaneous; both take damage; a unit at ≤0 health dies.
- *   [A5] Mana is a per-round pool that refreshes to the round's amount (not accumulated).
- *   [A6] Overdraw damage: NOT modeled in Phase 1 (no-op) — target unknown.
- *   [A7] Round cap 12 to guarantee termination; if reached, winner = fewer barrier
- *        destructions suffered, else most total barrier damage dealt, else draw.
- * Every [Ax] is localized below so correcting it is a one-spot edit.
+ * CONFIRMED (Steam/community + Marcello validated against the live game 2026-12-17):
+ *   3 lanes; each location holds 3 cards per player; deck 25 (2× of 12 non-legendary
+ *   + 1 legendary); start 4, draw 1/round, 1 mulligan; win by destroying 2 opponent
+ *   barriers (same one counts twice); barrier HP 20, regen to 40; simultaneous reveal.
+ *   [A1] ✅ a minion fights the enemy "across from" it (same lane+slot). Abilities can
+ *        retarget this later (Phase 2).
+ *   [A2] ✅ minions PERSIST and fight EVERY round while health > 0 (lane-combat).
+ *   [A3] ✅ an unblocked minion (no enemy across) deals its Power to the enemy barrier.
+ *   [A4] ✅ simultaneous mutual damage, Power→Health, die at ≤0, survivor keeps reduced
+ *        health. Verified: 2/2 vs 3/3 → the 2/2 dies, the 3/3 becomes 3/1.
+ *   [A5] ✅ mana is a per-round refreshing pool = round+1, cap 10 (round1=2 … round5=6).
+ *        Fields/spells may raise it past 10 (Phase 2/3).
+ * STILL ASSUMED — TODO(verify):
+ *   [A6] Overdraw-from-empty-deck damage: NOT modeled (no-op) — target unknown.
+ *   [A7] Round cap 12 + tiebreak (fewer destructions, else more damage) — is there a real
+ *        turn limit? unknown; only affects games that never reach 2 destructions.
+ *   [A8] A minion fights the SAME round it is revealed (no summoning sickness) — consistent
+ *        with simultaneous reveal→combat, but not explicitly confirmed.
  */
 const fs = require('fs');
 const path = require('path');
