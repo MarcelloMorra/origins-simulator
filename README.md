@@ -7,6 +7,11 @@ from just reading community meta sites (originsvault / originsmeta).
 
 ## Status
 
+- **Phase 1 — engine core: DONE (skeleton).** `engine.js` runs full matches with vanilla
+  minions + 2 random agents. Sanity: 2000 mirror matches → 50.0%/50.0%, avg 9.2 rounds, no
+  crashes. ⚠️ Combat resolution uses DOCUMENTED ASSUMPTIONS [A1]–[A7] (see engine.js header)
+  that must be validated against the real game before Phase 2, or the whole sim is garbage-in.
+  Run: `node engine.js [N]`.
 - **Phase 0 — card data: DONE.** `data/cards.json` = 218 cards scraped from
   originsvault.net (no public API; SSR HTML parsed). Fields per card:
   `code, name, mana, power, health, rarity, type, alignment, number, keywords[], ability, set, isToken`.
