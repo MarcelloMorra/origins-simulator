@@ -712,9 +712,10 @@ function damageBarrier(g, ownerPid, lane, dmg, raw, attacker, viaAbility) {
   emit(g, 'onBarrierHit', { ownerPid, lane, dmg, attacker });
 }
 
-function runMatch(deckA, deckB, seed) {
+function runMatch(deckA, deckB, seed, agents) {
   const rng = makeRng(seed);
   const g = newGame(deckA, deckB, rng);
+  const ag = [(agents && agents[0]) || randomAgent, (agents && agents[1]) || randomAgent];
   mulligan(g, 0, defaultMulligan);
   mulligan(g, 1, defaultMulligan);
   for (g.round = 1; g.round <= SAFETY_ROUNDS && g.winner === null; g.round++) {
@@ -726,7 +727,7 @@ function runMatch(deckA, deckB, seed) {
     // simultaneous hidden play: both plan vs the SAME pre-reveal board, then reveal in PRIORITY order
     const budget = [roundMana(g, g.players[0]), roundMana(g, g.players[1])];
     g.players[0].manaBonusNext = 0; g.players[1].manaBonusNext = 0;
-    const plan = [planActions(g, 0, randomAgent, budget[0]), planActions(g, 1, randomAgent, budget[1])];
+    const plan = [planActions(g, 0, ag[0], budget[0]), planActions(g, 1, ag[1], budget[1])];
     const prio = g.priority;
     resolvePlayer(g, prio, plan[prio].actions);          // priority player reveals first
     resolvePlayer(g, 1 - prio, plan[1 - prio].actions);  // then the other
@@ -772,6 +773,43 @@ function randomAgent(g, pid) {
   return plays[randint(g.rng, plays.length)];
 }
 
+// ── greedy heuristic agent (Phase 4a): one-ply, no lookahead ──
+// Scores a minion placement by board value + the across matchup (clean kill > trade > chip) + unblocked
+// barrier pressure, concentrating on lanes whose enemy barrier is already low (you only need 2 destructions).
+function scoreMinionPlay(g, pid, c, lane, slot) {
+  const enemy = g.board[lane][1 - pid][slot];
+  let s = c.power + c.health * 0.4;
+  if (enemy) {
+    const kills = c.power >= enemy.health, survives = enemy.power < c.health;
+    if (kills && survives) s += enemy.power + enemy.health; // clean kill
+    else if (kills) s += enemy.health;                      // trade
+    else s -= enemy.power * 0.3;                             // chip (may die)
+  } else {
+    s += c.power * 1.2; // unblocked → hits the barrier
+  }
+  s += Math.max(0, 40 - g.players[1 - pid].barriers[lane]) * 0.05; // finish an already-damaged barrier
+  return s;
+}
+// Returns the single best affordable play (or null to stop). Called repeatedly by planActions.
+function greedyAgent(g, pid) {
+  const p = g.players[pid];
+  let best = null, bestScore = 0;
+  for (let h = 0; h < p.hand.length; h++) {
+    const c = p.hand[h];
+    if (effectiveCost(g, pid, c) > p.mana) continue;
+    if (c.type === 'Spell') { const s = 1 + c.mana * 0.6; if (s > bestScore) { bestScore = s; best = { handIndex: h, lane: 0, slot: 0 }; } continue; }
+    for (let lane = 0; lane < LANES; lane++) {
+      if (laneBlocksPlay(g, pid, lane)) continue;
+      for (let slot = 0; slot < SLOTS; slot++) {
+        if (g.board[lane][pid][slot] !== null) continue;
+        const s = scoreMinionPlay(g, pid, c, lane, slot);
+        if (s > bestScore) { bestScore = s; best = { handIndex: h, lane, slot }; }
+      }
+    }
+  }
+  return best; // null → pass (no positive-value play / out of mana)
+}
+
 // ── CLI: run N matches, report ──
 if (require.main === module) {
   const N = Number(process.argv[2]) || 2000;
@@ -791,4 +829,4 @@ if (require.main === module) {
   console.log(`  (atteso: ~50/50, nessun crash, niente patte — la fatigue chiude sempre)`);
 }
 
-module.exports = { runMatch, newGame, loadMinions, loadCards, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, castSpell, emit, effectiveCost, collectMinions, draw, api, playPhase, planActions, resolvePlayer, mulligan, laneBlocksPlay, LANES, SLOTS };
+module.exports = { runMatch, newGame, loadMinions, loadCards, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, castSpell, emit, effectiveCost, collectMinions, draw, api, playPhase, planActions, resolvePlayer, mulligan, laneBlocksPlay, randomAgent, greedyAgent, LANES, SLOTS };
