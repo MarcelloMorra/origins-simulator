@@ -371,6 +371,87 @@ const ABILITIES = {
   // Phuong Hoang — "Rebirth (auto) / When an ally or barrier is healed, I get +1⚔/+1♥."
   C00135_MB: { onHeal(ctx) { ctx.api.buff(ctx, ctx.self, 1, 1); } },
 
+  // ── Batch 7: add-to-hand / return / barrier-shield / big On Reveals ──
+
+  // Magic Lamp — "When I take damage, add a random spell to your hand."
+  C00216_MB: { onSurvive(ctx) { ctx.api.addRandomCard(ctx, ctx.pid, 'Spell'); } },
+
+  // Yuki-Onna — "On Reveal: Add a Freeze! to your hand."
+  C00179_MB: { onReveal(ctx) { ctx.api.addToHand(ctx, ctx.pid, 'C00124_SB'); } },
+
+  // Cinderella — "On Reveal: Add a Glass Slipper to your hand. / +1/+1 for each character returned to a hand."
+  C00116_MC: {
+    onReveal(ctx) { ctx.api.addToHand(ctx, ctx.pid, 'C00185_SB'); },
+    onReturn(ctx) { ctx.api.buff(ctx, ctx.self, 1, 1); },
+  },
+
+  // Wicked Witch of the West — "When I survive damage, add a Flying Monkey to hand and move one space left."
+  C00100_MB: {
+    onSurvive(ctx) {
+      ctx.api.addToHand(ctx, ctx.pid, 'C00033_MB');
+      if (ctx.slot > 0) ctx.api.moveTo(ctx, { lane: ctx.lane, slot: ctx.slot, pid: ctx.pid }, ctx.lane, ctx.slot - 1);
+    },
+  },
+
+  // Shahrazad — "When a card enters your hand, heal 1 damage from your barrier here."
+  C00127_MB: { onCardToHand(ctx) { if (ctx.ev.pid === ctx.pid) ctx.api.heal(ctx, { barrier: true, pid: ctx.pid, lane: ctx.lane }, 1); } },
+
+  // Little Miss Muffet — "When an ally is returned to your hand, summon an Itsy Bitsy Spider [1/1] on its space."
+  C00342_MB: { onReturn(ctx) { if (ctx.ev.pid === ctx.pid) ctx.api.summonAt(ctx, ctx.pid, { name: 'Itsy Bitsy Spider', power: 1, health: 1 }, ctx.ev.lane, ctx.ev.slot); } },
+
+  // Barry — "When ANY other character survives damage here, return it to its owner's hand."
+  C00344_MB: {
+    onSurviveAny(ctx) {
+      const m = ctx.ev.minion; if (!m || m === ctx.self) return;
+      const p = ctx.api.posOf(ctx, m); if (p && p.lane === ctx.lane) ctx.api.returnToHand(ctx, { ...p, m });
+    },
+  },
+
+  // Humpty — "On Death: Add a random card to your hand."
+  C00093_MB: { onDeath(ctx) { ctx.api.addRandomCard(ctx, ctx.pid); } },
+
+  // Queen Guinevere — "On Reveal: Give all your barriers Shield."
+  C00156_MB: { onReveal(ctx) { ctx.api.shieldBarriers(ctx, ctx.pid); } },
+
+  // King Arthur — "Shield (auto) / On Reveal: Give your Good characters Shield."
+  C00012_MC: { onReveal(ctx) { for (const a of ctx.api.allies(ctx)) if (a.alignment === 'Good') ctx.api.giveKeyword(ctx, a, 'Shield'); } },
+
+  // Three Not So Little Pigs — "Trample (auto) / On Reveal: Summon a Not So Little Pig [3/3] with Trample at each other location."
+  C00046_MC: {
+    onReveal(ctx) {
+      for (let l = 0; l < 3; l++) {
+        if (l === ctx.lane) continue;
+        const empties = []; for (let s = 0; s < 3; s++) if (ctx.g.board[l][ctx.pid][s] === null) empties.push(s);
+        const s = ctx.api.pick(ctx, empties);
+        if (s != null) ctx.api.summonAt(ctx, ctx.pid, { name: 'Not So Little Pig', power: 3, health: 3, keywords: ['Trample'] }, l, s);
+      }
+    },
+  },
+
+  // Robin Hood — "Snipe 3 (auto) / On Reveal: Deal 2 damage to all enemies."
+  C00065_MC: { onReveal(ctx) { for (const c of ctx.api.enemyCells(ctx)) ctx.api.dealTo(ctx, c, 2); } },
+
+  // Ellen Trechend — "Trample (auto) / On Reveal: I get +3⚔/+3♥ for each enemy card here."
+  C00341_MB: { onReveal(ctx) { const n = ctx.api.laneEnemies(ctx).length; if (n) ctx.api.buff(ctx, ctx.self, 3 * n, 3 * n); } },
+
+  // Jabberwock — "On Reveal: Enemies played this round move here."
+  C00104_MB: {
+    onReveal(ctx) {
+      for (const c of ctx.api.enemyCells(ctx)) {
+        if (c.m.playedRound !== ctx.g.round) continue;
+        const empties = []; for (let s = 0; s < 3; s++) if (ctx.g.board[ctx.lane][c.pid][s] === null) empties.push(s);
+        const s = ctx.api.pick(ctx, empties);
+        if (s != null) ctx.api.moveTo(ctx, c, ctx.lane, s);
+      }
+    },
+  },
+
+  // Sherlock — "On Reveal: If an enemy was played here this round, draw 2 cards." (2nd ongoing clause deferred)
+  C00311_MB: { onReveal(ctx) { if (ctx.api.enemyPlayedInLaneThisRound(ctx)) { ctx.api.draw(ctx, ctx.pid); ctx.api.draw(ctx, ctx.pid); } } },
+
+  // Balor — "When an enemy moves, deal damage to it equal to my ⚔."
+  C00240_MB: { onMoved(ctx) { const m = ctx.ev.mover; if (!m) return; const p = ctx.api.posOf(ctx, m); if (p && p.pid !== ctx.pid) ctx.api.dealTo(ctx, { m }, ctx.self.power); } },
+
   // Three Musketeers — "First Strike (auto) / On Reveal: Summon a Musketeer [2/1] with First Strike on another space here."
   C00072_MB: {
     onReveal(ctx) {

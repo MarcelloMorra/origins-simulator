@@ -401,5 +401,47 @@ const goodAlly = (p, h) => { const x = m(p, h); x.alignment = 'Good'; return x; 
 (() => { const g = game(); put(g, 0, 0, 0, card('C00326_MC', 'Phantom', 1, 9)); put(g, 1, 0, 0, m(2, 9)); E.combatPhase(g);
   ok(at(g, 0, 0, 0) === null && at(g, 0, 0, 1) && at(g, 0, 0, 1).name === 'Phantom', 'BY: Phantom si sposta a destra sopravvivendo'); })();
 
+// ── Batch 7 tests ──
+// CA) Yuki-Onna — adds Freeze! to hand on reveal
+(() => { const g = game(); put(g, 0, 0, 0, card('C00179_MB', 'Yuki-Onna', 2, 1)); const b = g.players[0].hand.length; E.revealPhase(g);
+  ok(g.players[0].hand.length === b + 1, 'CA: Yuki-Onna aggiunge una carta in mano'); })();
+
+// CB) Queen Guinevere — barrier Shield negates the next hit
+(() => { const g = game(); put(g, 0, 1, 0, card('C00156_MB', 'Queen Guinevere', 2, 3)); put(g, 1, 0, 0, m(3, 3)); E.revealPhase(g); E.combatPhase(g);
+  ok(g.players[0].barriers[0] === 20, 'CB: Queen Guinevere — lo scudo barriera annulla il colpo');
+  ok(g.players[0].barrierShield[0] === false, 'CB: ...e si consuma'); })();
+
+// CC) King Arthur — Good allies get Shield
+(() => { const g = game(); put(g, 0, 0, 0, card('C00012_MC', 'King Arthur', 7, 7)); const gd = goodAlly(2, 2); put(g, 0, 0, 1, gd); E.revealPhase(g);
+  ok(gd.shield === true, 'CC: King Arthur dà Shield ai Good'); })();
+
+// CD) Robin Hood — 2 to all enemies
+(() => { const g = game(); put(g, 0, 0, 0, card('C00065_MC', 'Robin Hood', 4, 4)); put(g, 1, 1, 0, m(0, 5)); put(g, 1, 2, 0, m(0, 5)); E.revealPhase(g);
+  ok(at(g, 1, 1, 0).health === 3 && at(g, 1, 2, 0).health === 3, 'CD: Robin Hood 2 a tutti i nemici'); })();
+
+// CE) Ellen Trechend — +3/+3 per enemy in lane
+(() => { const g = game(); put(g, 0, 0, 0, card('C00341_MB', 'Ellen Trechend', 3, 3)); put(g, 1, 0, 1, m(1, 1)); put(g, 1, 0, 2, m(1, 1)); E.revealPhase(g);
+  ok(at(g, 0, 0, 0).power === 9, 'CE: Ellen Trechend +3⚔ per nemico qui (2→+6→9)'); })();
+
+// CF) Three Not So Little Pigs — summon in each OTHER lane
+(() => { const g = game(); put(g, 0, 0, 0, card('C00046_MC', 'Three Not So Little Pigs', 7, 3)); E.revealPhase(g);
+  ok(E.collectMinions(g, 0).filter((x) => x.name === 'Not So Little Pig').length === 2, 'CF: Pigs evoca in 2 altre corsie'); })();
+
+// CG) Shahrazad — heal barrier here when a card enters hand
+(() => { const g = game(); g.players[0].barriers[0] = 10; put(g, 0, 0, 0, card('C00127_MB', 'Shahrazad', 2, 5)); E.emit(g, 'onCardToHand', { pid: 0 });
+  ok(g.players[0].barriers[0] === 11, 'CG: Shahrazad cura 1 la barriera quando entra una carta'); })();
+
+// CH) Magic Lamp — adds a spell when it takes damage
+(() => { const g = game(); put(g, 0, 0, 0, card('C00216_MB', 'Magic Lamp', 0, 5)); put(g, 1, 0, 0, m(2, 5)); const b = g.players[0].hand.length; E.combatPhase(g);
+  ok(g.players[0].hand.length > b, 'CH: Magic Lamp aggiunge una spell subendo danno'); })();
+
+// CI) Balor — deals its power to an enemy that moves
+(() => { const g = game(); put(g, 0, 0, 0, card('C00240_MB', 'Balor', 3, 6)); const en = m(2, 5); put(g, 1, 0, 0, en); E.emit(g, 'onMoved', { mover: en });
+  ok(en.health === 2, 'CI: Balor 3 danni al nemico che si muove (5→2)'); })();
+
+// CJ) Little Miss Muffet — summon Itsy Bitsy on a returned ally's space
+(() => { const g = game(); put(g, 0, 0, 0, card('C00342_MB', 'Little Miss Muffet', 2, 4)); E.emit(g, 'onReturn', { pid: 0, lane: 0, slot: 1, m: {} });
+  ok(at(g, 0, 0, 1) && at(g, 0, 0, 1).name === 'Itsy Bitsy Spider', 'CJ: Little Miss Muffet evoca Itsy Bitsy sulla casella liberata'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);
