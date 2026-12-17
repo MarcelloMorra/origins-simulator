@@ -92,6 +92,8 @@ let _locPool = null;
 function locPool() { if (!_locPool) { try { _locPool = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'locations.json'), 'utf8')); } catch (_) { _locPool = []; } } return _locPool; }
 
 // Build a legal-ish random 25-card deck: 12 distinct non-legendary ×2 + 1 legendary.
+// Legal deck (confirmed Marcello 2026-12-17): EXACTLY 25 cards = 12 DISTINCT non-legendary cards each as 2 copies (24)
+// + EXACTLY 1 legendary (single copy). No other shape is legal — this is the whole Phase-4 search space.
 function randomDeck(pool, rng) {
   const legends = pool.filter((c) => c.rarity === 'Legendary');
   const normals = pool.filter((c) => c.rarity !== 'Legendary');
