@@ -684,6 +684,24 @@ const ABILITIES = {
   // Tigger — "After combat, I return to your hand and double my ⚔."
   C00200_MB: { afterCombat(ctx) { const p = ctx.api.posOf(ctx, ctx.self); if (p) ctx.api.returnToHandAs(ctx, { ...p, m: ctx.self }, ctx.self.power * 2, ctx.self.maxHealth); } },
 
+  // Magic Carpet — "Choose One: On Reveal: Move other allies one space left OR right."
+  // Own side is a flat 9-cell row (lane0 s0..s2, lane1 s0..s2, lane2 s0..s2); one space can cross into the adjacent lane.
+  C00269_MB: {
+    onReveal(ctx) {
+      const dir = ctx.rng() < 0.5 ? -1 : 1; // Choose One
+      const pid = ctx.pid, b = ctx.g.board;
+      const idxs = [];
+      for (let i = 0; i < 9; i++) { const mm = b[Math.floor(i / 3)][pid][i % 3]; if (mm && mm !== ctx.self) idxs.push(i); }
+      idxs.sort((a, c) => (dir === 1 ? c - a : a - c)); // vacate before filling
+      for (const i of idxs) {
+        const ni = i + dir;
+        if (ni < 0 || ni > 8) continue;                 // off the row → stays
+        if (b[Math.floor(ni / 3)][pid][ni % 3] !== null) continue; // blocked (e.g. Magic Carpet) → stays
+        ctx.api.moveTo(ctx, { lane: Math.floor(i / 3), slot: i % 3, pid }, Math.floor(ni / 3), ni % 3);
+      }
+    },
+  },
+
   // Koschei — "On Death or when discarded: I return to your hand and get +2⚔/+2♥ permanently."
   C00132_MB: {
     onDeath(ctx) { const p = ctx.api.posOf(ctx, ctx.self); if (p) ctx.api.returnToHandAs(ctx, { ...p, m: ctx.self }, ctx.self.power + 2, ctx.self.maxHealth + 2); },

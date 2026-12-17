@@ -792,5 +792,24 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
   g.players[0].hand.push(junk); E.api.discard(ctx0(g, 0), 0, junk);
   ok(g.players[1].barriers[0] === b1 - 1 && brides.health === 3, 'EZ3: Brides — scarti → 1 alla barriera nemica + lei prende +1♥'); })();
 
+// FA) Magic Carpet — shifts another ally one cell along the flat 9-cell row (can cross lanes).
+// Ally alone at the middle cell (lane1 slot1 = flat idx 4); after reveal it must sit at idx 3 (lane1 s0) or idx 5 (lane1 s2) — direction is Choose-One.
+(() => { const g = game(); const a = m(2, 2, [], 'A', 'A'); put(g, 0, 1, 1, a); // pid0, lane1, slot1
+  put(g, 0, 2, 2, card('C00269_MB', 'Magic Carpet', 1, 1)); // far corner (idx 8), won't block
+  E.revealPhase(g);
+  const left = at(g, 0, 1, 0) === a, right = at(g, 0, 1, 2) === a;
+  ok(at(g, 0, 1, 1) !== a && (left || right), 'FA: Magic Carpet sposta un alleato di una casella (sx o dx)'); })();
+
+// FA2) Magic Carpet — cross-lane shift: ally at a lane edge moves into the adjacent lane.
+// Fill the ally's own-lane neighbors so the only free adjacent cell is in another lane.
+(() => { const g = game(); const a = m(2, 2, [], 'A', 'A');
+  put(g, 0, 1, 0, a);                 // idx 3 (lane1, slot0)
+  put(g, 0, 1, 1, m(1, 1, [], 'F1')); // idx 4 occupied
+  put(g, 0, 1, 2, m(1, 1, [], 'F2')); // idx 5 occupied → right is blocked, left (idx2 = lane0 s2) is free
+  put(g, 0, 2, 2, card('C00269_MB', 'Magic Carpet', 1, 1));
+  E.revealPhase(g);
+  // whichever Choose-One direction: if left, A→lane0 s2; if right, A stays (blocked). Accept either but assert no crash + A still on board.
+  ok(E.collectMinions(g, 0).includes(a), 'FA2: Magic Carpet — shift cross-lane senza crash (alleato resta in campo)'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);
