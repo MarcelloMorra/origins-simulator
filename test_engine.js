@@ -593,5 +593,35 @@ const atLoc = (g, lane, slug) => { g.locations[lane] = { slug, name: slug }; };
 (() => { const g = game(); atLoc(g, 0, 'berserkers-ring'); put(g, 0, 0, 0, m(3, 9)); put(g, 1, 0, 0, m(2, 9)); E.combatPhase(g);
   ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).power === 5, 'DQ: Berserker\'s Ring +2⚔ a chi sopravvive qui (3→5)'); })();
 
+// ── Location batch L2 tests ──
+// DR) Camelot Courtyard — character entering gets +1/+1
+(() => { const g = game(); atLoc(g, 0, 'camelot-courtyard'); const x = m(2, 2); put(g, 0, 0, 0, x); E.emit(g, 'onPlay', { pid: 0, lane: 0, played: x, isSpell: false });
+  ok(x.power === 3 && x.health === 3, 'DR: Camelot Courtyard +1/+1 a chi entra'); })();
+
+// DS) Opposite Day — swaps power/health
+(() => { const g = game(); atLoc(g, 0, 'opposite-day'); const x = m(3, 5); put(g, 0, 0, 0, x); E.emit(g, 'onPlay', { pid: 0, lane: 0, played: x, isSpell: false });
+  ok(x.power === 5 && x.health === 3, 'DS: Opposite Day scambia ⚔/♥ (3/5→5/3)'); })();
+
+// DT) Human Cannon — destroy the entering char, deal its power to opp barrier
+(() => { const g = game(); atLoc(g, 0, 'human-cannon'); const x = m(4, 4); put(g, 0, 0, 0, x); E.emit(g, 'onPlay', { pid: 0, lane: 0, played: x, isSpell: false });
+  ok(at(g, 0, 0, 0) === null, 'DT: Human Cannon distrugge chi entra');
+  ok(g.players[1].barriers[0] === 16, 'DT: ...e infligge il suo ⚔ (4) alla barriera nemica'); })();
+
+// DU) Foot Race — power becomes equal to health before combat
+(() => { const g = game(); atLoc(g, 0, 'foot-race'); put(g, 0, 0, 0, m(2, 9)); E.combatPhase(g);
+  ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).power === 9, 'DU: Foot Race — ⚔ = ♥ (2→9)'); })();
+
+// DV) Arcane Leyline — both players +2 mana at round start
+(() => { const g = game(); atLoc(g, 0, 'arcane-leyline'); E.emit(g, 'onRoundStart', {});
+  ok(g.players[0].manaBonusNext === 2 && g.players[1].manaBonusNext === 2, 'DV: Arcane Leyline +2 mana a entrambi'); })();
+
+// DW) Drury Lane (cost aura) — everything costs 1 less
+(() => { const g = game(); atLoc(g, 0, 'drury-lane');
+  ok(E.effectiveCost(g, 0, { mana: 3, type: 'Minion' }) === 2, 'DW: Drury Lane — costo −1'); })();
+
+// DX) Broken Gate — barrier regens to 10, not 40
+(() => { const g = game(); atLoc(g, 0, 'broken-gate'); g.players[0].barriers[0] = 3; put(g, 1, 0, 0, m(3, 3)); E.combatPhase(g);
+  ok(g.players[0].barriers[0] === 10, `DX: Broken Gate — rigen a 10 (att ${g.players[0].barriers[0]})`); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

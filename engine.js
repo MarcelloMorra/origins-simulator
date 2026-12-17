@@ -129,7 +129,7 @@ function newGame(deckA, deckB, rng) {
     locations: [null, null, null], // one location per lane (assigned below)
   };
   const lp = shuffle(locPool().slice(), rng);         // Phase 3: random location per lane
-  for (let l = 0; l < LANES; l++) g.locations[l] = lp[l] || null;
+  for (let l = 0; l < LANES; l++) g.locations[l] = lp[l] ? { ...lp[l] } : null; // clone (per-game flags)
   for (const p of g.players) for (let i = 0; i < START_HAND; i++) draw(g, p);
   return g;
 }
@@ -190,7 +190,14 @@ function effectiveCost(g, pid, card) {
   let c = card.mana;
   if (card.type === 'Spell') { c = Math.max(1, c - countCode(g, pid, 'C00275_MB')); c += 2 * countCode(g, 1 - pid, 'C00354_MB'); }
   if (card.created) c = Math.max(0, c - 2 * countCode(g, pid, 'C00105_MB'));
-  return c;
+  if (g.locations) for (const loc of g.locations) { // location cost auras
+    if (!loc) continue;
+    if (loc.slug === 'goblin-market' && g.round === 4) return 5;              // all cards cost 5
+    if (loc.slug === 'drury-lane') c -= 1;                                     // all cards -1
+    else if (loc.slug === 'gold-spinning-wheel' && card.type === 'Spell') c -= 1; // spells -1
+    else if (loc.slug === 'castle-in-the-clouds' && card.mana >= 7) c -= 1;    // 7+ cards -1
+  }
+  return Math.max(0, c);
 }
 
 const parseSnipe = (ability) => { const m = /Snipe\s+(\d+)/i.exec(ability || ''); return m ? Number(m[1]) : 0; };
@@ -391,7 +398,7 @@ function fireLocation(g, lane, type, ev) {   // a lane's location reacting to an
   const loc = g.locations && g.locations[lane];
   if (!loc) return;
   const h = LOCATIONS[loc.slug];
-  if (h && h[type]) h[type]({ g, lane, api, rng: g.rng, ev: ev || {} });
+  if (h && h[type]) h[type]({ g, lane, loc, api, rng: g.rng, ev: ev || {} });
 }
 function emit(g, type, ev) {                 // broadcast to every listener in play + lane locations
   const ls = [];
@@ -529,8 +536,9 @@ function damageBarrier(g, ownerPid, lane, dmg, raw, attacker) {
   if (p.barriers[lane] <= 0) {
     p.destructions += 1;
     p.barrierDestroyed[lane] += 1;
-    p.barriers[lane] = BARRIER_REGEN; // regen tougher
-    p.barriersMax[lane] = BARRIER_REGEN;
+    const regen = (g.locations && g.locations[lane] && g.locations[lane].slug === 'broken-gate') ? 10 : BARRIER_REGEN;
+    p.barriers[lane] = regen; // regen tougher (or 10 at Broken Gate)
+    p.barriersMax[lane] = regen;
     if (p.destructions >= WIN_DESTRUCTIONS && g.winner === null) g.winner = 1 - ownerPid;
   }
   emit(g, 'onBarrierHit', { ownerPid, lane, dmg, attacker });
@@ -542,6 +550,7 @@ function runMatch(deckA, deckB, seed) {
   for (g.round = 1; g.round <= MAX_ROUNDS && g.winner === null; g.round++) {
     g.movedThisRound = false;
     for (const pl of g.players) pl.spellsThisRound = 0;
+    emit(g, 'onRoundStart', {});
     for (const p of g.players) draw(g, p);
     playPhase(g, 0, randomAgent);
     playPhase(g, 1, randomAgent);
