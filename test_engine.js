@@ -486,5 +486,24 @@ const sp2 = (code, mana, name) => ({ code, mana, name, type: 'Spell' });
   E.emit(g, 'onDiscard', { pid: 0, card: { code: 'Z', name: 'x', type: 'Spell', mana: 1 } });
   ok(at(g, 0, 0, 0).name === 'Beautiful Swan' && at(g, 0, 0, 0).power === 4, 'CS: Ugly Duckling → Beautiful Swan 4/4'); })();
 
+// ── Bell Witch tests (lane-wide ×2 damage, both sides) ──
+const bell = () => card('C00345_MB', 'Bell Witch', 1, 4);
+
+// CT) combat damage doubled in Bell's lane (3/5 vs 3/5 would survive normally; here both die)
+(() => { const g = game(); put(g, 0, 0, 2, bell()); put(g, 0, 0, 0, m(3, 5)); put(g, 1, 0, 0, m(3, 5)); E.combatPhase(g);
+  ok(at(g, 0, 0, 0) === null && at(g, 1, 0, 0) === null, 'CT: Bell Witch raddoppia la mischia (3→6, entrambi muoiono)'); })();
+
+// CU) barrier damage doubled (unblocked 3-power → 6 to barrier)
+(() => { const g = game(); put(g, 0, 0, 2, bell()); put(g, 1, 0, 0, m(3, 3)); E.combatPhase(g);
+  ok(g.players[0].barriers[0] === 14, `CU: Bell Witch raddoppia il danno alla barriera (att ${g.players[0].barriers[0]}, atteso 14)`); })();
+
+// CV) spell damage doubled in Bell's lane (Rain of Arrows 2 → 4 to the enemy here)
+(() => { const g = game(); put(g, 0, 0, 2, bell()); put(g, 1, 0, 0, m(0, 10)); casts(g, 0, 'C00096_SB', 'Rain of Arrows');
+  ok(at(g, 1, 0, 0).health === 6, 'CV: Bell Witch raddoppia il danno da spell (Rain of Arrows 2→4, 10→6)'); })();
+
+// CW) NOT doubled in another lane
+(() => { const g = game(); put(g, 0, 0, 2, bell()); put(g, 1, 1, 0, m(3, 3)); E.combatPhase(g);
+  ok(g.players[0].barriers[1] === 17, 'CW: in un\'altra corsia il danno è normale (barriera 17)'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

@@ -204,7 +204,7 @@ function placeTokens(g, ownerPid, tok, cells, count) {
 const api = {
   across: (ctx) => ctx.g.board[ctx.lane][1 - ctx.pid][ctx.slot],
   acrossOf: (ctx, lane, slot, ownerPid) => ctx.g.board[lane][1 - ownerPid][slot],
-  deal: (ctx, target, dmg) => { if (!target) return; if (target.shield) { target.shield = false; return; } target.health -= dmg; },
+  deal: (ctx, target, dmg) => { if (!target) return; if (target.shield) { target.shield = false; return; } const pos = findPos(ctx.g, target); target.health -= dmg * (pos ? laneDamageMult(ctx.g, pos.lane) : 1); },
   enemies: (ctx) => collectMinions(ctx.g, 1 - ctx.pid),
   allies: (ctx) => collectMinions(ctx.g, ctx.pid),
   draw: (ctx, pid) => draw(ctx.g, ctx.g.players[pid]),
@@ -237,7 +237,7 @@ const api = {
   // ── spell helpers (targets can be a cell {lane,slot,pid,m} or a barrier {barrier,pid,lane}) ──
   allCells: (ctx) => cellsOf(ctx.g, 0).concat(cellsOf(ctx.g, 1)),
   allBarriers: (ctx) => { const o = []; for (let p = 0; p < 2; p++) for (let l = 0; l < LANES; l++) o.push({ barrier: true, pid: p, lane: l }); return o; },
-  dealTo: (ctx, t, dmg) => { if (!t) return; if (t.barrier) damageBarrier(ctx.g, t.pid, t.lane, dmg); else if (t.m) { if (t.m.shield) { t.m.shield = false; return; } t.m.health -= dmg; if (t.m.health > 0) { fireOn(ctx.g, t.m, 'onSurvive', {}); emit(ctx.g, 'onSurviveAny', { minion: t.m }); } } },
+  dealTo: (ctx, t, dmg) => { if (!t) return; if (t.barrier) damageBarrier(ctx.g, t.pid, t.lane, dmg); else if (t.m) { if (t.m.shield) { t.m.shield = false; return; } const ln = t.lane != null ? t.lane : (findPos(ctx.g, t.m) || {}).lane; t.m.health -= dmg * laneDamageMult(ctx.g, ln); if (t.m.health > 0) { fireOn(ctx.g, t.m, 'onSurvive', {}); emit(ctx.g, 'onSurviveAny', { minion: t.m }); } } },
   buff: (ctx, m, pw, h) => { if (m) { m.power += pw; m.health += h; m.maxHealth += h; } }, // buffs raise max too
   giveKeyword: (ctx, m, kw) => { if (m) { m.kw.add(kw); if (kw === 'Shield') m.shield = true; } },
   destroyAll: (ctx) => { for (let p = 0; p < 2; p++) for (const c of cellsOf(ctx.g, p)) { fire(ctx.g, p, c.lane, c.slot, 'onDeath'); if (ctx.g.board[c.lane][p][c.slot] === c.m) ctx.g.board[c.lane][p][c.slot] = null; } },
@@ -361,6 +361,13 @@ function revealPhase(g) {
 
 // [A1][A2][A3][A4] combat + combat keywords [K1]-[K5].
 const hasKw = (m, k) => m.kw && m.kw.has(k);
+// Bell Witch (C00345_MB): while alive in a lane, ALL damage in that lane is doubled (both sides).
+const BELL_WITCH = 'C00345_MB';
+function laneDamageMult(g, lane) {
+  if (lane == null || !g.board[lane]) return 1;
+  for (let p = 0; p < 2; p++) for (let s = 0; s < SLOTS; s++) { const m = g.board[lane][p][s]; if (m && m.health > 0 && m.code === BELL_WITCH) return 2; }
+  return 1;
+}
 
 // One strike instance attacker→defender. [K5] Shield absorbs one instance;
 // [K3] Deathtouch makes it lethal; [K4] Trample sends overflow to the barrier behind.
@@ -368,8 +375,9 @@ function strikeMinion(g, attacker, defender, defenderPid, lane) {
   if (defender.shield) { defender.shield = false; return; }
   let dmg = attacker.power;
   if (hasKw(attacker, 'Deathtouch')) dmg = Math.max(dmg, defender.health);
+  dmg *= laneDamageMult(g, lane); // Bell Witch
   defender.health -= dmg;
-  if (hasKw(attacker, 'Trample') && defender.health < 0) damageBarrier(g, defenderPid, lane, -defender.health);
+  if (hasKw(attacker, 'Trample') && defender.health < 0) damageBarrier(g, defenderPid, lane, -defender.health, true); // overflow already doubled → raw
   if (defender.health > 0) { fireOn(g, defender, 'onSurvive', { by: attacker }); emit(g, 'onSurviveAny', { minion: defender }); } // survived
   else fireOn(g, attacker, 'onKill', { victim: defender });                     // this attacker killed it
 }
@@ -455,9 +463,10 @@ function combatPhase(g) {
   emit(g, 'afterCombat', {});
 }
 
-function damageBarrier(g, ownerPid, lane, dmg) {
+function damageBarrier(g, ownerPid, lane, dmg, raw) {
   const p = g.players[ownerPid];
   if (p.barrierShield && p.barrierShield[lane]) { p.barrierShield[lane] = false; return; } // Queen Guinevere
+  if (!raw) dmg *= laneDamageMult(g, lane); // Bell Witch (raw = already-doubled Trample overflow)
   g.players[1 - ownerPid].damageDealt += dmg;
   p.barriers[lane] -= dmg;
   if (p.barriers[lane] <= 0) {
