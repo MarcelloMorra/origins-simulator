@@ -23,15 +23,26 @@
  *   [A6] Overdraw-from-empty-deck damage: NOT modeled (no-op) — target unknown.
  *   [A7] Round cap 12 + tiebreak (fewer destructions, else more damage) — is there a real
  *        turn limit? unknown; only affects games that never reach 2 destructions.
- *   [A8] A minion fights the SAME round it is revealed (no summoning sickness) — consistent
- *        with simultaneous reveal→combat, but not explicitly confirmed.
+ *   [A8] ✅ a minion fights the SAME round it is revealed (confirmed by Marcello 2026-12-17).
+ * COMBAT KEYWORDS — ASSUMED semantics, TODO(verify) with Marcello:
+ *   [K1] First Strike: strikes before a non-FS foe; if the foe dies, it deals no riposte.
+ *   [K2] Double Attack: deals its Power twice (two strike instances).
+ *   [K3] Deathtouch: any damage it deals is lethal to the struck minion.
+ *   [K4] Trample: when it kills the across minion, excess damage carries to the barrier.
+ *   [K5] Shield: negates the first damage instance taken, then is consumed.
+ *   [K6] No First Strike on either side → simultaneous; both sides' hits are committed
+ *        (a death on one side does not cancel the other's damage).
  */
 const fs = require('fs');
 const path = require('path');
+const { ABILITIES } = require('./abilities');
 
 const LANES = 3, SLOTS = 3, BARRIER_HP = 20, BARRIER_REGEN = 40;
 const MANA_START = 2, MANA_CAP = 10, DECK_SIZE = 25, START_HAND = 4, MAX_ROUNDS = 12;
 const WIN_DESTRUCTIONS = 2;
+// Generic combat keywords applied automatically from each card's `keywords` field.
+// Semantics are ASSUMPTIONS [K1]–[K5] pending validation (see combat resolver below).
+const COMBAT_KW = new Set(['First Strike', 'Double Attack', 'Deathtouch', 'Trample', 'Shield']);
 
 // ── deterministic RNG (seedable, so runs are reproducible) ──
 function makeRng(seed) {
@@ -100,33 +111,95 @@ function playPhase(g, pid, agent) {
     const card = p.hand[handIndex];
     if (!card || card.mana > p.mana) break;
     if (g.board[lane][pid][slot] !== null) break;
-    g.board[lane][pid][slot] = { code: card.code, name: card.name, power: card.power, health: card.health };
+    g.board[lane][pid][slot] = mkMinion(card);
     p.mana -= card.mana;
     p.hand.splice(handIndex, 1);
   }
 }
 
-// [A1][A2][A3][A4] combat resolution
-function combatPhase(g) {
-  for (let lane = 0; lane < LANES; lane++) {
-    for (let slot = 0; slot < SLOTS; slot++) {
-      const a = g.board[lane][0][slot], b = g.board[lane][1][slot];
-      if (a && b) {                     // [A1] fight the unit across from me
-        const ap = a.power, bp = b.power; // [A4] simultaneous
-        a.health -= bp; b.health -= ap;
-      } else if (a && !b) {             // [A3] unblocked → hit enemy barrier
-        damageBarrier(g, 1, lane, a.power);
-      } else if (b && !a) {
-        damageBarrier(g, 0, lane, b.power);
-      }
+function mkMinion(card) {
+  const kw = (card.keywords || []).filter((k) => COMBAT_KW.has(k));
+  return {
+    code: card.code, name: card.name, power: card.power, health: card.health,
+    kw: new Set(kw), shield: kw.includes('Shield'), justRevealed: true,
+  };
+}
+
+// ── ability triggers ──────────────────────────────────────────────────────
+// ctx + api passed to ability handlers (abilities.js). api never imports engine.
+const api = {
+  across: (ctx) => ctx.g.board[ctx.lane][1 - ctx.pid][ctx.slot],
+  deal: (ctx, target, dmg) => { if (!target) return; if (target.shield) { target.shield = false; return; } target.health -= dmg; },
+  enemies: (ctx) => collectMinions(ctx.g, 1 - ctx.pid),
+  allies: (ctx) => collectMinions(ctx.g, ctx.pid),
+  draw: (ctx, pid) => draw(ctx.g, ctx.g.players[pid]),
+  summonRandom: (ctx, ownerPid, tok, count) => {
+    const empties = [];
+    for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) if (ctx.g.board[l][ownerPid][s] === null) empties.push([l, s]);
+    shuffle(empties, ctx.g.rng);
+    for (const [l, s] of empties.slice(0, count)) {
+      const kw = (tok.keywords || []).filter((k) => COMBAT_KW.has(k));
+      ctx.g.board[l][ownerPid][s] = { code: tok.code || 'TOKEN', name: tok.name, power: tok.power, health: tok.health, kw: new Set(kw), shield: kw.includes('Shield'), justRevealed: false };
     }
-  }
-  // remove the dead (On Death = Phase 2)
+  },
+};
+function collectMinions(g, pid) {
+  const out = [];
+  for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) { const m = g.board[l][pid][s]; if (m) out.push(m); }
+  return out;
+}
+function fire(g, pid, lane, slot, trigger) {
+  const m = g.board[lane][pid][slot];
+  if (!m) return;
+  const ab = ABILITIES[m.code];
+  if (ab && ab[trigger]) ab[trigger]({ g, pid, lane, slot, self: m, api, rng: g.rng });
+}
+// Fire On Reveal for all freshly-played minions (player 0 then 1 — [order assumption]).
+function revealPhase(g) {
+  for (let pid = 0; pid < 2; pid++)
+    for (let lane = 0; lane < LANES; lane++)
+      for (let slot = 0; slot < SLOTS; slot++) {
+        const m = g.board[lane][pid][slot];
+        if (m && m.justRevealed) { m.justRevealed = false; fire(g, pid, lane, slot, 'onReveal'); }
+      }
+}
+
+// [A1][A2][A3][A4] combat + combat keywords [K1]-[K5].
+const hasKw = (m, k) => m.kw && m.kw.has(k);
+
+// One strike instance attacker→defender. [K5] Shield absorbs one instance;
+// [K3] Deathtouch makes it lethal; [K4] Trample sends overflow to the barrier behind.
+function strikeMinion(g, attacker, defender, defenderPid, lane) {
+  if (defender.shield) { defender.shield = false; return; }
+  let dmg = attacker.power;
+  if (hasKw(attacker, 'Deathtouch')) dmg = Math.max(dmg, defender.health);
+  defender.health -= dmg;
+  if (hasKw(attacker, 'Trample') && defender.health < 0) damageBarrier(g, defenderPid, lane, -defender.health);
+}
+
+function resolvePair(g, lane, slot) {
+  const a = g.board[lane][0][slot], b = g.board[lane][1][slot];
+  if (!a && !b) return;
+  const dbl = (m) => (hasKw(m, 'Double Attack') ? 2 : 1); // [K2]
+  if (a && !b) { for (let i = 0; i < dbl(a); i++) damageBarrier(g, 1, lane, a.power); return; } // [A3]
+  if (b && !a) { for (let i = 0; i < dbl(b); i++) damageBarrier(g, 0, lane, b.power); return; }
+  const aFirst = hasKw(a, 'First Strike') && !hasKw(b, 'First Strike'); // [K1]
+  const bFirst = hasKw(b, 'First Strike') && !hasKw(a, 'First Strike');
+  const hit = (att, def, defPid) => { for (let i = 0; i < dbl(att); i++) strikeMinion(g, att, def, defPid, lane); };
+  if (aFirst) { hit(a, b, 1); if (b.health > 0) hit(b, a, 0); }
+  else if (bFirst) { hit(b, a, 0); if (a.health > 0) hit(a, b, 1); }
+  else { hit(a, b, 1); hit(b, a, 0); } // [K6] simultaneous, both committed
+}
+
+function combatPhase(g) {
+  for (let lane = 0; lane < LANES; lane++)
+    for (let slot = 0; slot < SLOTS; slot++) resolvePair(g, lane, slot);
+  // death sweep: fire On Death (while still on board) then remove
   for (let lane = 0; lane < LANES; lane++)
     for (let pid = 0; pid < 2; pid++)
       for (let slot = 0; slot < SLOTS; slot++) {
         const m = g.board[lane][pid][slot];
-        if (m && m.health <= 0) g.board[lane][pid][slot] = null;
+        if (m && m.health <= 0) { fire(g, pid, lane, slot, 'onDeath'); g.board[lane][pid][slot] = null; }
       }
 }
 
@@ -148,6 +221,7 @@ function runMatch(deckA, deckB, seed) {
     for (const p of g.players) draw(g, p);
     playPhase(g, 0, randomAgent);
     playPhase(g, 1, randomAgent);
+    revealPhase(g);   // On Reveal fires after both sides have played
     combatPhase(g);
   }
   if (g.winner === null) { // [A7] tiebreak
@@ -193,4 +267,4 @@ if (require.main === module) {
   console.log(`  (atteso: ~50/50, nessun crash, durate plausibili ≤ ${MAX_ROUNDS})`);
 }
 
-module.exports = { runMatch, newGame, loadMinions, randomDeck, makeRng };
+module.exports = { runMatch, newGame, loadMinions, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, collectMinions, LANES, SLOTS };

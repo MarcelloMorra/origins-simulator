@@ -7,6 +7,13 @@ from just reading community meta sites (originsvault / originsmeta).
 
 ## Status
 
+- **Phase 2 — abilities: IN PROGRESS.** Framework DONE: On Reveal / On Death triggers
+  (`revealPhase`, death-sweep `fire`), effect primitives (`api`: across/deal/summonRandom/
+  enemies/allies/draw), and combat keywords [K1]–[K6] (First Strike/Double Attack/Deathtouch/
+  Trample/Shield) auto-applied from each card's `keywords` field (28 cards covered free).
+  Card-specific effects live in `abilities.js` keyed by code — grow batch by batch (2/198 so
+  far: Black Knight, Three Blind Mice). `node test_engine.js` → 13/13. ⚠️ Keyword semantics
+  [K1]–[K6] are ASSUMPTIONS pending Marcello's validation.
 - **Phase 1 — engine core: DONE (skeleton).** `engine.js` runs full matches with vanilla
   minions + 2 random agents. Sanity: 2000 mirror matches → 50.0%/50.0%, avg 9.2 rounds, no
   crashes. ⚠️ Combat resolution uses DOCUMENTED ASSUMPTIONS [A1]–[A7] (see engine.js header)
