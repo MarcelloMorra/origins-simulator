@@ -155,7 +155,7 @@ function mkMinion(card) {
   return {
     code: card.code, name: card.name, power: card.power, health: card.health, maxHealth: card.health,
     alignment: card.alignment || null,
-    kw: new Set(kw), shield: kw.includes('Shield'), snipe: parseSnipe(card.ability), justRevealed: true,
+    kw: new Set(kw), shield: kw.includes('Shield'), snipe: parseSnipe(card.ability), stunned: 0, justRevealed: true,
   };
 }
 
@@ -163,7 +163,7 @@ function mkMinion(card) {
 // ctx + api passed to ability handlers (abilities.js). api never imports engine.
 function mkToken(tok) {
   const kw = (tok.keywords || []).filter((k) => COMBAT_KW.has(k));
-  return { code: tok.code || 'TOKEN', name: tok.name, power: tok.power, health: tok.health, maxHealth: tok.health, alignment: tok.alignment || null, kw: new Set(kw), shield: kw.includes('Shield'), snipe: parseSnipe(tok.ability), justRevealed: false, playedRound: -1 };
+  return { code: tok.code || 'TOKEN', name: tok.name, power: tok.power, health: tok.health, maxHealth: tok.health, alignment: tok.alignment || null, kw: new Set(kw), shield: kw.includes('Shield'), snipe: parseSnipe(tok.ability), stunned: 0, justRevealed: false, playedRound: -1 };
 }
 function placeTokens(g, ownerPid, tok, cells, count) {
   shuffle(cells, g.rng);
@@ -200,6 +200,7 @@ const api = {
   summonAt: (ctx, ownerPid, tok, lane, slot) => { ctx.g.board[lane][ownerPid][slot] = mkToken(tok); },
   anyOtherCells: (ctx) => cellsOf(ctx.g, 0).concat(cellsOf(ctx.g, 1)).filter((c) => c.m !== ctx.self),
   addManaPermanent: (ctx, pid, delta) => { ctx.g.players[pid].manaPermanent = (ctx.g.players[pid].manaPermanent || 0) + delta; },
+  stun: (ctx, m) => { if (m) m.stunned = Math.max(m.stunned || 0, 1); }, // doesn't attack for 1 round
   // ── spell helpers (targets can be a cell {lane,slot,pid,m} or a barrier {barrier,pid,lane}) ──
   allCells: (ctx) => cellsOf(ctx.g, 0).concat(cellsOf(ctx.g, 1)),
   allBarriers: (ctx) => { const o = []; for (let p = 0; p < 2; p++) for (let l = 0; l < LANES; l++) o.push({ barrier: true, pid: p, lane: l }); return o; },
@@ -295,13 +296,14 @@ function resolveMutual(g, lane, slot) {
   const a = g.board[lane][0][slot], b = g.board[lane][1][slot];
   if (!a || !b) return;
   const dbl = (m) => hasKw(m, 'Double Attack');
-  const aFirst = hasKw(a, 'First Strike') && !hasKw(b, 'First Strike');
-  const bFirst = hasKw(b, 'First Strike') && !hasKw(a, 'First Strike');
-  if (aFirst) { strikeMinion(g, a, b, 1, lane); if (b.health > 0) strikeMinion(g, b, a, 0, lane); }
-  else if (bFirst) { strikeMinion(g, b, a, 0, lane); if (a.health > 0) strikeMinion(g, a, b, 1, lane); }
-  else { strikeMinion(g, a, b, 1, lane); strikeMinion(g, b, a, 0, lane); }
-  if (dbl(a) && a.health > 0) secondSwing(g, a, 1, lane, slot);
-  if (dbl(b) && b.health > 0) secondSwing(g, b, 0, lane, slot);
+  const aAtk = !a.stunned, bAtk = !b.stunned; // stunned → deals no damage (still receives) [Stun]
+  const aFirst = aAtk && hasKw(a, 'First Strike') && !hasKw(b, 'First Strike');
+  const bFirst = bAtk && hasKw(b, 'First Strike') && !hasKw(a, 'First Strike');
+  if (aFirst) { strikeMinion(g, a, b, 1, lane); if (b.health > 0 && bAtk) strikeMinion(g, b, a, 0, lane); }
+  else if (bFirst) { strikeMinion(g, b, a, 0, lane); if (a.health > 0 && aAtk) strikeMinion(g, a, b, 1, lane); }
+  else { if (aAtk) strikeMinion(g, a, b, 1, lane); if (bAtk) strikeMinion(g, b, a, 0, lane); }
+  if (dbl(a) && a.health > 0 && aAtk) secondSwing(g, a, 1, lane, slot);
+  if (dbl(b) && b.health > 0 && bAtk) secondSwing(g, b, 0, lane, slot);
 }
 
 function combatPhase(g) {
@@ -311,7 +313,7 @@ function combatPhase(g) {
     for (let pid = 0; pid < 2; pid++)
       for (let slot = 0; slot < SLOTS; slot++) {
         const mm = g.board[lane][pid][slot];
-        if (mm && mm.snipe) damageBarrier(g, 1 - pid, lane, mm.snipe);
+        if (mm && mm.snipe && !mm.stunned) damageBarrier(g, 1 - pid, lane, mm.snipe);
       }
   for (let lane = 0; lane < LANES; lane++) {
     // 1) mutual combats where both sides occupy the same slot
@@ -322,7 +324,7 @@ function combatPhase(g) {
       const defenderPid = 1 - attackerPid;
       for (let slot = 0; slot < SLOTS; slot++) {
         const att = g.board[lane][attackerPid][slot];
-        if (att && att.health > 0 && !g.board[lane][defenderPid][slot]) {
+        if (att && att.health > 0 && !att.stunned && !g.board[lane][defenderPid][slot]) {
           const n = hasKw(att, 'Double Attack') ? 2 : 1;
           for (let i = 0; i < n; i++) if (att.health > 0) hitBarrierOrDefender(g, att, defenderPid, lane);
         }
@@ -338,6 +340,10 @@ function combatPhase(g) {
         // (an On Death that summons onto its OWN space, e.g. Golden Egg, must survive).
         if (m && m.health <= 0) { fire(g, pid, lane, slot, 'onDeath'); if (g.board[lane][pid][slot] === m) g.board[lane][pid][slot] = null; }
       }
+  // stun lasts one round — clear it after this combat (survivors act normally next round) [Stun]
+  for (let lane = 0; lane < LANES; lane++)
+    for (let pid = 0; pid < 2; pid++)
+      for (let slot = 0; slot < SLOTS; slot++) { const m = g.board[lane][pid][slot]; if (m && m.stunned) m.stunned -= 1; }
 }
 
 function damageBarrier(g, ownerPid, lane, dmg) {

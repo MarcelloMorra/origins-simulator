@@ -278,5 +278,18 @@ const defender = (p, h) => card('DW', 'Wall', p, h, 'Defender');
   ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).health === 2, 'BA: il Defender col nemico di fronte combatte (5→2)');
   ok(at(g, 1, 0, 0) && at(g, 1, 0, 0).health === 1, 'BA: e il nemico incassa i suoi 2 (3→1)'); })();
 
+// ── Stun tests ──
+// BB) Sheriff — stun the enemy across; stunned enemy deals NO damage but still takes it
+(() => { const g = game(); put(g, 0, 0, 0, card('C00083_MB', 'Sheriff', 3, 3)); put(g, 1, 0, 0, m(5, 5)); E.revealPhase(g); E.combatPhase(g);
+  ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).health === 3, 'BB: Sheriff non subisce danno (nemico stordito non attacca)');
+  ok(at(g, 1, 0, 0) && at(g, 1, 0, 0).health === 2, 'BB: ma il nemico stordito incassa (5→2)'); })();
+
+// BC) Freeze! then the stun wears off after one round (next combat it attacks again)
+(() => { const g = game(); put(g, 0, 0, 0, m(3, 9)); put(g, 1, 0, 0, m(3, 9)); casts(g, 0, 'C00124_SB', 'Freeze!'); // stuns a char (only enemy or ally; one of the two)
+  // force-stun the enemy deterministically instead (pick is random); test the wear-off mechanic directly:
+  const g2 = game(); const en = m(3, 9); put(g2, 1, 0, 0, en); put(g2, 0, 0, 0, m(0, 9)); en.stunned = 1;
+  E.combatPhase(g2); ok(at(g2, 0, 0, 0).health === 9, 'BC: round 1 — nemico stordito non colpisce');
+  E.combatPhase(g2); ok(at(g2, 0, 0, 0).health === 6, 'BC: round 2 — lo stun è passato, ora colpisce (9→6)'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

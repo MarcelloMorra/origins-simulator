@@ -268,6 +268,12 @@ const ABILITIES = {
   // Wicked Stepmother — "Deathtouch (auto) / On Reveal: Give your Evil characters Deathtouch."
   C00175_MC: { onReveal(ctx) { for (const m of ctx.api.allies(ctx)) if (m.alignment === 'Evil') ctx.api.giveKeyword(ctx, m, 'Deathtouch'); } },
 
+  // Sheriff of Nottingham — "On Reveal: Stun the enemy across from me."
+  C00083_MB: { onReveal(ctx) { ctx.api.stun(ctx, ctx.api.across(ctx)); } },
+
+  // Freeze! (spell) — "Stun ANY character."
+  C00124_SB: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (t) ctx.api.stun(ctx, t.m); } },
+
   // Three Musketeers — "First Strike (auto) / On Reveal: Summon a Musketeer [2/1] with First Strike on another space here."
   C00072_MB: {
     onReveal(ctx) {
