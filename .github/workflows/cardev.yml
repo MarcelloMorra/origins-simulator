@@ -31,12 +31,14 @@ jobs:
           node-version: '20'
       - name: Run card EV
         run: node cardev.js "${{ github.event.inputs.budget || '3600' }}" "${{ github.event.inputs.field || '14' }}"
+      - name: Run synergy analyzer (pair interaction)
+        run: node pairev.js "${{ github.event.inputs.budget || '3600' }}" 48 10
       - name: Commit results (accumulates across runs, conflict-proof)
         run: |
           git config user.name "origins-cardev-bot"
           git config user.email "noreply@github.com"
-          git add CARDS.md data/card_ev.json
-          git commit -m "card EV $(date -u +'%Y-%m-%d %H:%M') [skip ci]" || { echo "no changes"; exit 0; }
+          git add CARDS.md data/card_ev.json SYNERGIES.md data/pair_ev.json
+          git commit -m "card EV + synergies $(date -u +'%Y-%m-%d %H:%M') [skip ci]" || { echo "no changes"; exit 0; }
           for i in 1 2 3 4 5; do
             git push && exit 0
             git pull --rebase -X theirs origin main || git rebase --abort
