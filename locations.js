@@ -117,7 +117,17 @@ const LOCATIONS = {
   'royal-rose-garden': { onPlay(ctx) { if (here(ctx, ctx.ev)) ctx.api.buff(ctx, ctx.ev.played, 2, 2); } },
   'star-blazing-realm': { onPlay(ctx) { if (ctx.ev.isSpell && ctx.ev.pid != null) ctx.api.dealTo(ctx, { barrier: true, pid: 1 - ctx.ev.pid, lane: ctx.lane }, 1); } },
   'giants-keep': { onPlay(ctx) { const e = ctx.ev; if (!here(ctx, e) || (e.cost || 0) < 6) return; const t = ctx.api.pick(ctx, laneMinions(ctx).filter((c) => c.pid !== e.pid)); if (t) ctx.api.dealTo(ctx, t, 3); } },
-  'chicken-coop': { onPlay(ctx) { const e = ctx.ev; if (!here(ctx, e)) return; if (!ctx.loc._drew) ctx.loc._drew = {}; if (ctx.loc._drew[e.pid] === ctx.g.round) return; ctx.loc._drew[e.pid] = ctx.g.round; ctx.api.draw(ctx, e.pid); } },
+  // Chicken Coop — "First char you play here each round → draw. If BOTH players played chars here this round, destroy all chars here."
+  'chicken-coop': {
+    onPlay(ctx) {
+      const e = ctx.ev; if (!here(ctx, e)) return;
+      if (!ctx.loc._drew) ctx.loc._drew = {};
+      if (ctx.loc._drew[e.pid] !== ctx.g.round) { ctx.loc._drew[e.pid] = ctx.g.round; ctx.api.draw(ctx, e.pid); }
+      if (!ctx.loc._played) ctx.loc._played = {};
+      ctx.loc._played[e.pid] = ctx.g.round;
+      if (ctx.loc._played[0] === ctx.g.round && ctx.loc._played[1] === ctx.g.round) for (const c of laneMinions(ctx)) ctx.api.destroyAt(ctx, c);
+    },
+  },
 
   // After-combat:
   'training-dojo': { afterCombat(ctx) { for (const c of laneMinions(ctx)) c.m.power += 1; } },

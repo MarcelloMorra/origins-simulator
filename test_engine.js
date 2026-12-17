@@ -882,5 +882,15 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
   const temps = g.players[0].hand.filter((c) => c.code === 'C00060_SB' && c._impunduluTemp);
   ok(temps.length === 1, 'FJ2: la Lightning Strike non usata del round prima viene scartata (ne resta solo la nuova)'); })();
 
+// FK) Chicken Coop — first play each round draws; if BOTH players played here this round, destroy all chars here
+(() => { const g = game(); g.round = 1; atLoc(g, 0, 'chicken-coop');
+  const A = m(2, 2, [], 'A'), B = m(3, 3, [], 'B'); put(g, 0, 0, 0, A); put(g, 1, 0, 0, B);
+  const d0 = g.players[0].hand.length;
+  E.emit(g, 'onPlay', { pid: 0, lane: 0, played: A, isSpell: false });
+  ok(g.players[0].hand.length === d0 + 1, 'FK: Chicken Coop — prima carta giocata qui pesca');
+  ok(at(g, 0, 0, 0) === A && at(g, 1, 0, 0) === B, 'FK: ...dopo un solo giocatore nessuna distruzione');
+  E.emit(g, 'onPlay', { pid: 1, lane: 0, played: B, isSpell: false });
+  ok(at(g, 0, 0, 0) === null && at(g, 1, 0, 0) === null, 'FK2: Chicken Coop — entrambi giocano qui → distrugge tutti i personaggi qui'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);
