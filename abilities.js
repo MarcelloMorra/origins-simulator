@@ -310,6 +310,67 @@ const ABILITIES = {
   // Pegasus — "After I move, double my ⚔."
   C00052_MB: { onMove(ctx) { ctx.self.power *= 2; } },
 
+  // ── Batch 6: more reactive (survive / afterCombat / beforeCombat / onPlay / barrier / heal / move) ──
+
+  // Watson — "After combat, if an enemy wasn't played here this round, draw a card."
+  C00010_MB: { afterCombat(ctx) { if (!ctx.api.enemyPlayedInLaneThisRound(ctx)) ctx.api.draw(ctx, ctx.pid); } },
+
+  // Sinbad — "When I take damage, you get +1 mana next round."
+  C00214_MB: { onSurvive(ctx) { ctx.api.addManaNext(ctx, ctx.pid); } },
+
+  // Eeyore — "Trample (auto) / When I'm damaged, I get +3⚔."
+  C00201_MB: { onSurvive(ctx) { ctx.api.buff(ctx, ctx.self, 3, 0); } },
+
+  // Beowulf — "When I survive damage, I get +2⚔ and deal 2 to the opponent's barrier."
+  C00318_MC: { onSurvive(ctx) { ctx.api.buff(ctx, ctx.self, 2, 0); ctx.api.damageEnemyBarrier(ctx, ctx.lane, 2); } },
+
+  // Jill — "When I take damage, heal 2 damage from your barrier here."
+  C00271_MB: { onSurvive(ctx) { ctx.api.heal(ctx, { barrier: true, pid: ctx.pid, lane: ctx.lane }, 2); } },
+
+  // Phantom of the Opera — "Deathtouch (auto) / When I survive damage, I move one space to the right."
+  C00326_MC: { onSurvive(ctx) { if (ctx.slot < 2) ctx.api.moveTo(ctx, { lane: ctx.lane, slot: ctx.slot, pid: ctx.pid }, ctx.lane, ctx.slot + 1); } },
+
+  // Buffalo Bill — "Snipe 1 (auto) / When you play an ally, I deal 1 to the enemy barrier there."
+  C00360_MB: { onPlay(ctx) { const e = ctx.ev; if (!e.isSpell && e.pid === ctx.pid && e.played !== ctx.self && e.lane != null) ctx.api.dealTo(ctx, { barrier: true, pid: 1 - ctx.pid, lane: e.lane }, 1); } },
+
+  // Sorcerer's Apprentice — "When you play a spell, summon a Broomstick [1/1] on a random space."
+  C00197_MB: { onPlay(ctx) { if (ctx.ev.isSpell && ctx.ev.pid === ctx.pid) ctx.api.summonRandom(ctx, ctx.pid, { name: 'Broomstick', power: 1, health: 1 }, 1); } },
+
+  // Moriarty — "Before combat, if ANY card moved this round I get +2⚔/+2♥."
+  C00055_MB: { beforeCombat(ctx) { if (ctx.g.movedThisRound) ctx.api.buff(ctx, ctx.self, 2, 2); } },
+
+  // Kanga — "Before combat, give allies that moved this round +1⚔/+1♥."
+  C00101_MB: { beforeCombat(ctx) { for (const c of ctx.api.allyCells(ctx)) if (c.m.movedRound === ctx.g.round) ctx.api.buff(ctx, c.m, 1, 1); } },
+
+  // The Green Knight — "After combat, I heal all damage from myself."
+  C00136_MB: { afterCombat(ctx) { ctx.self.health = ctx.self.maxHealth; } },
+
+  // Red Knight — "Trample (auto) / The character across from me has Trample."
+  C00165_MB: { beforeCombat(ctx) { const e = ctx.api.across(ctx); if (e) ctx.api.giveKeyword(ctx, e, 'Trample'); } },
+
+  // Gargoyle — "When another character enters play here, deal 1 damage to it."
+  C00207_MB: { onPlay(ctx) { const e = ctx.ev; if (!e.isSpell && e.played && e.played !== ctx.self && e.lane === ctx.lane) ctx.api.dealTo(ctx, { m: e.played }, 1); } },
+
+  // Toto — "After an enemy is played here, I move to another location and get +1⚔."
+  C00066_MB: {
+    onPlay(ctx) {
+      const e = ctx.ev;
+      if (e.isSpell || e.pid === ctx.pid || e.lane !== ctx.lane) return;
+      const dest = ctx.api.pick(ctx, ctx.api.ownSpaces(ctx, ctx.pid).filter(([l]) => l !== ctx.lane));
+      if (dest) ctx.api.moveTo(ctx, { lane: ctx.lane, slot: ctx.slot, pid: ctx.pid }, dest[0], dest[1]);
+      ctx.api.buff(ctx, ctx.self, 1, 0);
+    },
+  },
+
+  // Butch Cassidy — "When you play an ally here, return me to your hand."
+  C00351_MB: { onPlay(ctx) { const e = ctx.ev; if (!e.isSpell && e.pid === ctx.pid && e.lane === ctx.lane && e.played !== ctx.self) ctx.api.returnToHand(ctx, { lane: ctx.lane, slot: ctx.slot, pid: ctx.pid, m: ctx.self }); } },
+
+  // Tom Sawyer — "When your barrier here is dealt damage, you get +1 mana next round."
+  C00343_MB: { onBarrierHit(ctx) { if (ctx.ev.ownerPid === ctx.pid && ctx.ev.lane === ctx.lane) ctx.api.addManaNext(ctx, ctx.pid); } },
+
+  // Phuong Hoang — "Rebirth (auto) / When an ally or barrier is healed, I get +1⚔/+1♥."
+  C00135_MB: { onHeal(ctx) { ctx.api.buff(ctx, ctx.self, 1, 1); } },
+
   // Three Musketeers — "First Strike (auto) / On Reveal: Summon a Musketeer [2/1] with First Strike on another space here."
   C00072_MB: {
     onReveal(ctx) {

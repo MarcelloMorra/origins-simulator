@@ -170,7 +170,7 @@ function mkMinion(card) {
   return {
     code: card.code, name: card.name, power: card.power, health: card.health, maxHealth: card.health,
     alignment: card.alignment || null,
-    kw: new Set(kw), shield: kw.includes('Shield'), snipe: parseSnipe(card.ability), stunned: 0, justRevealed: true,
+    kw: new Set(kw), shield: kw.includes('Shield'), snipe: parseSnipe(card.ability), stunned: 0, movedRound: -1, justRevealed: true,
   };
 }
 
@@ -178,7 +178,7 @@ function mkMinion(card) {
 // ctx + api passed to ability handlers (abilities.js). api never imports engine.
 function mkToken(tok) {
   const kw = (tok.keywords || []).filter((k) => COMBAT_KW.has(k));
-  return { code: tok.code || 'TOKEN', name: tok.name, power: tok.power, health: tok.health, maxHealth: tok.health, alignment: tok.alignment || null, kw: new Set(kw), shield: kw.includes('Shield'), snipe: parseSnipe(tok.ability), stunned: 0, justRevealed: false, playedRound: -1 };
+  return { code: tok.code || 'TOKEN', name: tok.name, power: tok.power, health: tok.health, maxHealth: tok.health, alignment: tok.alignment || null, kw: new Set(kw), shield: kw.includes('Shield'), snipe: parseSnipe(tok.ability), stunned: 0, movedRound: -1, justRevealed: false, playedRound: -1 };
 }
 function placeTokens(g, ownerPid, tok, cells, count) {
   shuffle(cells, g.rng);
@@ -237,7 +237,9 @@ const api = {
     if (!mover) return;
     const dest = b[toLane][pid][toSlot];
     b[toLane][pid][toSlot] = mover; b[fromCell.lane][pid][fromCell.slot] = dest;
+    mover.movedRound = ctx.g.round; ctx.g.movedThisRound = true;
     fireOn(ctx.g, mover, 'onMove', { from: { lane: fromCell.lane, slot: fromCell.slot } });
+    emit(ctx.g, 'onMoved', { mover }); // broadcast (e.g. Balor reacts to enemy moves)
   },
   ownSpaces: (ctx, pid) => { const o = []; for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) o.push([l, s]); return o; },
   laneSpaces: (ctx, lane) => { const o = []; for (let s = 0; s < SLOTS; s++) o.push(s); return o; },
@@ -414,6 +416,7 @@ function runMatch(deckA, deckB, seed) {
   const rng = makeRng(seed);
   const g = newGame(deckA, deckB, rng);
   for (g.round = 1; g.round <= MAX_ROUNDS && g.winner === null; g.round++) {
+    g.movedThisRound = false;
     for (const p of g.players) draw(g, p);
     playPhase(g, 0, randomAgent);
     playPhase(g, 1, randomAgent);

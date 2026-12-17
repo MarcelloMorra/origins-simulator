@@ -365,5 +365,41 @@ const goodAlly = (p, h) => { const x = m(p, h); x.alignment = 'Good'; return x; 
 (() => { const g = game(); put(g, 0, 0, 0, card('C00052_MB', 'Pegasus', 3, 4)); casts(g, 0, 'C00061_SB', 'Twister Toss');
   ok(E.collectMinions(g, 0)[0].power === 6, 'BQ: Pegasus raddoppia ⚔ dopo essersi mosso (3→6)'); })();
 
+// ── Batch 6 tests ──
+// BR) Eeyore — +3⚔ when damaged (survives)
+(() => { const g = game(); put(g, 0, 0, 0, card('C00201_MB', 'Eeyore', 3, 9)); put(g, 1, 0, 0, m(3, 9)); E.combatPhase(g);
+  ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).power === 6, 'BR: Eeyore +3⚔ dopo il danno (→6)'); })();
+
+// BS) Green Knight — heals to full after combat
+(() => { const g = game(); put(g, 0, 0, 0, card('C00136_MB', 'Green Knight', 5, 5)); put(g, 1, 0, 0, m(3, 3)); E.combatPhase(g);
+  ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).health === 5, 'BS: Green Knight si cura a fine combattimento (→5/5)'); })();
+
+// BT) Moriarty — +2/+2 before combat if a card moved this round
+(() => { const g = game(); g.movedThisRound = true; put(g, 0, 0, 0, card('C00055_MB', 'Moriarty', 2, 2)); E.combatPhase(g);
+  ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).power === 4, 'BT: Moriarty +2/+2 se qualcosa si è mosso'); })();
+
+// BU) Toto — moves to another lane + +1⚔ when an enemy is played in its lane
+(() => { const g = game(); put(g, 0, 0, 0, card('C00066_MB', 'Toto', 2, 1));
+  E.emit(g, 'onPlay', { pid: 1, lane: 0, slot: 0, played: m(1, 1), isSpell: false });
+  ok(at(g, 0, 0, 0) === null, 'BU: Toto lascia la corsia quando entra un nemico');
+  ok(E.collectMinions(g, 0)[0] && E.collectMinions(g, 0)[0].power === 3, 'BU: ...e prende +1⚔ (→3)'); })();
+
+// BV) Buffalo Bill — 1 to enemy barrier in the lane where you play an ally
+(() => { const g = game(); put(g, 0, 1, 0, card('C00360_MB', 'Buffalo Bill', 4, 5));
+  E.emit(g, 'onPlay', { pid: 0, lane: 2, slot: 0, played: m(2, 2), isSpell: false });
+  ok(g.players[1].barriers[2] === 19, 'BV: Buffalo Bill 1 alla barriera nemica nella corsia dell\'alleato'); })();
+
+// BW) Tom Sawyer — +1 mana next round when your barrier here is damaged
+(() => { const g = game(); put(g, 0, 0, 0, card('C00343_MB', 'Tom Sawyer', 3, 2)); E.emit(g, 'onBarrierHit', { ownerPid: 0, lane: 0, dmg: 3 });
+  ok(g.players[0].manaBonusNext === 1, 'BW: Tom Sawyer +1 mana quando la tua barriera qui subisce danno'); })();
+
+// BX) Phuong Hoang — +1/+1 when something is healed
+(() => { const g = game(); put(g, 0, 0, 0, card('C00135_MB', 'Phuong Hoang', 2, 2)); E.emit(g, 'onHeal', { target: {} });
+  ok(at(g, 0, 0, 0).power === 3 && at(g, 0, 0, 0).health === 3, 'BX: Phuong Hoang +1/+1 quando qualcosa si cura'); })();
+
+// BY) Phantom of the Opera — moves one space right when it survives damage
+(() => { const g = game(); put(g, 0, 0, 0, card('C00326_MC', 'Phantom', 1, 9)); put(g, 1, 0, 0, m(2, 9)); E.combatPhase(g);
+  ok(at(g, 0, 0, 0) === null && at(g, 0, 0, 1) && at(g, 0, 0, 1).name === 'Phantom', 'BY: Phantom si sposta a destra sopravvivendo'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);
