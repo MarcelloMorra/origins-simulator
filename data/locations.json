@@ -1,0 +1,677 @@
+[
+  {
+    "slug": "alchemical-fallout",
+    "name": "Alchemical Fallout",
+    "effect": "Ruin one of the other locations after round 4."
+  },
+  {
+    "slug": "amplifying-amphitheatre",
+    "name": "Amplifying Amphitheatre",
+    "effect": "ALL damage here is doubled."
+  },
+  {
+    "slug": "ante-up",
+    "name": "Ante Up",
+    "effect": "After an ally enters play here, deal 1 damage to your barrier."
+  },
+  {
+    "slug": "anti-magic-vault",
+    "name": "Anti-Magic Vault",
+    "effect": "Characters here lose all abilities."
+  },
+  {
+    "slug": "arcane-leyline",
+    "name": "Arcane Leyline",
+    "effect": "Both players get +2 mana this round."
+  },
+  {
+    "slug": "ashen-grove",
+    "name": "Ashen Grove",
+    "effect": "When you play a character here, discard your rightmost card then draw a card."
+  },
+  {
+    "slug": "bakery",
+    "name": "Bakery",
+    "effect": "The first time a barrier here is destroyed, fill ALL spaces with Cookies and Cakes."
+  },
+  {
+    "slug": "ballroom",
+    "name": "Ballroom",
+    "effect": "After combat, return a random character here to its owner's hand for both players."
+  },
+  {
+    "slug": "bandersnatch-burrow",
+    "name": "Bandersnatch Burrow",
+    "effect": "After you play a character here, there is a 10% chance it will transform into a Bandersnatch this round."
+  },
+  {
+    "slug": "berserkers-ring",
+    "name": "Berserker's Ring",
+    "effect": "When a character here survives damage, it gets +2 power."
+  },
+  {
+    "slug": "blessed-grounds",
+    "name": "Blessed Grounds",
+    "effect": "When a Good character is played here, give it Shield."
+  },
+  {
+    "slug": "breadcrumb-trail",
+    "name": "Breadcrumb Trail",
+    "effect": "The first character you play here gets Double Attack."
+  },
+  {
+    "slug": "briar-patch",
+    "name": "Briar Patch",
+    "effect": "After an ally here survives damage, return it to your hand."
+  },
+  {
+    "slug": "broken-gate",
+    "name": "Broken Gate",
+    "effect": "Barriers here regenerate with 10 health instead of 40 health."
+  },
+  {
+    "slug": "broom-closet",
+    "name": "Broom Closet",
+    "effect": "When you play a spell, allies here get +1 power/+1 health."
+  },
+  {
+    "slug": "bulls-china-shop",
+    "name": "Bull's China Shop",
+    "effect": "After an ally is played here, it deals damage equal to its power to other allies here."
+  },
+  {
+    "slug": "burial-grounds",
+    "name": "Burial Grounds",
+    "effect": "On Death abilities happen twice here."
+  },
+  {
+    "slug": "burnturn-arena",
+    "name": "Burnturn Arena",
+    "effect": "After combat, deal 1 damage to ALL characters here."
+  },
+  {
+    "slug": "camelot-courtyard",
+    "name": "Camelot Courtyard",
+    "effect": "When a character enters play here, it gets +1 power/+1 health."
+  },
+  {
+    "slug": "castle-frankenstein",
+    "name": "Castle Frankenstein",
+    "effect": "Give the first character you play here Rebirth."
+  },
+  {
+    "slug": "castle-in-the-clouds",
+    "name": "Castle in the Clouds",
+    "effect": "Cards that cost 7 or more cost 1 less to play."
+  },
+  {
+    "slug": "chicken-coop",
+    "name": "Chicken Coop",
+    "effect": "The first time you play a character here each round, draw a card. If both players played characters here this round, destroy all characters here."
+  },
+  {
+    "slug": "city-of-thieves",
+    "name": "City of Thieves",
+    "effect": "Draw from your opponent's deck instead of your own."
+  },
+  {
+    "slug": "cloning-lab",
+    "name": "Cloning Lab",
+    "effect": "After you play a character here, fill your spaces here with copies of it."
+  },
+  {
+    "slug": "conveyor-belt",
+    "name": "Conveyor Belt",
+    "effect": "After combat, move ALL characters here one space to the right."
+  },
+  {
+    "slug": "crystal-sanctum",
+    "name": "Crystal Sanctum",
+    "effect": "Add Merlin's Prophecy to both players' hands."
+  },
+  {
+    "slug": "darkwood-trail",
+    "name": "Darkwood Trail",
+    "effect": "After a character is revealed here, move a random enemy here to another random location."
+  },
+  {
+    "slug": "dorothys-farmhouse",
+    "name": "Dorothy's Farmhouse",
+    "effect": "On round 5, before combat, move all characters here to other random locations."
+  },
+  {
+    "slug": "dr-franks-vats",
+    "name": "Dr. Frank's Vats",
+    "effect": "At the start of round 4, each player summons a random character from their graveyard here."
+  },
+  {
+    "slug": "drury-lane",
+    "name": "Drury Lane",
+    "effect": "Characters cost 1 less to play."
+  },
+  {
+    "slug": "dwarven-mine",
+    "name": "Dwarven Mine",
+    "effect": "When you reveal an ally here, you get +1 mana next round."
+  },
+  {
+    "slug": "echo-cavern",
+    "name": "Echo Cavern",
+    "effect": "Summon a copy of the first character you play here to another random location."
+  },
+  {
+    "slug": "emerald-city",
+    "name": "Emerald City",
+    "effect": "After a character is moved to this location, it gets +2 power/+2 health."
+  },
+  {
+    "slug": "farmstead",
+    "name": "Farmstead",
+    "effect": "When this reveals, shuffle 3 Pumpkins into both players' decks."
+  },
+  {
+    "slug": "field-of-mice",
+    "name": "Field of Mice",
+    "effect": "After a character enters play here, stun it."
+  },
+  {
+    "slug": "fleet-st-barbershop",
+    "name": "Fleet St. Barbershop",
+    "effect": "Characters that die here have a 50% chance of leaving a Food on their space."
+  },
+  {
+    "slug": "foot-race",
+    "name": "Foot Race",
+    "effect": "Characters here have power equal to their health."
+  },
+  {
+    "slug": "frying-pan",
+    "name": "Frying Pan",
+    "effect": "Add a random card to both player's hands."
+  },
+  {
+    "slug": "geppettos-workshop",
+    "name": "Geppetto's Workshop",
+    "effect": "Add a copy of the first character you play here to your hand."
+  },
+  {
+    "slug": "giants-beacon",
+    "name": "Giant's Beacon",
+    "effect": "Draw your highest-cost card. Set its cost to 5."
+  },
+  {
+    "slug": "giants-keep",
+    "name": "Giant's Keep",
+    "effect": "When you play a card with cost 6 or more here, deal 3 damage to a random enemy."
+  },
+  {
+    "slug": "gingerbread-grove",
+    "name": "Gingerbread Grove",
+    "effect": "Each round, put a Food on a random empty space here for each player."
+  },
+  {
+    "slug": "goblin-market",
+    "name": "Goblin Market",
+    "effect": "On round 4, all cards cost 5 mana to play."
+  },
+  {
+    "slug": "godmothers-cottage",
+    "name": "Godmother's Cottage",
+    "effect": "The first character you play here gets +3 power/+3 health."
+  },
+  {
+    "slug": "gold-spinning-wheel",
+    "name": "Gold Spinning Wheel",
+    "effect": "Spells cost 1 less to play."
+  },
+  {
+    "slug": "grendels-mere",
+    "name": "Grendel's Mere",
+    "effect": "After combat, draw a card if you have a damaged character here."
+  },
+  {
+    "slug": "hamelin",
+    "name": "Hamelin",
+    "effect": "Before round 5 combat, summon a character here from your hand."
+  },
+  {
+    "slug": "hamelin-sewers",
+    "name": "Hamelin Sewers",
+    "effect": "When an ally here survives damage, summon a Mouse on a random space here."
+  },
+  {
+    "slug": "heart-of-the-sea",
+    "name": "Heart of the Sea",
+    "effect": "Before combat, destroy all but the left-most character here for both players. They get the power/health of allies destroyed this way."
+  },
+  {
+    "slug": "hero-emerges",
+    "name": "Hero Emerges",
+    "effect": "Draw your legendary card. If you can't, draw a card instead."
+  },
+  {
+    "slug": "house-of-cards",
+    "name": "House of Cards",
+    "effect": "After combat on round 3, destroy ALL characters here."
+  },
+  {
+    "slug": "human-cannon",
+    "name": "\"Human\" Cannon",
+    "effect": "When you play a character here, destroy it. It deals damage equal to its power to the opponent's barrier."
+  },
+  {
+    "slug": "humpty-dumptys-wall",
+    "name": "Humpty Dumpty's Wall",
+    "effect": "After a character reveals here it has a 25% chance to be destroyed."
+  },
+  {
+    "slug": "hundred-acre-wood",
+    "name": "Hundred Acre Wood",
+    "effect": "Summon Christopher Robin here for both players."
+  },
+  {
+    "slug": "hunting-grounds",
+    "name": "Hunting Grounds",
+    "effect": "Characters here have \"On Kill: I get +2 power\"."
+  },
+  {
+    "slug": "isochronal-equilibrium",
+    "name": "Isochronal Equilibrium",
+    "effect": "You can only play cards here on even turns."
+  },
+  {
+    "slug": "junkyard",
+    "name": "Junkyard",
+    "effect": "Both players discard a random card."
+  },
+  {
+    "slug": "knowledge-vault",
+    "name": "Knowledge Vault",
+    "effect": "The first player to fill this location draws a card."
+  },
+  {
+    "slug": "lake-sanctuary",
+    "name": "Lake Sanctuary",
+    "effect": "The first character you play here gets Shield."
+  },
+  {
+    "slug": "library-of-alexandria",
+    "name": "Library of Alexandria",
+    "effect": "The first time a barrier here is destroyed, both players draw 4 cards."
+  },
+  {
+    "slug": "london-bridge",
+    "name": "London Bridge",
+    "effect": "After combat, deal 1 damage to both barriers here."
+  },
+  {
+    "slug": "magic-mushroom",
+    "name": "Magic Mushroom",
+    "effect": "After you play a character here, transform it into a character that costs 1 more."
+  },
+  {
+    "slug": "mana-battery",
+    "name": "Mana Battery",
+    "effect": "Keep your leftover mana between rounds."
+  },
+  {
+    "slug": "merlins-archive",
+    "name": "Merlin's Archive",
+    "effect": "At the start of round 5, add 2 random spells to both players' hands."
+  },
+  {
+    "slug": "midnight-belltower",
+    "name": "Midnight Belltower",
+    "effect": "At the start of round 5, return all characters here to their owners' hands."
+  },
+  {
+    "slug": "mirror-dimension",
+    "name": "Mirror Dimension",
+    "effect": "On Reveal abilities happen twice here."
+  },
+  {
+    "slug": "morgans-sanctum",
+    "name": "Morgan's Sanctum",
+    "effect": "Add a random spell to both players' hands."
+  },
+  {
+    "slug": "musketeer-manor",
+    "name": "Musketeer Manor",
+    "effect": "The first character you play here gets First Strike."
+  },
+  {
+    "slug": "narrow-corridor",
+    "name": "Narrow Corridor",
+    "effect": "You can only play one character at this location each round."
+  },
+  {
+    "slug": "nostradamus-call",
+    "name": "Nostradamus' Call",
+    "effect": "At the start of round 6, destroy both players' decks."
+  },
+  {
+    "slug": "nottingham-battlements",
+    "name": "Nottingham Battlements",
+    "effect": "The first character you play here gets Snipe 2."
+  },
+  {
+    "slug": "open-meadow",
+    "name": "Open Meadow",
+    "effect": "When a character enters play here, give it Move."
+  },
+  {
+    "slug": "opposite-day",
+    "name": "Opposite Day",
+    "effect": "When you play a character here, swap its power and health."
+  },
+  {
+    "slug": "overloaded-circuit",
+    "name": "Overloaded Circuit",
+    "effect": "The first player to fill this location deals 5 damage to the opponent's barrier here."
+  },
+  {
+    "slug": "poison-apple-orchard",
+    "name": "Poison Apple Orchard",
+    "effect": "The first character you play here gets Deathtouch."
+  },
+  {
+    "slug": "poison-grounds",
+    "name": "Poison Grounds",
+    "effect": "Evil characters here have Deathtouch."
+  },
+  {
+    "slug": "poltergeist-party",
+    "name": "Poltergeist Party",
+    "effect": "Draw cards from your opponent's deck instead of your own."
+  },
+  {
+    "slug": "poohs-pantry",
+    "name": "Pooh's Pantry",
+    "effect": "Add a Honey Pot to both players' hands."
+  },
+  {
+    "slug": "power-catalyst",
+    "name": "Power Catalyst",
+    "effect": "While this location is full of allies, all allies have +2 power/+2 health."
+  },
+  {
+    "slug": "reanimation-vault",
+    "name": "Reanimation Vault",
+    "effect": "The first time you empty your hand, summon the highest power character in your graveyard at a random space here."
+  },
+  {
+    "slug": "reflecting-pool",
+    "name": "Reflecting Pool",
+    "effect": "After you play a character here, copy it in another location."
+  },
+  {
+    "slug": "retribution-grounds",
+    "name": "Retribution Grounds",
+    "effect": "After a character here dies, deal 1 damage to its opponent's barrier."
+  },
+  {
+    "slug": "round-table",
+    "name": "Round Table",
+    "effect": "Good characters here have +2 power."
+  },
+  {
+    "slug": "royal-rose-garden",
+    "name": "Royal Rose Garden",
+    "effect": "When a character is summoned here, it gets +2 power/+2 health."
+  },
+  {
+    "slug": "ruins",
+    "name": "Ruins",
+    "effect": "(This location has no ability)"
+  },
+  {
+    "slug": "sapping-tree",
+    "name": "Sapping Tree",
+    "effect": "Characters here have -1 power/-1 health."
+  },
+  {
+    "slug": "scales-of-justice",
+    "name": "Scales of Justice",
+    "effect": "If you are losing here, allies here have +2 power."
+  },
+  {
+    "slug": "seance-parlor",
+    "name": "Seance Parlor",
+    "effect": "When a character here dies, add a Temporary random spell to its owner's hand."
+  },
+  {
+    "slug": "sherwood-forest",
+    "name": "Sherwood Forest",
+    "effect": "Summon a Merry Man at a random location each round."
+  },
+  {
+    "slug": "sherwood-outpost",
+    "name": "Sherwood Outpost",
+    "effect": "The first time an ally is summoned here each round, draw a card."
+  },
+  {
+    "slug": "simple-simons-fair",
+    "name": "Simple Simon's Fair",
+    "effect": "Each player adds a Food on a random space at each location."
+  },
+  {
+    "slug": "sleepy-hollow",
+    "name": "Sleepy Hollow",
+    "effect": "When an Evil character here enters play, shuffle a Pumpkin into the opponent's deck."
+  },
+  {
+    "slug": "snow-queens-palace",
+    "name": "Snow Queen's Palace",
+    "effect": "Add a Freeze! to both players' hands."
+  },
+  {
+    "slug": "soul-artillery",
+    "name": "Soul Artillery",
+    "effect": "After a character here dies, deal 1 damage to BOTH barriers."
+  },
+  {
+    "slug": "spikestone-ridge",
+    "name": "Spikestone Ridge",
+    "effect": "After a character is played here, deal 1 damage to it."
+  },
+  {
+    "slug": "star-blazing-realm",
+    "name": "Star-Blazing Realm",
+    "effect": "After you play a spell, deal 1 damage to the opponent's barrier here."
+  },
+  {
+    "slug": "stepmothers-court",
+    "name": "Stepmother's Court",
+    "effect": "Evil characters here have +2 health."
+  },
+  {
+    "slug": "stomping-grounds",
+    "name": "Stomping Grounds",
+    "effect": "Characters here have Trample."
+  },
+  {
+    "slug": "the-colosseum",
+    "name": "The Colosseum",
+    "effect": "Characters here have Double Attack."
+  },
+  {
+    "slug": "the-crucible",
+    "name": "The Crucible",
+    "effect": "When an ally here dies, another ally gets +1 power/+1 health."
+  },
+  {
+    "slug": "the-dollhouse",
+    "name": "The Dollhouse",
+    "effect": "Summon a 1 power/1 health copy of a character from your hand here."
+  },
+  {
+    "slug": "the-enchanted-forest",
+    "name": "The Enchanted Forest",
+    "effect": "After a character is played here, it gains a random keyword."
+  },
+  {
+    "slug": "the-endless-crypt",
+    "name": "The Endless Crypt",
+    "effect": "When a Good ally dies here, add a Zombie to your hand."
+  },
+  {
+    "slug": "the-gallows",
+    "name": "The Gallows",
+    "effect": "When an ally enters play here, destroy a random enemy here."
+  },
+  {
+    "slug": "the-hill",
+    "name": "The Hill",
+    "effect": "After combat, destroy ALL characters here except for those that share the highest power."
+  },
+  {
+    "slug": "the-honey-tree",
+    "name": "The Honey Tree",
+    "effect": "Double all buffs to characters' power and health here."
+  },
+  {
+    "slug": "the-mad-tea-party",
+    "name": "The Mad Tea Party",
+    "effect": "After you play an ally here, swap it with a random character in your deck."
+  },
+  {
+    "slug": "the-nursery",
+    "name": "The Nursery",
+    "effect": "Characters here have +1 health."
+  },
+  {
+    "slug": "the-old-womans-shoe",
+    "name": "The Old Woman’s Shoe",
+    "effect": "Characters without abilities here have +3 power."
+  },
+  {
+    "slug": "the-rabbit-hole",
+    "name": "The Rabbit Hole",
+    "effect": "At the end of round 4, shuffle your hand into your deck, then draw 2 cards."
+  },
+  {
+    "slug": "the-robbers-den",
+    "name": "The Robbers' Den",
+    "effect": "Draw 2 cards from your opponent's deck."
+  },
+  {
+    "slug": "the-sultans-court",
+    "name": "The Sultan's Court",
+    "effect": "At the start of each round, draw a card. It is Temporary."
+  },
+  {
+    "slug": "the-well",
+    "name": "The Well",
+    "effect": "When you play a character here, heal 1 damage from your barrier here."
+  },
+  {
+    "slug": "the-witchs-oven",
+    "name": "The Witch's Oven",
+    "effect": "After combat, destroy a random character here and put a Food on its space."
+  },
+  {
+    "slug": "tidal-pools",
+    "name": "Tidal Pools",
+    "effect": "After combat, the lowest-power characters here get +2 power."
+  },
+  {
+    "slug": "tinkerers-toolbox",
+    "name": "Tinkerer's Toolbox",
+    "effect": "Both players draw a random 1-cost card from their deck."
+  },
+  {
+    "slug": "tornado-alley",
+    "name": "Tornado Alley",
+    "effect": "Add a Twister Toss to both players' hands."
+  },
+  {
+    "slug": "training-dojo",
+    "name": "Training Dojo",
+    "effect": "After combat, ALL characters here get +1 power."
+  },
+  {
+    "slug": "treasure-cave",
+    "name": "Treasure Cave",
+    "effect": "At the start of round 7, whoever is winning here gets +7 mana this round."
+  },
+  {
+    "slug": "treasure-trove",
+    "name": "Treasure Trove",
+    "effect": "At the start of each round, add a Gold Coin to an empty space for each player here."
+  },
+  {
+    "slug": "treasurers-office",
+    "name": "Treasurer's Office",
+    "effect": "Cards cost 1 more to play this round."
+  },
+  {
+    "slug": "troll-bridge",
+    "name": "Troll Bridge",
+    "effect": "The first character you play here gets Defender."
+  },
+  {
+    "slug": "turning-point",
+    "name": "Turning Point",
+    "effect": "Combat direction is reversed."
+  },
+  {
+    "slug": "vacant-armory",
+    "name": "Vacant Armory",
+    "effect": "Characters here have +1 power."
+  },
+  {
+    "slug": "valhalla",
+    "name": "Valhalla",
+    "effect": "If your barrier here has been destroyed, all allies have +2 power."
+  },
+  {
+    "slug": "veterans-monument",
+    "name": "Veterans Monument",
+    "effect": "When a barrier here is destroyed, ALL characters get +1 power/+1 health."
+  },
+  {
+    "slug": "wall-of-dumpty",
+    "name": "Wall of Dumpty",
+    "effect": "Destroy the first character you play here."
+  },
+  {
+    "slug": "wild-boar-woods",
+    "name": "Wild Boar Woods",
+    "effect": "The first character you play here gets Trample."
+  },
+  {
+    "slug": "windmill-ridge",
+    "name": "Windmill Ridge",
+    "effect": "Characters here have Defender."
+  },
+  {
+    "slug": "windy-woods",
+    "name": "Windy Woods",
+    "effect": "After combat, each character here has a 50% chance to move to another location."
+  },
+  {
+    "slug": "wolfs-doorstep",
+    "name": "Wolf's Doorstep",
+    "effect": "After combat, deal 1 damage to your barrier here if you didn't play a character here this round."
+  },
+  {
+    "slug": "wonderland",
+    "name": "Wonderland",
+    "effect": "Characters here have Movable."
+  },
+  {
+    "slug": "wukongs-solitude",
+    "name": "Wukong's Solitude",
+    "effect": "If you only have 1 character here, it has +3 power/+3 health and Defender."
+  },
+  {
+    "slug": "yagas-bonefire",
+    "name": "Yaga's Bonefire",
+    "effect": "After an ally dies, another ally here gets +1 power."
+  },
+  {
+    "slug": "yellow-brick-road",
+    "name": "Yellow Brick Road",
+    "effect": "The first character you play here gets Move."
+  }
+]
