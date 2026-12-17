@@ -27,19 +27,19 @@ const ABILITIES = {
   C00199_MB: { onReveal(ctx) { for (const c of ctx.api.laneAllies(ctx)) c.m.power += 1; } },
 
   // Bagheera — "On Reveal: If I'm on a middle space, I get +2⚔/+2♥."
-  C00245_MB: { onReveal(ctx) { if (ctx.slot === 1) { ctx.self.power += 2; ctx.self.health += 2; } } },
+  C00245_MB: { onReveal(ctx) { if (ctx.slot === 1) ctx.api.buff(ctx, ctx.self, 2, 2); } },
 
   // Tuck — "On Reveal: If an enemy was played here this round, draw a card."
   C00001_MB: { onReveal(ctx) { if (ctx.api.enemyPlayedInLaneThisRound(ctx)) ctx.api.draw(ctx, ctx.pid); } },
 
   // Little John — "On Reveal: If an enemy was played here this round, I get +2⚔/+2♥."
-  C00074_MB: { onReveal(ctx) { if (ctx.api.enemyPlayedInLaneThisRound(ctx)) { ctx.self.power += 2; ctx.self.health += 2; } } },
+  C00074_MB: { onReveal(ctx) { if (ctx.api.enemyPlayedInLaneThisRound(ctx)) ctx.api.buff(ctx, ctx.self, 2, 2); } },
 
   // Rumple — "On Reveal: You get +1 mana next round."
   C00016_MB: { onReveal(ctx) { ctx.api.addManaNext(ctx, ctx.pid); } },
 
   // Frog Prince — "Choose One: On Reveal: +3⚔ OR +3♥." (agent choice; random for now)
-  C00264_MB: { onReveal(ctx) { if (ctx.rng() < 0.5) ctx.self.power += 3; else ctx.self.health += 3; } },
+  C00264_MB: { onReveal(ctx) { if (ctx.rng() < 0.5) ctx.api.buff(ctx, ctx.self, 3, 0); else ctx.api.buff(ctx, ctx.self, 0, 3); } },
 
   // Mad Hatter — "On Reveal: Deal 3 damage divided randomly between enemies and the
   // opponent's barrier here." (3 points, each to a random enemy-in-lane or the barrier)
@@ -65,7 +65,7 @@ const ABILITIES = {
   // Moby — "On Reveal: Destroy all other allies here. I get their ⚔ and ♥."
   C00049_MB: {
     onReveal(ctx) {
-      for (const c of ctx.api.laneAllies(ctx)) { ctx.self.power += c.m.power; ctx.self.health += c.m.health; ctx.api.destroyAt(ctx, c); }
+      for (const c of ctx.api.laneAllies(ctx)) { ctx.api.buff(ctx, ctx.self, c.m.power, c.m.health); ctx.api.destroyAt(ctx, c); }
     },
   },
 
@@ -105,10 +105,10 @@ const ABILITIES = {
   C00274_MB: { onDeath(ctx) { const t = ctx.api.pick(ctx, ctx.api.enemyCells(ctx)); if (t) ctx.api.destroyAt(ctx, t); } },
 
   // Galahad — "On Reveal: Give other allies +1⚔/+1♥."
-  C00019_MB: { onReveal(ctx) { for (const a of ctx.api.allies(ctx)) if (a !== ctx.self) { a.power += 1; a.health += 1; } } },
+  C00019_MB: { onReveal(ctx) { for (const a of ctx.api.allies(ctx)) if (a !== ctx.self) ctx.api.buff(ctx, a, 1, 1); } },
 
   // Fairy Godmother — "On Reveal: Give another ally +3⚔/+3♥."
-  C00023_MB: { onReveal(ctx) { const t = ctx.api.pick(ctx, ctx.api.allyCells(ctx).filter((c) => c.m !== ctx.self)); if (t) { t.m.power += 3; t.m.health += 3; } } },
+  C00023_MB: { onReveal(ctx) { const t = ctx.api.pick(ctx, ctx.api.allyCells(ctx).filter((c) => c.m !== ctx.self)); if (t) ctx.api.buff(ctx, t.m, 3, 3); } },
 
   // Baba Yaga — "On Reveal: Deal 1 damage to ANY other character and give it +3⚔."
   C00138_MB: { onReveal(ctx) { const t = ctx.api.pick(ctx, ctx.api.anyOtherCells(ctx)); if (t) { ctx.api.deal(ctx, t.m, 1); t.m.power += 3; } } },
@@ -127,7 +127,11 @@ const ABILITIES = {
   C00149_MB: {
     onReveal(ctx) {
       const e = ctx.api.across(ctx);
-      if (e) { const p = ctx.self.power, h = ctx.self.health; ctx.self.power = e.power; ctx.self.health = e.health; e.power = p; e.health = h; }
+      if (e) {
+        const p = ctx.self.power, h = ctx.self.health;
+        ctx.self.power = e.power; ctx.self.health = e.health; ctx.self.maxHealth = e.health;
+        e.power = p; e.health = h; e.maxHealth = h;
+      }
     },
   },
 
@@ -138,7 +142,7 @@ const ABILITIES = {
   C00346_MB: {
     onReveal(ctx) {
       const n = ctx.api.allyCells(ctx).filter((c) => c.m !== ctx.self && c.m.playedRound === ctx.g.round).length;
-      ctx.self.power += 2 * n; ctx.self.health += 2 * n;
+      ctx.api.buff(ctx, ctx.self, 2 * n, 2 * n);
     },
   },
 
@@ -182,6 +186,96 @@ const ABILITIES = {
   C00014_SB: { cast(ctx) { ctx.api.summonRandom(ctx, ctx.pid, { name: 'Merry Man', power: 1, health: 1 }, 2); } },
   // Legion of the Dead — "Fill your board with Zombies [2/2]."
   C00042_SC: { cast(ctx) { ctx.api.fillOwnBoard(ctx, { name: 'Zombie', power: 2, health: 2 }); } },
+
+  // ── Batch 4: heal / move / return-to-hand / alignment ──
+
+  // First Aid (spell) — "Heal 6 damage from ANY character or barrier."
+  C00232_SB: { cast(ctx) { ctx.api.heal(ctx, ctx.api.pick(ctx, ctx.api.allCells(ctx).concat(ctx.api.allBarriers(ctx))), 6); } },
+
+  // Searing Light (spell) — "Deal 4 to an enemy. Heal 4 from your barrier there."
+  C00026_SB: {
+    cast(ctx) {
+      const e = ctx.api.pick(ctx, ctx.api.enemyCells(ctx));
+      if (e) { ctx.api.dealTo(ctx, e, 4); ctx.api.heal(ctx, { barrier: true, pid: ctx.pid, lane: e.lane }, 4); }
+    },
+  },
+
+  // Tin Woodman — "On Reveal: Heal 8 damage from ANY other character or barrier here."
+  C00094_MB: {
+    onReveal(ctx) {
+      const opts = ctx.api.laneAllies(ctx).concat(ctx.api.laneEnemies(ctx))
+        .concat([{ barrier: true, pid: 0, lane: ctx.lane }, { barrier: true, pid: 1, lane: ctx.lane }]);
+      ctx.api.heal(ctx, ctx.api.pick(ctx, opts), 8);
+    },
+  },
+
+  // Flying Monkey — "On Reveal: Move ANY other character to a random space here."
+  C00033_MB: {
+    onReveal(ctx) {
+      const t = ctx.api.pick(ctx, ctx.api.anyOtherCells(ctx));
+      if (t) ctx.api.moveTo(ctx, t, ctx.lane, ctx.api.pick(ctx, ctx.api.laneSpaces(ctx, ctx.lane)));
+    },
+  },
+
+  // Twister Toss (spell) — "Move an ally to any space. If occupied, swap."
+  C00061_SB: {
+    cast(ctx) {
+      const a = ctx.api.pick(ctx, ctx.api.allyCells(ctx));
+      if (a) { const [l, s] = ctx.api.pick(ctx, ctx.api.ownSpaces(ctx, ctx.pid)); ctx.api.moveTo(ctx, a, l, s); }
+    },
+  },
+
+  // En Passant (spell) — "Move an ally. It deals damage equal to its ⚔ to the character across from where it moves."
+  C00102_SB: {
+    cast(ctx) {
+      const a = ctx.api.pick(ctx, ctx.api.allyCells(ctx));
+      if (!a) return;
+      const mover = a.m, [l, s] = ctx.api.pick(ctx, ctx.api.ownSpaces(ctx, ctx.pid));
+      ctx.api.moveTo(ctx, a, l, s);
+      const foe = ctx.api.acrossOf(ctx, l, s, ctx.pid);
+      if (foe) ctx.api.dealTo(ctx, { m: foe }, mover.power);
+    },
+  },
+
+  // Stroke of Midnight (spell) — "Return ANY character to its owner's hand."
+  C00205_SB: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (t) ctx.api.returnToHand(ctx, t); } },
+
+  // White Queen — "On Reveal: Return ANY character to its owner's hand."
+  C00107_MB: { onReveal(ctx) { const t = ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (t) ctx.api.returnToHand(ctx, t); } },
+
+  // Glass Slipper (spell) — "Return an ally and the enemy across from it to their owners' hands."
+  C00185_SB: {
+    cast(ctx) {
+      const a = ctx.api.pick(ctx, ctx.api.allyCells(ctx));
+      if (!a) return;
+      const foe = ctx.api.acrossOf(ctx, a.lane, a.slot, ctx.pid);
+      ctx.api.returnToHand(ctx, a);
+      if (foe) ctx.api.returnToHand(ctx, { lane: a.lane, slot: a.slot, pid: 1 - ctx.pid, m: foe });
+    },
+  },
+
+  // Soul Surge (spell) — "Destroy an ally and the enemy across from it."
+  C00044_SB: {
+    cast(ctx) {
+      const a = ctx.api.pick(ctx, ctx.api.allyCells(ctx));
+      if (!a) return;
+      const foe = ctx.api.acrossOf(ctx, a.lane, a.slot, ctx.pid);
+      ctx.api.destroyAt(ctx, a);
+      if (foe) ctx.api.destroyAt(ctx, { lane: a.lane, slot: a.slot, pid: 1 - ctx.pid, m: foe });
+    },
+  },
+
+  // Wicked Stepmother — "Deathtouch (auto) / On Reveal: Give your Evil characters Deathtouch."
+  C00175_MC: { onReveal(ctx) { for (const m of ctx.api.allies(ctx)) if (m.alignment === 'Evil') ctx.api.giveKeyword(ctx, m, 'Deathtouch'); } },
+
+  // Three Musketeers — "First Strike (auto) / On Reveal: Summon a Musketeer [2/1] with First Strike on another space here."
+  C00072_MB: {
+    onReveal(ctx) {
+      const empties = ctx.api.laneSpaces(ctx, ctx.lane).filter((s) => s !== ctx.slot && ctx.g.board[ctx.lane][ctx.pid][s] === null);
+      const s = ctx.api.pick(ctx, empties);
+      if (s != null) ctx.api.summonAt(ctx, ctx.pid, { name: 'Musketeer', power: 2, health: 1, keywords: ['First Strike'] }, ctx.lane, s);
+    },
+  },
 };
 
 module.exports = { ABILITIES };

@@ -66,6 +66,9 @@ function loadCards() {
   const all = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'cards.json'), 'utf8'));
   return all.filter((c) => (c.type === 'Minion' || c.type === 'Spell') && c.mana != null && !c.isToken);
 }
+// code → card template (for return-to-hand); built once.
+let _cardIndex = null;
+function cardByCode(code) { if (!_cardIndex) { _cardIndex = {}; for (const c of loadCards()) _cardIndex[c.code] = c; } return _cardIndex[code]; }
 
 // Build a legal-ish random 25-card deck: 12 distinct non-legendary ×2 + 1 legendary.
 function randomDeck(pool, rng) {
@@ -90,6 +93,7 @@ function newGame(deckA, deckB, rng) {
     manaPermanent: 0,         // permanent mana modifier (e.g. El Charro Negro), can exceed cap
     destructions: 0,          // barrier destructions SUFFERED (lose at WIN_DESTRUCTIONS)
     barriers: Array.from({ length: LANES }, () => BARRIER_HP),
+    barriersMax: Array.from({ length: LANES }, () => BARRIER_HP), // heal cap per lane
     damageDealt: 0,           // tiebreak bookkeeping
   });
   const g = {
@@ -145,7 +149,8 @@ const parseSnipe = (ability) => { const m = /Snipe\s+(\d+)/i.exec(ability || '')
 function mkMinion(card) {
   const kw = (card.keywords || []).filter((k) => COMBAT_KW.has(k));
   return {
-    code: card.code, name: card.name, power: card.power, health: card.health,
+    code: card.code, name: card.name, power: card.power, health: card.health, maxHealth: card.health,
+    alignment: card.alignment || null,
     kw: new Set(kw), shield: kw.includes('Shield'), snipe: parseSnipe(card.ability), justRevealed: true,
   };
 }
@@ -154,7 +159,7 @@ function mkMinion(card) {
 // ctx + api passed to ability handlers (abilities.js). api never imports engine.
 function mkToken(tok) {
   const kw = (tok.keywords || []).filter((k) => COMBAT_KW.has(k));
-  return { code: tok.code || 'TOKEN', name: tok.name, power: tok.power, health: tok.health, kw: new Set(kw), shield: kw.includes('Shield'), snipe: parseSnipe(tok.ability), justRevealed: false, playedRound: -1 };
+  return { code: tok.code || 'TOKEN', name: tok.name, power: tok.power, health: tok.health, maxHealth: tok.health, alignment: tok.alignment || null, kw: new Set(kw), shield: kw.includes('Shield'), snipe: parseSnipe(tok.ability), justRevealed: false, playedRound: -1 };
 }
 function placeTokens(g, ownerPid, tok, cells, count) {
   shuffle(cells, g.rng);
@@ -162,6 +167,7 @@ function placeTokens(g, ownerPid, tok, cells, count) {
 }
 const api = {
   across: (ctx) => ctx.g.board[ctx.lane][1 - ctx.pid][ctx.slot],
+  acrossOf: (ctx, lane, slot, ownerPid) => ctx.g.board[lane][1 - ownerPid][slot],
   deal: (ctx, target, dmg) => { if (!target) return; if (target.shield) { target.shield = false; return; } target.health -= dmg; },
   enemies: (ctx) => collectMinions(ctx.g, 1 - ctx.pid),
   allies: (ctx) => collectMinions(ctx.g, ctx.pid),
@@ -194,10 +200,33 @@ const api = {
   allCells: (ctx) => cellsOf(ctx.g, 0).concat(cellsOf(ctx.g, 1)),
   allBarriers: (ctx) => { const o = []; for (let p = 0; p < 2; p++) for (let l = 0; l < LANES; l++) o.push({ barrier: true, pid: p, lane: l }); return o; },
   dealTo: (ctx, t, dmg) => { if (!t) return; if (t.barrier) damageBarrier(ctx.g, t.pid, t.lane, dmg); else if (t.m) { if (t.m.shield) { t.m.shield = false; return; } t.m.health -= dmg; } },
-  buff: (ctx, m, pw, h) => { if (m) { m.power += pw; m.health += h; } },
+  buff: (ctx, m, pw, h) => { if (m) { m.power += pw; m.health += h; m.maxHealth += h; } }, // buffs raise max too
   giveKeyword: (ctx, m, kw) => { if (m) { m.kw.add(kw); if (kw === 'Shield') m.shield = true; } },
   destroyAll: (ctx) => { for (let p = 0; p < 2; p++) for (const c of cellsOf(ctx.g, p)) { fire(ctx.g, p, c.lane, c.slot, 'onDeath'); if (ctx.g.board[c.lane][p][c.slot] === c.m) ctx.g.board[c.lane][p][c.slot] = null; } },
   fillOwnBoard: (ctx, tok) => { const cells = []; for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) if (ctx.g.board[l][ctx.pid][s] === null) cells.push([l, s]); placeTokens(ctx.g, ctx.pid, tok, cells, cells.length); },
+  // heal a minion (up to its maxHealth) or a barrier (up to its max)
+  heal: (ctx, t, amt) => {
+    if (!t) return;
+    if (t.barrier) { const pl = ctx.g.players[t.pid]; pl.barriers[t.lane] = Math.min(pl.barriers[t.lane] + amt, pl.barriersMax[t.lane]); }
+    else if (t.m) t.m.health = Math.min(t.m.health + amt, t.m.maxHealth);
+  },
+  // move a minion to (toLane,toSlot) on its OWN side; swaps if the destination is occupied
+  moveTo: (ctx, fromCell, toLane, toSlot) => {
+    const b = ctx.g.board, pid = fromCell.pid, mover = b[fromCell.lane][pid][fromCell.slot];
+    if (!mover) return;
+    const dest = b[toLane][pid][toSlot];
+    b[toLane][pid][toSlot] = mover; b[fromCell.lane][pid][fromCell.slot] = dest;
+  },
+  ownSpaces: (ctx, pid) => { const o = []; for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) o.push([l, s]); return o; },
+  laneSpaces: (ctx, lane) => { const o = []; for (let s = 0; s < SLOTS; s++) o.push(s); return o; },
+  // return a character to its owner's hand (rebuild the base card; tokens just vanish)
+  returnToHand: (ctx, cell) => {
+    const { lane, slot, pid, m } = cell;
+    if (ctx.g.board[lane][pid][slot] !== m) return;
+    ctx.g.board[lane][pid][slot] = null;
+    const tmpl = cardByCode(m.code);
+    if (tmpl) ctx.g.players[pid].hand.push({ ...tmpl });
+  },
 };
 function collectMinions(g, pid) {
   const out = [];
@@ -293,6 +322,7 @@ function damageBarrier(g, ownerPid, lane, dmg) {
   if (p.barriers[lane] <= 0) {
     p.destructions += 1;
     p.barriers[lane] = BARRIER_REGEN; // regen tougher
+    p.barriersMax[lane] = BARRIER_REGEN;
     if (p.destructions >= WIN_DESTRUCTIONS && g.winner === null) g.winner = 1 - ownerPid;
   }
 }

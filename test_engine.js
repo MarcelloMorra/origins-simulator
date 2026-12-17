@@ -226,5 +226,39 @@ const casts = (g, pid, code, name) => E.castSpell(g, pid, spell(code, name), 0, 
 (() => { const g = game(); casts(g, 0, 'C00042_SC', 'Legion of the Dead');
   ok(E.collectMinions(g, 0).filter((x) => x.name === 'Zombie').length === 9, 'AR: Legion riempie la plancia di Zombie (9)'); })();
 
+// ── Batch 4 tests: heal / move / return / destroy-pair / alignment ──
+
+// AS) Searing Light — deal 4 to the (only) enemy + heal 4 of own barrier in that lane
+(() => { const g = game(); g.players[0].barriers[0] = 10; put(g, 1, 0, 0, m(0, 8)); casts(g, 0, 'C00026_SB', 'Searing Light');
+  ok(at(g, 1, 0, 0).health === 4, 'AS: Searing Light 4 danni al nemico (8→4)');
+  ok(g.players[0].barriers[0] === 14, `AS: cura 4 la tua barriera lì (10→${g.players[0].barriers[0]})`); })();
+
+// AT) Flying Monkey — move the (only) other character into its lane
+(() => { const g = game(); put(g, 0, 0, 0, card('C00033_MB', 'Flying Monkey', 4, 1)); put(g, 1, 1, 0, m(2, 2)); E.revealPhase(g);
+  ok(at(g, 1, 1, 0) === null, 'AT: Flying Monkey sposta il nemico via dalla sua casella');
+  ok([at(g, 1, 0, 0), at(g, 1, 0, 1), at(g, 1, 0, 2)].some((x) => x && x.power === 2), 'AT: il nemico è ora nella corsia di Flying Monkey'); })();
+
+// AU) Stroke of Midnight — return the (only) character to its owner's hand
+(() => { const g = game(); put(g, 0, 0, 0, card('C00155_MB', 'Scarecrow', 1, 1)); const b = g.players[0].hand.length; casts(g, 0, 'C00205_SB', 'Stroke of Midnight');
+  ok(at(g, 0, 0, 0) === null, 'AU: Stroke of Midnight toglie dal campo');
+  ok(g.players[0].hand.length === b + 1, 'AU: ...e rimette in mano'); })();
+
+// AV) Soul Surge — destroy an ally and the enemy across from it
+(() => { const g = game(); put(g, 0, 0, 0, m(3, 3)); put(g, 1, 0, 0, m(3, 3)); casts(g, 0, 'C00044_SB', 'Soul Surge');
+  ok(at(g, 0, 0, 0) === null && at(g, 1, 0, 0) === null, 'AV: Soul Surge distrugge alleato + nemico di fronte'); })();
+
+// AW) Wicked Stepmother — give your Evil characters Deathtouch (not the Good ones)
+(() => { const g = game(); put(g, 0, 0, 0, card('C00175_MC', 'Wicked Stepmother', 4, 6));
+  const evil = m(2, 2); evil.alignment = 'Evil'; put(g, 0, 0, 1, evil);
+  const good = m(2, 2); good.alignment = 'Good'; put(g, 0, 1, 0, good);
+  E.revealPhase(g);
+  ok(evil.kw.has('Deathtouch'), 'AW: alleato Evil riceve Deathtouch');
+  ok(!good.kw.has('Deathtouch'), 'AW: alleato Good NON lo riceve'); })();
+
+// AX) Three Musketeers — summon a Musketeer [2/1] First Strike in its lane
+(() => { const g = game(); put(g, 0, 0, 0, card('C00072_MB', 'Three Musketeers', 2, 1)); E.revealPhase(g);
+  const musk = E.collectMinions(g, 0).filter((x) => x.name === 'Musketeer');
+  ok(musk.length === 1 && musk[0].kw.has('First Strike'), 'AX: Three Musketeers evoca un Musketeer con First Strike'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);
