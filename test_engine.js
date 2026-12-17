@@ -46,6 +46,17 @@ const at = (g, pid, lane, slot) => g.board[lane][pid][slot];
 (() => { const g = game(); put(g, 0, 0, 0, m(4, 4, ['Double Attack'])); E.combatPhase(g);
   ok(g.players[1].barriers[0] === 12, `F: Double Attack non bloccato → 8 danni barriera (att ${g.players[1].barriers[0]})`); })();
 
+// I) Double Attack SURVIVES first exchange → 2nd swing; here foe dies → 2nd hits barrier.
+//    3/5 DA vs 2/2: exchange → a takes 2 (→3/3, alive), b takes 3 (dead); a survives → 2nd swing 3 to barrier (20→17)
+(() => { const g = game(); put(g, 0, 0, 0, m(3, 5, ['Double Attack'])); put(g, 1, 0, 0, m(2, 2)); E.combatPhase(g);
+  ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).health === 3, 'I: Double Attack sopravvive (3/5→3/3)');
+  ok(g.players[1].barriers[0] === 17, `I: 2° colpo su barriera, foe morto (att ${g.players[1].barriers[0]}, atteso 17)`); })();
+
+// J) Double Attack DIES in first exchange → NO 2nd swing. 3/2 DA vs 3/3: a dead, b dead; barrier intatta.
+(() => { const g = game(); put(g, 0, 0, 0, m(3, 2, ['Double Attack'])); put(g, 1, 0, 0, m(3, 3)); E.combatPhase(g);
+  ok(at(g, 0, 0, 0) === null, 'J: Double Attack muore al primo scontro');
+  ok(g.players[1].barriers[0] === 20, `J: nessun 2° colpo (barriera ${g.players[1].barriers[0]}, atteso 20)`); })();
+
 // G) On Reveal (Black Knight C00006_MB): deal 2 to enemy across (2/5 → 2/3)
 (() => { const g = game(); put(g, 0, 0, 0, E.mkMinion({ code: 'C00006_MB', name: 'Black Knight', power: 2, health: 2, keywords: ['On Reveal'] }));
   put(g, 1, 0, 0, m(2, 5)); E.revealPhase(g);

@@ -26,7 +26,8 @@
  *   [A8] ✅ a minion fights the SAME round it is revealed (confirmed by Marcello 2026-12-17).
  * COMBAT KEYWORDS — ASSUMED semantics, TODO(verify) with Marcello:
  *   [K1] First Strike: strikes before a non-FS foe; if the foe dies, it deals no riposte.
- *   [K2] Double Attack: deals its Power twice (two strike instances).
+ *   [K2] Double Attack: attacks a SECOND time ONLY if it SURVIVED the first exchange
+ *        (confirmed by Marcello). [K2a] if the across foe died, the 2nd swing hits the barrier.
  *   [K3] Deathtouch: any damage it deals is lethal to the struck minion.
  *   [K4] Trample: when it kills the across minion, excess damage carries to the barrier.
  *   [K5] Shield: negates the first damage instance taken, then is consumed.
@@ -177,18 +178,29 @@ function strikeMinion(g, attacker, defender, defenderPid, lane) {
   if (hasKw(attacker, 'Trample') && defender.health < 0) damageBarrier(g, defenderPid, lane, -defender.health);
 }
 
+// Second Double-Attack swing: hit the across minion if still alive, else the barrier. [K2a]
+function secondSwing(g, attacker, defenderPid, lane, slot) {
+  const def = g.board[lane][defenderPid][slot];
+  if (def && def.health > 0) strikeMinion(g, attacker, def, defenderPid, lane);
+  else damageBarrier(g, defenderPid, lane, attacker.power);
+}
+
 function resolvePair(g, lane, slot) {
   const a = g.board[lane][0][slot], b = g.board[lane][1][slot];
   if (!a && !b) return;
-  const dbl = (m) => (hasKw(m, 'Double Attack') ? 2 : 1); // [K2]
-  if (a && !b) { for (let i = 0; i < dbl(a); i++) damageBarrier(g, 1, lane, a.power); return; } // [A3]
-  if (b && !a) { for (let i = 0; i < dbl(b); i++) damageBarrier(g, 0, lane, b.power); return; }
-  const aFirst = hasKw(a, 'First Strike') && !hasKw(b, 'First Strike'); // [K1]
+  const dbl = (m) => hasKw(m, 'Double Attack');
+  // unblocked → hit barrier (twice if Double Attack; nothing can kill it first). [A3][K2]
+  if (a && !b) { damageBarrier(g, 1, lane, a.power); if (dbl(a)) damageBarrier(g, 1, lane, a.power); return; }
+  if (b && !a) { damageBarrier(g, 0, lane, b.power); if (dbl(b)) damageBarrier(g, 0, lane, b.power); return; }
+  // both present — FIRST attack: one swing each, honoring First Strike [K1]
+  const aFirst = hasKw(a, 'First Strike') && !hasKw(b, 'First Strike');
   const bFirst = hasKw(b, 'First Strike') && !hasKw(a, 'First Strike');
-  const hit = (att, def, defPid) => { for (let i = 0; i < dbl(att); i++) strikeMinion(g, att, def, defPid, lane); };
-  if (aFirst) { hit(a, b, 1); if (b.health > 0) hit(b, a, 0); }
-  else if (bFirst) { hit(b, a, 0); if (a.health > 0) hit(a, b, 1); }
-  else { hit(a, b, 1); hit(b, a, 0); } // [K6] simultaneous, both committed
+  if (aFirst) { strikeMinion(g, a, b, 1, lane); if (b.health > 0) strikeMinion(g, b, a, 0, lane); }
+  else if (bFirst) { strikeMinion(g, b, a, 0, lane); if (a.health > 0) strikeMinion(g, a, b, 1, lane); }
+  else { strikeMinion(g, a, b, 1, lane); strikeMinion(g, b, a, 0, lane); } // [K6] simultaneous
+  // [K2] Double Attack: a SECOND swing, ONLY for an attacker that SURVIVED the first attack.
+  if (dbl(a) && a.health > 0) secondSwing(g, a, 1, lane, slot);
+  if (dbl(b) && b.health > 0) secondSwing(g, b, 0, lane, slot);
 }
 
 function combatPhase(g) {
