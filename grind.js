@@ -47,9 +47,16 @@ const DISTINCT = 0.6;      // discovered decks must be at least this different f
 
 function winrate(me, field, agents, games, salt) { let w = 0, n = 0; for (let j = 0; j < field.length; j++) for (let k = 0; k < games; k++) { const s = (salt + j * 97 + k) * 2 + 1; if (E.runMatch(me, field[j], s, agents).winner === 0) w++; n++; if (E.runMatch(field[j], me, s + 1, agents).winner === 1) w++; n++; } return w / n; }
 
+// ── Phase A discovery is piloted by a LIGHT MCTS agent (not greedy) so synergy/control decks are
+//    evaluated by a pilot that can actually play them — greedy's one-ply blindness purged them and
+//    biased the population toward raw tempo. MCTS is ~35× slower per match, so we SAMPLE opponents. ──
+const discMcts = makeSearchAgent({ candidates: 2, rollouts: 3 });
+const DISC_SAMPLE = 12;   // opponents sampled per generation (full field is too slow under MCTS)
+function sampleDecks(arr, K, salt) { if (arr.length <= K) return arr; const idx = arr.map((_, i) => i); let s = (salt >>> 0) || 1; for (let i = idx.length - 1; i > 0; i--) { s = (s * 1103515245 + 12345) >>> 0; const j = s % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; } return idx.slice(0, K).map((i) => arr[i]); }
+
 // ── resumable state: population + a growing hall-of-fame of champions (accumulates across runs) ──
 const STATE = path.join(__dirname, 'data', 'grind_state.json');
-const HOF_CAP = 24, POP_SIZE = 28;
+const HOF_CAP = 32, POP_SIZE = 30;
 let prev = null;
 try { prev = JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch { /* fresh start */ }
 let pop = (prev && prev.population && prev.population.length) ? prev.population.slice(0, POP_SIZE) : META_G.map((g) => ({ normals: g.normals, legend: g.legend }));
@@ -60,11 +67,13 @@ let runs = ((prev && prev.runs) || 0) + 1;
 const builtMeta = META_G.map(toDeck);
 
 // ── Phase A: greedy co-evolution vs (population peers + hall of fame + meta), time-boxed ──
-console.log(`Phase A: discovery (greedy co-evolution) — resuming at gen ${totalGens}, hof ${hof.length}…`);
+console.log(`Phase A: discovery (LIGHT-MCTS co-evolution) — resuming at gen ${totalGens}, hof ${hof.length}…`);
 let gen = 0;
-while (left() > BUDGET * 0.45 && gen < 500) {
+while (left() > BUDGET * 0.45) {
   const hofMeta = hof.map(toDeck).concat(builtMeta);
-  const raw = pop.map((g) => ({ g, f: winrate(toDeck(g), pop.filter((o) => o !== g).map(toDeck).concat(hofMeta), [E.greedyAgent, E.greedyAgent], 1, totalGens + gen) }));
+  const fullField = pop.map(toDeck).concat(hofMeta);
+  const samp = sampleDecks(fullField, DISC_SAMPLE, totalGens + gen);   // same opponent sample for every deck this gen (fair)
+  const raw = pop.map((g) => ({ g, f: winrate(toDeck(g), samp, [discMcts, discMcts], 1, totalGens + gen) }));
   const champ = raw.slice().sort((a, b) => b.f - a.f)[0].g;         // hall-of-fame = the actually-best deck (raw fitness)
   if (!hof.some((h) => key(h) === key(champ))) { hof.push(champ); if (hof.length > HOF_CAP) hof.shift(); }
   // fitness sharing: divide each deck's score by how many population members crowd its niche → spreads archetypes
