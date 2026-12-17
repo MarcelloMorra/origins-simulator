@@ -39,7 +39,12 @@ jobs:
         run: |
           git config user.name "origins-grind-bot"
           git config user.email "noreply@github.com"
-          git pull --rebase --autostash || true
           git add DECKS.md data/discovered_decks.json data/grind_state.json
-          git commit -m "deck grind results $(date -u +'%Y-%m-%d %H:%M') [skip ci]" || echo "no changes to commit"
+          git commit -m "deck grind results $(date -u +'%Y-%m-%d %H:%M') [skip ci]" || { echo "no changes"; exit 0; }
+          # retry push; on divergence rebase keeping THIS run's results (-X theirs) so a concurrent reset can't drop them
+          for i in 1 2 3 4 5; do
+            git push && exit 0
+            git pull --rebase -X theirs origin main || git rebase --abort
+            sleep $((RANDOM % 8 + 2))
+          done
           git push
