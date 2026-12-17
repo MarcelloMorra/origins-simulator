@@ -33,5 +33,20 @@
     "name": "Beowulf Ping (swarm)",
     "legend": "Beowulf",
     "cards": ["Bullseye", "Eeyore's Tail", "Reinforcements", "Animate Object", "Lightning Strike", "Magic Lamp", "Ali Baba", "Queen of the Night", "Slime", "Glinda", "Bell Witch", "Sorcerer's Apprentice"]
+  },
+  {
+    "name": "Dracula Discard (Harvest Bowl Top 4)",
+    "legend": "Dracula",
+    "cards": ["Ugly Duckling", "Aladdin", "Asanbosam", "Jack", "King Shahryar", "Quasimodo", "Necromancer", "Bridge Troll", "Captain Ahab", "Impundulu", "Koschei", "Underworld Flare"]
+  },
+  {
+    "name": "Legion Champion (Harvest Bowl 1st)",
+    "legend": "Legion of the Dead",
+    "cards": ["Bagheera", "Humpty", "Roo", "Rumple", "Ali Baba", "Boitata", "Bridge Troll", "Paul Bunyan", "Searing Light", "Spellbook", "Forbidden Knowledge", "Obliterate"]
+  },
+  {
+    "name": "Triple Birdies (Van Helsing midrange)",
+    "legend": "Van Helsing",
+    "cards": ["Basilisk", "Musketeer", "Roo", "Cowardly Lion", "Davy Crockett", "Golden Egg", "Phuong Hoang", "Impundulu", "Defense Matrix", "First Aid", "Lightning Strike", "Searing Light"]
   }
 ]
