@@ -44,10 +44,12 @@ const MANA_START = 2, MANA_CAP = 10, DECK_SIZE = 25, START_HAND = 4, MAX_ROUNDS 
 const WIN_DESTRUCTIONS = 2;
 // Generic combat keywords applied automatically from each card's `keywords` field.
 // Semantics are ASSUMPTIONS [K1]–[K5] pending validation (see combat resolver below).
-const COMBAT_KW = new Set(['First Strike', 'Double Attack', 'Deathtouch', 'Trample', 'Shield', 'Defender']);
-// A card IS a Defender when "Defender" appears as its OWN keyword token (line start or after
-// a "/" separator) — NOT phrases like "...with Defender" / "enemies have Defender".
+const COMBAT_KW = new Set(['First Strike', 'Double Attack', 'Deathtouch', 'Trample', 'Shield', 'Defender', 'Rebirth']);
+// Keywords NOT captured by the scraper — parse from text when they appear as the card's OWN
+// keyword token (line start / after "/" or ","), NOT inside a phrase ("...with Defender",
+// "On Death and Rebirth abilities don't happen").
 const isDefenderCard = (ability) => /(?:^|[\n/])\s*Defender\b/.test(ability || '');
+const isRebirthCard = (ability) => /(?:^|[\n/,])\s*Rebirth\b/.test(ability || '');
 
 // ── deterministic RNG (seedable, so runs are reproducible) ──
 function makeRng(seed) {
@@ -162,6 +164,7 @@ const parseSnipe = (ability) => { const m = /Snipe\s+(\d+)/i.exec(ability || '')
 function mkMinion(card) {
   const kw = (card.keywords || []).filter((k) => COMBAT_KW.has(k));
   if (isDefenderCard(card.ability)) kw.push('Defender'); // not in scraped keywords; parse from text
+  if (isRebirthCard(card.ability)) kw.push('Rebirth');
   return {
     code: card.code, name: card.name, power: card.power, health: card.health, maxHealth: card.health,
     alignment: card.alignment || null,
@@ -346,9 +349,15 @@ function combatPhase(g) {
     for (let pid = 0; pid < 2; pid++)
       for (let slot = 0; slot < SLOTS; slot++) {
         const m = g.board[lane][pid][slot];
-        // fire On Death, then clear — but only if the slot still holds the dead minion
-        // (an On Death that summons onto its OWN space, e.g. Golden Egg, must survive).
-        if (m && m.health <= 0) { fire(g, pid, lane, slot, 'onDeath'); if (g.board[lane][pid][slot] === m) g.board[lane][pid][slot] = null; }
+        if (m && m.health <= 0) {
+          // Rebirth: instead of dying, revive ONCE in place at 1 health (keeping current
+          // power incl. buffs), then lose the tag. Death (and On Death) is prevented. [Rebirth]
+          if (hasKw(m, 'Rebirth')) { m.kw.delete('Rebirth'); m.health = 1; continue; }
+          // else fire On Death, then clear — but only if the slot still holds the dead minion
+          // (an On Death that summons onto its OWN space, e.g. Golden Egg, must survive).
+          fire(g, pid, lane, slot, 'onDeath');
+          if (g.board[lane][pid][slot] === m) g.board[lane][pid][slot] = null;
+        }
       }
   // stun lasts one round — clear it after this combat (survivors act normally next round) [Stun]
   for (let lane = 0; lane < LANES; lane++)

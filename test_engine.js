@@ -291,5 +291,23 @@ const defender = (p, h) => card('DW', 'Wall', p, h, 'Defender');
   E.combatPhase(g2); ok(at(g2, 0, 0, 0).health === 9, 'BC: round 1 — nemico stordito non colpisce');
   E.combatPhase(g2); ok(at(g2, 0, 0, 0).health === 6, 'BC: round 2 — lo stun è passato, ora colpisce (9→6)'); })();
 
+// ── Rebirth tests ──
+// BD) revive once at 1 health, keeping power, losing the tag
+(() => { const g = game(); put(g, 0, 0, 0, card('RB', 'Phoenix', 3, 3, 'Rebirth')); put(g, 1, 0, 0, m(5, 5)); E.combatPhase(g);
+  const ph = at(g, 0, 0, 0);
+  ok(ph && ph.health === 1 && ph.power === 3, 'BD: Rebirth → rivive a 3/1');
+  ok(ph && !ph.kw.has('Rebirth'), 'BD: perde il tag Rebirth dopo il ritorno'); })();
+
+// BE) keeps buffed power (5/3 → 5/1)
+(() => { const g = game(); put(g, 0, 0, 0, card('RB', 'Phoenix', 5, 3, 'Rebirth')); put(g, 1, 0, 0, m(5, 5)); E.combatPhase(g);
+  const ph = at(g, 0, 0, 0);
+  ok(ph && ph.health === 1 && ph.power === 5, 'BE: Rebirth mantiene l\'attacco buffato (5/3→5/1)'); })();
+
+// BF) second death is permanent
+(() => { const g = game(); put(g, 0, 0, 0, card('RB', 'Phoenix', 3, 3, 'Rebirth')); put(g, 1, 0, 0, m(9, 9));
+  E.combatPhase(g); // dies -> revives 3/1
+  E.combatPhase(g); // 3/1 (no Rebirth) vs 9/x -> dies for good
+  ok(at(g, 0, 0, 0) === null, 'BF: la seconda morte è definitiva'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);
