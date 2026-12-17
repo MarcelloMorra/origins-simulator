@@ -160,6 +160,20 @@ function draw(g, p) {
   emit(g, 'onCardToHand', { pid });
 }
 
+// Mulligan — ONCE at game start: discard any subset of the opening hand, draw that many
+// replacements (the discarded cards are set ASIDE so they can't be redrawn now — copies still can),
+// then shuffle the discarded cards back into the deck at random positions. [Marcello 2026-12-17]
+function mulligan(g, pid, decide) {
+  const p = g.players[pid];
+  const toss = (decide ? decide(p.hand.slice(), g, pid) : []) || [];
+  if (!toss.length) return;
+  for (const c of toss) { const i = p.hand.indexOf(c); if (i >= 0) p.hand.splice(i, 1); } // set aside (out of hand AND deck)
+  for (let k = 0; k < toss.length; k++) draw(g, p);                                         // redraw: can't hit the set-aside cards
+  for (const c of toss) { const at = Math.floor(g.rng() * (p.deck.length + 1)); p.deck.splice(at, 0, c); } // back into deck, random slots
+}
+// default policy (placeholder — Phase 4 will optimise): pitch anything costing 5+ to keep an early curve
+function defaultMulligan(hand) { return hand.filter((c) => c.mana > 4); }
+
 // ── a round ──
 function roundMana(g, p) { return Math.min(MANA_START + g.round - 1 + (p.manaBonusNext || 0), MANA_CAP) + (p.manaPermanent || 0) + (p._manaCarry || 0); } // [A5] (+Mana Battery carryover)
 
@@ -688,6 +702,8 @@ function damageBarrier(g, ownerPid, lane, dmg, raw, attacker, viaAbility) {
 function runMatch(deckA, deckB, seed) {
   const rng = makeRng(seed);
   const g = newGame(deckA, deckB, rng);
+  mulligan(g, 0, defaultMulligan);
+  mulligan(g, 1, defaultMulligan);
   for (g.round = 1; g.round <= MAX_ROUNDS && g.winner === null; g.round++) {
     g.movedThisRound = false;
     for (const pl of g.players) { pl.spellsThisRound = 0; pl._repeatNext = false; }
@@ -762,4 +778,4 @@ if (require.main === module) {
   console.log(`  (atteso: ~50/50, nessun crash, durate plausibili ≤ ${MAX_ROUNDS})`);
 }
 
-module.exports = { runMatch, newGame, loadMinions, loadCards, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, castSpell, emit, effectiveCost, collectMinions, draw, api, playPhase, planActions, resolvePlayer, laneBlocksPlay, LANES, SLOTS };
+module.exports = { runMatch, newGame, loadMinions, loadCards, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, castSpell, emit, effectiveCost, collectMinions, draw, api, playPhase, planActions, resolvePlayer, mulligan, laneBlocksPlay, LANES, SLOTS };

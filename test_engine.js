@@ -1020,5 +1020,31 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
   ok(run(0) !== null, 'HA: P0 ha priority → Forbidden Knowledge risolve prima, il minion avversario sopravvive');
   ok(run(1) === null, 'HA2: P1 ha priority → il minion cala prima, Forbidden Knowledge lo distrugge'); })();
 
+// ── Mulligan ──
+// HB) discard a subset once → redraw that many (can't hit the set-aside cards) → tossed go back into the deck
+(() => { const g = game();
+  const A = { code: 'A', name: 'A', type: 'Minion', mana: 1, power: 1, health: 1 };
+  const B = { code: 'B', name: 'B', type: 'Minion', mana: 1, power: 1, health: 1 };
+  const C = { code: 'C', name: 'C', type: 'Minion', mana: 1, power: 1, health: 1 };
+  const D = { code: 'D', name: 'D', type: 'Minion', mana: 1, power: 1, health: 1 };
+  const R1 = { code: 'R1', name: 'R1', type: 'Minion', mana: 1, power: 1, health: 1 };
+  const R2 = { code: 'R2', name: 'R2', type: 'Minion', mana: 1, power: 1, health: 1 };
+  g.players[0].hand = [A, B, C, D];
+  g.players[0].deck = [R2, R1]; // draw pops from the end → R1 then R2
+  E.mulligan(g, 0, (hand) => [A, B]); // toss A and B
+  const h = g.players[0].hand;
+  ok(h.length === 4, 'HB: dopo il mulligan la mano resta di 4');
+  ok(!h.includes(A) && !h.includes(B), 'HB2: le carte scartate NON rientrano col ripescaggio');
+  ok(h.includes(R1) && h.includes(R2), 'HB3: i rimpiazzi vengono dal mazzo');
+  ok(g.players[0].deck.includes(A) && g.players[0].deck.includes(B), 'HB4: le scartate tornano nel mazzo'); })();
+// HC) a COPY of a discarded card CAN be drawn in the mulligan
+(() => { const g = game();
+  const A = { code: 'A', name: 'A', type: 'Minion', mana: 1, power: 1, health: 1 };
+  const Acopy = { code: 'A', name: 'A', type: 'Minion', mana: 1, power: 1, health: 1 };
+  g.players[0].hand = [A, { code: 'K', name: 'K', type: 'Minion', mana: 1, power: 1, health: 1 }];
+  g.players[0].deck = [Acopy]; // only a copy of A to draw
+  E.mulligan(g, 0, () => [A]);
+  ok(g.players[0].hand.includes(Acopy), 'HC: una COPIA di una carta scartata può essere pescata'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);
