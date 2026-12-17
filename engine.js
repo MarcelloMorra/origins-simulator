@@ -855,9 +855,10 @@ function synergyMap() {
   _synergy = {};
   let list = [];
   try { list = require('./data/synergies.json'); } catch { list = []; }
+  const resolve = (n) => { if (n[0] === '#') return n.slice(1); const c = cardByName(n); return c ? c.code : null; }; // "#BILLY" = literal token code; else resolve a card name
   for (const s of list) {
     if (!s.sameLane) continue;
-    const codes = (s.cards || []).map((n) => cardByName(n)).filter(Boolean).map((c) => c.code);
+    const codes = (s.cards || []).map(resolve).filter(Boolean);
     for (const a of codes) for (const b of codes) if (a !== b) { (_synergy[a] = _synergy[a] || new Set()).add(b); }
   }
   return _synergy;
