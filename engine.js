@@ -61,6 +61,12 @@ function loadMinions() {
   return all.filter((c) => c.type === 'Minion' && c.power != null && c.health != null && !c.isToken);
 }
 
+// Phase 3: full playable pool — minions AND spells (spells have mana, no power/health).
+function loadCards() {
+  const all = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'cards.json'), 'utf8'));
+  return all.filter((c) => (c.type === 'Minion' || c.type === 'Spell') && c.mana != null && !c.isToken);
+}
+
 // Build a legal-ish random 25-card deck: 12 distinct non-legendary ×2 + 1 legendary.
 function randomDeck(pool, rng) {
   const legends = pool.filter((c) => c.rarity === 'Legendary');
@@ -115,12 +121,23 @@ function playPhase(g, pid, agent) {
     const { handIndex, lane, slot } = move;
     const card = p.hand[handIndex];
     if (!card || card.mana > p.mana) break;
+    if (card.type === 'Spell') {              // cast: resolve effect, not placed on board
+      castSpell(g, pid, card, lane, slot);
+      p.mana -= card.mana;
+      p.hand.splice(handIndex, 1);
+      continue;
+    }
     if (g.board[lane][pid][slot] !== null) break;
     const inst = mkMinion(card); inst.playedRound = g.round;
     g.board[lane][pid][slot] = inst;
     p.mana -= card.mana;
     p.hand.splice(handIndex, 1);
   }
+}
+
+function castSpell(g, pid, card, lane, slot) {
+  const ab = ABILITIES[card.code];
+  if (ab && ab.cast) ab.cast({ g, pid, lane, slot, self: null, api, rng: g.rng });
 }
 
 const parseSnipe = (ability) => { const m = /Snipe\s+(\d+)/i.exec(ability || ''); return m ? Number(m[1]) : 0; };
@@ -173,6 +190,14 @@ const api = {
   summonAt: (ctx, ownerPid, tok, lane, slot) => { ctx.g.board[lane][ownerPid][slot] = mkToken(tok); },
   anyOtherCells: (ctx) => cellsOf(ctx.g, 0).concat(cellsOf(ctx.g, 1)).filter((c) => c.m !== ctx.self),
   addManaPermanent: (ctx, pid, delta) => { ctx.g.players[pid].manaPermanent = (ctx.g.players[pid].manaPermanent || 0) + delta; },
+  // ── spell helpers (targets can be a cell {lane,slot,pid,m} or a barrier {barrier,pid,lane}) ──
+  allCells: (ctx) => cellsOf(ctx.g, 0).concat(cellsOf(ctx.g, 1)),
+  allBarriers: (ctx) => { const o = []; for (let p = 0; p < 2; p++) for (let l = 0; l < LANES; l++) o.push({ barrier: true, pid: p, lane: l }); return o; },
+  dealTo: (ctx, t, dmg) => { if (!t) return; if (t.barrier) damageBarrier(ctx.g, t.pid, t.lane, dmg); else if (t.m) { if (t.m.shield) { t.m.shield = false; return; } t.m.health -= dmg; } },
+  buff: (ctx, m, pw, h) => { if (m) { m.power += pw; m.health += h; } },
+  giveKeyword: (ctx, m, kw) => { if (m) { m.kw.add(kw); if (kw === 'Shield') m.shield = true; } },
+  destroyAll: (ctx) => { for (let p = 0; p < 2; p++) for (const c of cellsOf(ctx.g, p)) { fire(ctx.g, p, c.lane, c.slot, 'onDeath'); if (ctx.g.board[c.lane][p][c.slot] === c.m) ctx.g.board[c.lane][p][c.slot] = null; } },
+  fillOwnBoard: (ctx, tok) => { const cells = []; for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) if (ctx.g.board[l][ctx.pid][s] === null) cells.push([l, s]); placeTokens(ctx.g, ctx.pid, tok, cells, cells.length); },
 };
 function collectMinions(g, pid) {
   const out = [];
@@ -296,7 +321,9 @@ function randomAgent(g, pid) {
   const p = g.players[pid];
   const plays = [];
   for (let h = 0; h < p.hand.length; h++) {
-    if (p.hand[h].mana > p.mana) continue;
+    const c = p.hand[h];
+    if (c.mana > p.mana) continue;
+    if (c.type === 'Spell') { plays.push({ handIndex: h, lane: 0, slot: 0 }); continue; } // spell picks its own target
     for (let lane = 0; lane < LANES; lane++)
       for (let slot = 0; slot < SLOTS; slot++)
         if (g.board[lane][pid][slot] === null) plays.push({ handIndex: h, lane, slot });
@@ -309,7 +336,7 @@ function randomAgent(g, pid) {
 // ── CLI: run N matches, report ──
 if (require.main === module) {
   const N = Number(process.argv[2]) || 2000;
-  const pool = loadMinions();
+  const pool = loadCards(); // minions + spells
   let wins = [0, 0], draws = 0, roundSum = 0;
   for (let i = 0; i < N; i++) {
     const rng = makeRng(i + 1);
@@ -318,11 +345,11 @@ if (require.main === module) {
     if (r.winner === -1) draws++; else wins[r.winner]++;
     roundSum += r.rounds;
   }
-  console.log(`pool: ${pool.length} minion vanilla-giocabili`);
+  console.log(`pool: ${pool.length} carte giocabili (minion + spell)`);
   console.log(`${N} partite random-vs-random:`);
   console.log(`  P0 ${wins[0]} (${(100 * wins[0] / N).toFixed(1)}%) · P1 ${wins[1]} (${(100 * wins[1] / N).toFixed(1)}%) · patta ${draws}`);
   console.log(`  durata media: ${(roundSum / N).toFixed(1)} round`);
   console.log(`  (atteso: ~50/50, nessun crash, durate plausibili ≤ ${MAX_ROUNDS})`);
 }
 
-module.exports = { runMatch, newGame, loadMinions, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, collectMinions, LANES, SLOTS };
+module.exports = { runMatch, newGame, loadMinions, loadCards, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, castSpell, collectMinions, LANES, SLOTS };

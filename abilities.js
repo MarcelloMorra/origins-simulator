@@ -147,6 +147,41 @@ const ABILITIES = {
     onReveal(ctx) { ctx.api.addManaPermanent(ctx, ctx.pid, 2); },
     onDeath(ctx) { ctx.api.addManaPermanent(ctx, ctx.pid, -2); },
   },
+
+  // ── Batch 3: SPELLS (trigger `cast`; targets chosen by the spell via rng) ──
+
+  // Bullseye — "Deal 3 damage to ANY character."
+  C00013_SB: { cast(ctx) { ctx.api.dealTo(ctx, ctx.api.pick(ctx, ctx.api.allCells(ctx)), 3); } },
+  // Axe Throw — "Deal 4 damage to ANY character."
+  C00015_SB: { cast(ctx) { ctx.api.dealTo(ctx, ctx.api.pick(ctx, ctx.api.allCells(ctx)), 4); } },
+  // Lightning Strike — "Deal 3 damage to ANY character or barrier."
+  C00060_SB: { cast(ctx) { ctx.api.dealTo(ctx, ctx.api.pick(ctx, ctx.api.allCells(ctx).concat(ctx.api.allBarriers(ctx))), 3); } },
+  // Obliterate — "Deal 9 damage to ANY character or barrier."
+  C00190_SB: { cast(ctx) { ctx.api.dealTo(ctx, ctx.api.pick(ctx, ctx.api.allCells(ctx).concat(ctx.api.allBarriers(ctx))), 9); } },
+  // Burning Oil — "Deal 1 damage to ALL characters."
+  C00145_SB: { cast(ctx) { for (const c of ctx.api.allCells(ctx)) ctx.api.dealTo(ctx, c, 1); } },
+  // Rain of Arrows — "Deal 2 damage to all enemies."
+  C00096_SB: { cast(ctx) { for (const c of ctx.api.enemyCells(ctx)) ctx.api.dealTo(ctx, c, 2); } },
+  // Dark Omen — "Destroy ANY character."
+  C00028_SB: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (t) ctx.api.destroyAt(ctx, t); } },
+  // Forbidden Knowledge — "Destroy ALL characters."
+  C00234_SB: { cast(ctx) { ctx.api.destroyAll(ctx); } },
+  // Honey Pot — "Give ANY character +4⚔/+4♥."
+  C00085_SB: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (t) ctx.api.buff(ctx, t.m, 4, 4); } },
+  // Run Over — "Give ANY character +1⚔/+1♥ and Trample."
+  C00228_SB: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (t) { ctx.api.buff(ctx, t.m, 1, 1); ctx.api.giveKeyword(ctx, t.m, 'Trample'); } } },
+  // Defense Matrix — "Give ANY character Shield."
+  C00062_SB: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (t) ctx.api.giveKeyword(ctx, t.m, 'Shield'); } },
+  // Poison Apple — "Give ANY character Deathtouch."
+  C00236_SB: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (t) ctx.api.giveKeyword(ctx, t.m, 'Deathtouch'); } },
+  // Mind Palace — "Draw 2 cards."
+  C00163_SB: { cast(ctx) { ctx.api.draw(ctx, ctx.pid); ctx.api.draw(ctx, ctx.pid); } },
+  // Piggy Bank — "You get +1 mana permanently."
+  C00161_SB: { cast(ctx) { ctx.api.addManaPermanent(ctx, ctx.pid, 1); } },
+  // Reinforcements — "Summon a Merry Man [1/1] on two random spaces."
+  C00014_SB: { cast(ctx) { ctx.api.summonRandom(ctx, ctx.pid, { name: 'Merry Man', power: 1, health: 1 }, 2); } },
+  // Legion of the Dead — "Fill your board with Zombies [2/2]."
+  C00042_SC: { cast(ctx) { ctx.api.fillOwnBoard(ctx, { name: 'Zombie', power: 2, health: 2 }); } },
 };
 
 module.exports = { ABILITIES };

@@ -173,5 +173,58 @@ const kill = (g, pid, lane, slot) => put(g, 1 - pid, lane, slot, m(5, 5)); // pu
   at(g, 0, 0, 0).health = 0; E.combatPhase(g);
   ok(g.players[0].manaPermanent === 0, 'AE: El Charro On Death → -2 (torna a 0)'); })();
 
+// ── Batch 3 spell tests ── (cast directly; single target → deterministic)
+const spell = (code, name, mana = 1) => ({ code, name, type: 'Spell', mana });
+const casts = (g, pid, code, name) => E.castSpell(g, pid, spell(code, name), 0, 0);
+
+// AG) Bullseye — 3 to the only character
+(() => { const g = game(); put(g, 1, 0, 0, m(0, 5)); casts(g, 0, 'C00013_SB', 'Bullseye');
+  ok(at(g, 1, 0, 0).health === 2, 'AG: Bullseye 3 danni (5→2)'); })();
+
+// AH) Burning Oil — 1 to ALL characters
+(() => { const g = game(); put(g, 1, 0, 0, m(0, 5)); put(g, 0, 1, 0, m(0, 5)); casts(g, 0, 'C00145_SB', 'Burning Oil');
+  ok(at(g, 1, 0, 0).health === 4 && at(g, 0, 1, 0).health === 4, 'AH: Burning Oil 1 a tutti'); })();
+
+// AI) Rain of Arrows — 2 to all enemies only
+(() => { const g = game(); put(g, 1, 0, 0, m(0, 5)); put(g, 1, 0, 1, m(0, 5)); put(g, 0, 1, 0, m(0, 5)); casts(g, 0, 'C00096_SB', 'Rain of Arrows');
+  ok(at(g, 1, 0, 0).health === 3 && at(g, 1, 0, 1).health === 3, 'AI: Rain of Arrows 2 ai nemici');
+  ok(at(g, 0, 1, 0).health === 5, 'AI: non tocca gli alleati'); })();
+
+// AJ) Dark Omen — destroy the only character
+(() => { const g = game(); put(g, 1, 0, 0, m(3, 3)); casts(g, 0, 'C00028_SB', 'Dark Omen');
+  ok(at(g, 1, 0, 0) === null, 'AJ: Dark Omen distrugge'); })();
+
+// AK) Forbidden Knowledge — destroy ALL characters
+(() => { const g = game(); put(g, 0, 0, 0, m(3, 3)); put(g, 1, 1, 0, m(3, 3)); put(g, 1, 2, 2, m(9, 9)); casts(g, 0, 'C00234_SB', 'Forbidden Knowledge');
+  ok(E.collectMinions(g, 0).length === 0 && E.collectMinions(g, 1).length === 0, 'AK: Forbidden Knowledge spazza via tutto'); })();
+
+// AL) Honey Pot — +4/+4 to the only character
+(() => { const g = game(); put(g, 0, 0, 0, m(2, 2)); casts(g, 0, 'C00085_SB', 'Honey Pot');
+  ok(at(g, 0, 0, 0).power === 6 && at(g, 0, 0, 0).health === 6, 'AL: Honey Pot +4/+4'); })();
+
+// AM) Poison Apple — Deathtouch on the only character
+(() => { const g = game(); put(g, 0, 0, 0, m(1, 1)); casts(g, 0, 'C00236_SB', 'Poison Apple');
+  ok(at(g, 0, 0, 0).kw.has('Deathtouch'), 'AM: Poison Apple dà Deathtouch'); })();
+
+// AN) Defense Matrix — Shield on the only character
+(() => { const g = game(); put(g, 0, 0, 0, m(1, 1)); casts(g, 0, 'C00062_SB', 'Defense Matrix');
+  ok(at(g, 0, 0, 0).shield === true, 'AN: Defense Matrix dà Shield'); })();
+
+// AO) Mind Palace — draw 2
+(() => { const g = game(); const b = g.players[0].hand.length; casts(g, 0, 'C00163_SB', 'Mind Palace');
+  ok(g.players[0].hand.length === b + 2, 'AO: Mind Palace pesca 2'); })();
+
+// AP) Piggy Bank — +1 mana permanent
+(() => { const g = game(); casts(g, 0, 'C00161_SB', 'Piggy Bank');
+  ok(g.players[0].manaPermanent === 1, 'AP: Piggy Bank +1 mana permanente'); })();
+
+// AQ) Reinforcements — 2 Merry Men on own side
+(() => { const g = game(); casts(g, 0, 'C00014_SB', 'Reinforcements');
+  ok(E.collectMinions(g, 0).filter((x) => x.name === 'Merry Man').length === 2, 'AQ: Reinforcements evoca 2 Merry Man'); })();
+
+// AR) Legion of the Dead — fill own empty board (9 slots) with Zombies
+(() => { const g = game(); casts(g, 0, 'C00042_SC', 'Legion of the Dead');
+  ok(E.collectMinions(g, 0).filter((x) => x.name === 'Zombie').length === 9, 'AR: Legion riempie la plancia di Zombie (9)'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);
