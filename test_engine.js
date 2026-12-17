@@ -260,5 +260,23 @@ const casts = (g, pid, code, name) => E.castSpell(g, pid, spell(code, name), 0, 
   const musk = E.collectMinions(g, 0).filter((x) => x.name === 'Musketeer');
   ok(musk.length === 1 && musk[0].kw.has('First Strike'), 'AX: Three Musketeers evoca un Musketeer con First Strike'); })();
 
+// ── Defender tests ──
+const defender = (p, h) => card('DW', 'Wall', p, h, 'Defender');
+
+// AY) Parry: my Defender soaks a free enemy attack that would hit my barrier
+(() => { const g = game(); put(g, 0, 0, 1, defender(0, 5)); put(g, 1, 0, 0, m(3, 3)); E.combatPhase(g);
+  ok(at(g, 0, 0, 1) && at(g, 0, 0, 1).health === 2, 'AY: il Defender incassa 3 (5→2)');
+  ok(g.players[0].barriers[0] === 20, 'AY: la barriera resta intatta (parata)'); })();
+
+// AZ) Defender dies → further free attacks overflow to the barrier
+(() => { const g = game(); put(g, 0, 0, 1, defender(0, 1)); put(g, 1, 0, 0, m(3, 3)); put(g, 1, 0, 2, m(3, 3)); E.combatPhase(g);
+  ok(at(g, 0, 0, 1) === null, 'AZ: il Defender muore dopo aver parato');
+  ok(g.players[0].barriers[0] === 17, `AZ: il 2° attacco libero passa alla barriera (att ${g.players[0].barriers[0]})`); })();
+
+// BA) A minion that HAS someone across still fights normally (Defender doesn't change that)
+(() => { const g = game(); put(g, 0, 0, 0, defender(2, 5)); put(g, 1, 0, 0, m(3, 3)); E.combatPhase(g);
+  ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).health === 2, 'BA: il Defender col nemico di fronte combatte (5→2)');
+  ok(at(g, 1, 0, 0) && at(g, 1, 0, 0).health === 1, 'BA: e il nemico incassa i suoi 2 (3→1)'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

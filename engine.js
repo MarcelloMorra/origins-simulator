@@ -44,7 +44,10 @@ const MANA_START = 2, MANA_CAP = 10, DECK_SIZE = 25, START_HAND = 4, MAX_ROUNDS 
 const WIN_DESTRUCTIONS = 2;
 // Generic combat keywords applied automatically from each card's `keywords` field.
 // Semantics are ASSUMPTIONS [K1]–[K5] pending validation (see combat resolver below).
-const COMBAT_KW = new Set(['First Strike', 'Double Attack', 'Deathtouch', 'Trample', 'Shield']);
+const COMBAT_KW = new Set(['First Strike', 'Double Attack', 'Deathtouch', 'Trample', 'Shield', 'Defender']);
+// A card IS a Defender when "Defender" appears as its OWN keyword token (line start or after
+// a "/" separator) — NOT phrases like "...with Defender" / "enemies have Defender".
+const isDefenderCard = (ability) => /(?:^|[\n/])\s*Defender\b/.test(ability || '');
 
 // ── deterministic RNG (seedable, so runs are reproducible) ──
 function makeRng(seed) {
@@ -148,6 +151,7 @@ const parseSnipe = (ability) => { const m = /Snipe\s+(\d+)/i.exec(ability || '')
 
 function mkMinion(card) {
   const kw = (card.keywords || []).filter((k) => COMBAT_KW.has(k));
+  if (isDefenderCard(card.ability)) kw.push('Defender'); // not in scraped keywords; parse from text
   return {
     code: card.code, name: card.name, power: card.power, health: card.health, maxHealth: card.health,
     alignment: card.alignment || null,
@@ -268,42 +272,63 @@ function strikeMinion(g, attacker, defender, defenderPid, lane) {
   if (hasKw(attacker, 'Trample') && defender.health < 0) damageBarrier(g, defenderPid, lane, -defender.health);
 }
 
-// Second Double-Attack swing: hit the across minion if still alive, else the barrier. [K2a]
+// A living Defender in (pid, lane), if any — it parries "free" attacks aimed at the barrier.
+function livingDefender(g, pid, lane) {
+  for (let s = 0; s < SLOTS; s++) { const m = g.board[lane][pid][s]; if (m && m.health > 0 && hasKw(m, 'Defender')) return m; }
+  return null;
+}
+// A free (unblocked) attacker's hit goes to the defending side's Defender if one lives, else barrier.
+function hitBarrierOrDefender(g, attacker, defenderPid, lane) {
+  const d = livingDefender(g, defenderPid, lane);
+  if (d) strikeMinion(g, attacker, d, defenderPid, lane); // parry: Defender soaks, no riposte
+  else damageBarrier(g, defenderPid, lane, attacker.power);
+}
+// Second Double-Attack swing: hit the across minion if still alive, else barrier/Defender. [K2a]
 function secondSwing(g, attacker, defenderPid, lane, slot) {
   const def = g.board[lane][defenderPid][slot];
   if (def && def.health > 0) strikeMinion(g, attacker, def, defenderPid, lane);
-  else damageBarrier(g, defenderPid, lane, attacker.power);
+  else hitBarrierOrDefender(g, attacker, defenderPid, lane);
 }
 
-function resolvePair(g, lane, slot) {
+// Mutual combat for a slot where BOTH sides have a minion (across-combat). [K1][K2][K6]
+function resolveMutual(g, lane, slot) {
   const a = g.board[lane][0][slot], b = g.board[lane][1][slot];
-  if (!a && !b) return;
+  if (!a || !b) return;
   const dbl = (m) => hasKw(m, 'Double Attack');
-  // unblocked → hit barrier (twice if Double Attack; nothing can kill it first). [A3][K2]
-  if (a && !b) { damageBarrier(g, 1, lane, a.power); if (dbl(a)) damageBarrier(g, 1, lane, a.power); return; }
-  if (b && !a) { damageBarrier(g, 0, lane, b.power); if (dbl(b)) damageBarrier(g, 0, lane, b.power); return; }
-  // both present — FIRST attack: one swing each, honoring First Strike [K1]
   const aFirst = hasKw(a, 'First Strike') && !hasKw(b, 'First Strike');
   const bFirst = hasKw(b, 'First Strike') && !hasKw(a, 'First Strike');
   if (aFirst) { strikeMinion(g, a, b, 1, lane); if (b.health > 0) strikeMinion(g, b, a, 0, lane); }
   else if (bFirst) { strikeMinion(g, b, a, 0, lane); if (a.health > 0) strikeMinion(g, a, b, 1, lane); }
-  else { strikeMinion(g, a, b, 1, lane); strikeMinion(g, b, a, 0, lane); } // [K6] simultaneous
-  // [K2] Double Attack: a SECOND swing, ONLY for an attacker that SURVIVED the first attack.
+  else { strikeMinion(g, a, b, 1, lane); strikeMinion(g, b, a, 0, lane); }
   if (dbl(a) && a.health > 0) secondSwing(g, a, 1, lane, slot);
   if (dbl(b) && b.health > 0) secondSwing(g, b, 0, lane, slot);
 }
 
 function combatPhase(g) {
   // Snipe N: each minion deals N directly to the enemy barrier of its lane (ranged,
-  // ignores the blocker). Fires for minions present at combat start. [K7]
+  // ignores blocker AND Defender). Fires for minions present at combat start. [K7]
   for (let lane = 0; lane < LANES; lane++)
     for (let pid = 0; pid < 2; pid++)
       for (let slot = 0; slot < SLOTS; slot++) {
         const mm = g.board[lane][pid][slot];
         if (mm && mm.snipe) damageBarrier(g, 1 - pid, lane, mm.snipe);
       }
-  for (let lane = 0; lane < LANES; lane++)
-    for (let slot = 0; slot < SLOTS; slot++) resolvePair(g, lane, slot);
+  for (let lane = 0; lane < LANES; lane++) {
+    // 1) mutual combats where both sides occupy the same slot
+    for (let slot = 0; slot < SLOTS; slot++)
+      if (g.board[lane][0][slot] && g.board[lane][1][slot]) resolveMutual(g, lane, slot);
+    // 2) free attackers (no one across) → the defending side's Defender (parry), else barrier. [Defender]
+    for (let attackerPid = 0; attackerPid < 2; attackerPid++) {
+      const defenderPid = 1 - attackerPid;
+      for (let slot = 0; slot < SLOTS; slot++) {
+        const att = g.board[lane][attackerPid][slot];
+        if (att && att.health > 0 && !g.board[lane][defenderPid][slot]) {
+          const n = hasKw(att, 'Double Attack') ? 2 : 1;
+          for (let i = 0; i < n; i++) if (att.health > 0) hitBarrierOrDefender(g, att, defenderPid, lane);
+        }
+      }
+    }
+  }
   // death sweep: fire On Death (while still on board) then remove
   for (let lane = 0; lane < LANES; lane++)
     for (let pid = 0; pid < 2; pid++)
