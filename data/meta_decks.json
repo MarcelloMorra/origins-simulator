@@ -48,5 +48,10 @@
     "name": "Triple Birdies (Van Helsing midrange)",
     "legend": "Van Helsing",
     "cards": ["Basilisk", "Musketeer", "Roo", "Cowardly Lion", "Davy Crockett", "Golden Egg", "Phuong Hoang", "Impundulu", "Defense Matrix", "First Aid", "Lightning Strike", "Searing Light"]
+  },
+  {
+    "name": "Van Helsing Orlok Control (Marcello)",
+    "legend": "Van Helsing",
+    "cards": ["Stroke of Midnight", "Count Orlok", "Jekyll", "Pied Piper", "Glass Slipper", "Shahrazad", "Don Quixote", "Li'l Billy Goat Gruff", "Searing Light", "Tin Woodman", "Forbidden Knowledge", "Jill"]
   }
 ]
