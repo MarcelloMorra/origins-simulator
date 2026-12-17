@@ -122,5 +122,56 @@ const card = (code, name, power, health, ab = '') => E.mkMinion({ code, name, po
   ok(at(g, 0, 1, 0) && at(g, 0, 1, 0).name === 'Cheshire', 'U: Cheshire si è spostato nella casella dell\'alleato');
   ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).name === 'Ally', 'U: l\'alleato è nella vecchia casella di Cheshire'); })();
 
+// ── Batch 2 ability tests ── (onDeath triggered by a 5/5 killer across)
+const kill = (g, pid, lane, slot) => put(g, 1 - pid, lane, slot, m(5, 5)); // put a killer opposite
+
+// V) Banshee onDeath → allies +1⚔
+(() => { const g = game(); put(g, 0, 0, 0, card('C00029_MB', 'Banshee', 2, 1)); put(g, 0, 1, 0, m(2, 2)); kill(g, 0, 0, 0); E.combatPhase(g);
+  ok(at(g, 0, 1, 0) && at(g, 0, 1, 0).power === 3, 'V: Banshee morendo dà +1⚔ agli alleati'); })();
+
+// W) Imhotep onDeath → all enemies here -2
+(() => { const g = game(); put(g, 0, 0, 0, card('C00036_MB', 'Imhotep', 2, 1)); put(g, 1, 0, 1, m(0, 5)); put(g, 1, 0, 2, m(0, 5)); kill(g, 0, 0, 0); E.combatPhase(g);
+  ok(at(g, 1, 0, 1) && at(g, 1, 0, 1).health === 3 && at(g, 1, 0, 2).health === 3, 'W: Imhotep morendo → 2 danni a tutti i nemici nella corsia'); })();
+
+// X) Golden Egg onDeath → summon Golden Goose 5/5 ON ITS OWN SPACE (tests death-sweep fix)
+(() => { const g = game(); put(g, 0, 0, 0, card('C00048_MB', 'Golden Egg', 0, 1)); kill(g, 0, 0, 0); E.combatPhase(g);
+  const s = at(g, 0, 0, 0);
+  ok(s && s.name === 'Golden Goose' && s.power === 5 && s.health === 5, 'X: Golden Egg → Golden Goose 5/5 sulla sua casella (sweep non lo cancella)'); })();
+
+// Y) Jack-in-the-Box onDeath → 2 to enemy barrier here
+(() => { const g = game(); put(g, 0, 0, 0, card('C00159_MB', 'Jack-in-the-Box', 3, 1)); kill(g, 0, 0, 0); E.combatPhase(g);
+  ok(g.players[1].barriers[0] === 18, `Y: Jack-in-the-Box morendo → 2 alla barriera nemica (att ${g.players[1].barriers[0]})`); })();
+
+// Z) Galahad onReveal → other allies +1/+1 (self unchanged)
+(() => { const g = game(); put(g, 0, 0, 0, card('C00019_MB', 'Galahad', 4, 3)); put(g, 0, 0, 1, m(2, 2)); E.revealPhase(g);
+  ok(at(g, 0, 0, 1).power === 3 && at(g, 0, 0, 1).health === 3, 'Z: Galahad → altri alleati +1/+1');
+  ok(at(g, 0, 0, 0).power === 4, 'Z: Galahad non buffa se stesso'); })();
+
+// AA) Fairy Godmother onReveal → another ally +3/+3
+(() => { const g = game(); put(g, 0, 0, 0, card('C00023_MB', 'Fairy Godmother', 3, 3)); put(g, 0, 0, 1, m(2, 2)); E.revealPhase(g);
+  ok(at(g, 0, 0, 1).power === 5 && at(g, 0, 0, 1).health === 5, 'AA: Fairy Godmother → un alleato +3/+3'); })();
+
+// AB) Reynard onReveal → swap stats with the enemy across
+(() => { const g = game(); put(g, 0, 0, 0, card('C00149_MB', 'Reynard', 1, 1)); put(g, 1, 0, 0, m(6, 4)); E.revealPhase(g);
+  ok(at(g, 0, 0, 0).power === 6 && at(g, 0, 0, 0).health === 4, 'AB: Reynard prende le stat del nemico (→6/4)');
+  ok(at(g, 1, 0, 0).power === 1 && at(g, 1, 0, 0).health === 1, 'AB: il nemico prende quelle di Reynard (→1/1)'); })();
+
+// AC) Mowgli onReveal → summon Baloo 6/6 in ANOTHER lane
+(() => { const g = game(); put(g, 0, 0, 0, card('C00126_MB', 'Mowgli', 2, 2)); E.revealPhase(g);
+  const baloo = E.collectMinions(g, 0).filter((x) => x.name === 'Baloo');
+  ok(baloo.length === 1 && baloo[0].power === 6, 'AC: Mowgli evoca Baloo 6/6');
+  ok(at(g, 0, 0, 1) === null && at(g, 0, 0, 2) === null, 'AC: Baloo non è nella corsia di Mowgli'); })();
+
+// AD) Boogeyman onReveal → destroy lowest-⚔ ally here (even itself)
+(() => { const g = game(); put(g, 0, 0, 0, card('C00267_MB', 'Boogeyman', 7, 7)); put(g, 0, 0, 1, m(1, 9)); E.revealPhase(g);
+  ok(at(g, 0, 0, 1) === null, 'AD: Boogeyman distrugge l\'alleato con ⚔ più basso');
+  ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).name === 'Boogeyman', 'AD: Boogeyman (⚔ più alto) sopravvive'); })();
+
+// AE) El Charro Negro — On Reveal +2 mana permanent, On Death -2
+(() => { const g = game(); put(g, 0, 0, 0, card('C00035_MB', 'El Charro Negro', 5, 3)); E.revealPhase(g);
+  ok(g.players[0].manaPermanent === 2, 'AE: El Charro On Reveal → +2 mana permanente');
+  at(g, 0, 0, 0).health = 0; E.combatPhase(g);
+  ok(g.players[0].manaPermanent === 0, 'AE: El Charro On Death → -2 (torna a 0)'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

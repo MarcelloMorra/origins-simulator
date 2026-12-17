@@ -81,6 +81,7 @@ function newGame(deckA, deckB, rng) {
     hand: [],
     mana: 0,
     manaBonusNext: 0,         // one-shot mana added next round (e.g. Rumple)
+    manaPermanent: 0,         // permanent mana modifier (e.g. El Charro Negro), can exceed cap
     destructions: 0,          // barrier destructions SUFFERED (lose at WIN_DESTRUCTIONS)
     barriers: Array.from({ length: LANES }, () => BARRIER_HP),
     damageDealt: 0,           // tiebreak bookkeeping
@@ -106,7 +107,7 @@ function draw(g, p) {
 // ── a round ──
 function playPhase(g, pid, agent) {
   const p = g.players[pid];
-  p.mana = Math.min(MANA_START + g.round - 1 + (p.manaBonusNext || 0), MANA_CAP); // [A5] per-round pool
+  p.mana = Math.min(MANA_START + g.round - 1 + (p.manaBonusNext || 0), MANA_CAP) + (p.manaPermanent || 0); // [A5]
   p.manaBonusNext = 0;
   let move;
   // greedily let the agent play cards until it passes or can't
@@ -169,6 +170,9 @@ const api = {
     for (let l = 0; l < LANES; l++) if (l !== excludeLane) for (let s = 0; s < SLOTS; s++) if (ctx.g.board[l][ownerPid][s] === null) empties.push([l, s]);
     placeTokens(ctx.g, ownerPid, tok, empties, 1);
   },
+  summonAt: (ctx, ownerPid, tok, lane, slot) => { ctx.g.board[lane][ownerPid][slot] = mkToken(tok); },
+  anyOtherCells: (ctx) => cellsOf(ctx.g, 0).concat(cellsOf(ctx.g, 1)).filter((c) => c.m !== ctx.self),
+  addManaPermanent: (ctx, pid, delta) => { ctx.g.players[pid].manaPermanent = (ctx.g.players[pid].manaPermanent || 0) + delta; },
 };
 function collectMinions(g, pid) {
   const out = [];
@@ -251,7 +255,9 @@ function combatPhase(g) {
     for (let pid = 0; pid < 2; pid++)
       for (let slot = 0; slot < SLOTS; slot++) {
         const m = g.board[lane][pid][slot];
-        if (m && m.health <= 0) { fire(g, pid, lane, slot, 'onDeath'); g.board[lane][pid][slot] = null; }
+        // fire On Death, then clear — but only if the slot still holds the dead minion
+        // (an On Death that summons onto its OWN space, e.g. Golden Egg, must survive).
+        if (m && m.health <= 0) { fire(g, pid, lane, slot, 'onDeath'); if (g.board[lane][pid][slot] === m) g.board[lane][pid][slot] = null; }
       }
 }
 
