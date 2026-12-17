@@ -822,5 +822,34 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
   const movedRight = at(g, 0, 1, 1) === A && at(g, 0, 1, 2) === B && at(g, 0, 2, 0) === C;   // block → idx 4,5,6
   ok([A, B, C].every((x) => alive.includes(x)) && (movedLeft || movedRight), 'FA3: Magic Carpet — blocco contiguo scorre tutto insieme (nessuno perso)'); })();
 
+// FB) Van Helsing — before combat, adds Van Helsing's Tools to hand (once)
+(() => { const g = game(); put(g, 0, 0, 0, card('C00314_MC', 'Van Helsing', 3, 4)); E.combatPhase(g);
+  ok(g.players[0].hand.filter((c) => c.code === 'TOOLS').length === 1, 'FB: Van Helsing aggiunge Van Helsing\'s Tools in mano (una sola)'); })();
+
+// FC) Garlic — stuns an enemy character
+(() => { const g = game(); const foe = m(3, 3); put(g, 1, 0, 0, foe); casts(g, 0, 'GARLIC', 'Garlic');
+  ok(foe.stunned >= 1, 'FC: Garlic stordisce un nemico'); })();
+
+// FD) Holy Water — removes all abilities from an enemy (silence)
+(() => { const g = game(); const foe = m(3, 3, ['Deathtouch']); put(g, 1, 0, 0, foe); casts(g, 0, 'HOLYWATER', 'Holy Water');
+  ok(foe.silenced === true && foe.kw.size === 0, 'FD: Holy Water azzera le abilità di un nemico'); })();
+
+// FE) Silver Bullet — 1 damage to an enemy barrier (no enemy minions → targets a barrier)
+(() => { const g = game(); const sum = g.players[1].barriers.reduce((a, x) => a + x, 0); casts(g, 0, 'SILVERBULLET', 'Silver Bullet');
+  ok(g.players[1].barriers.reduce((a, x) => a + x, 0) === sum - 1, 'FE: Silver Bullet — 1 danno a una barriera nemica'); })();
+
+// FF) Wooden Stake — destroys a DAMAGED enemy, leaves undamaged ones
+(() => { const g = game(); const dmg = m(3, 5); dmg.health = 2; put(g, 1, 0, 0, dmg); casts(g, 0, 'WOODENSTAKE', 'Wooden Stake');
+  ok(at(g, 1, 0, 0) === null, 'FF: Wooden Stake distrugge un nemico danneggiato'); })();
+(() => { const g = game(); const full = m(3, 5); put(g, 1, 0, 0, full); casts(g, 0, 'WOODENSTAKE', 'Wooden Stake');
+  ok(at(g, 1, 0, 0) === full, 'FF2: Wooden Stake non tocca un nemico non danneggiato'); })();
+
+// FG) Van Helsing's Tools — plays one of the four without crashing, affecting the enemy
+(() => { const g = game(); const foe = m(3, 3, ['Deathtouch']); put(g, 1, 0, 0, foe); foe.health = 1;
+  const b1 = g.players[1].barriers.reduce((a, x) => a + x, 0);
+  casts(g, 0, 'TOOLS', 'Tools');
+  const affected = foe.stunned >= 1 || foe.silenced === true || at(g, 1, 0, 0) === null || foe.health < 1 || g.players[1].barriers.reduce((a, x) => a + x, 0) < b1;
+  ok(affected, 'FG: Van Helsing\'s Tools risolve uno dei quattro effetti sul nemico'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

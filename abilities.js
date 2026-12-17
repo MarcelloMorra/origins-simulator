@@ -684,6 +684,27 @@ const ABILITIES = {
   // Tigger — "After combat, I return to your hand and double my ⚔."
   C00200_MB: { afterCombat(ctx) { const p = ctx.api.posOf(ctx, ctx.self); if (p) ctx.api.returnToHandAs(ctx, { ...p, m: ctx.self }, ctx.self.power * 2, ctx.self.maxHealth); } },
 
+  // ── Batch 15: Van Helsing toolkit (from originsmeta.com, 2026-12-17) ──
+
+  // Van Helsing — 4-mana 3/4 Good legendary. "Before combat, add Van Helsing's Tools to your hand if not already there."
+  // (Its "Start of game: add Tools" legendary power isn't modeled — no legendary-power subsystem — but beforeCombat refills it in play.)
+  C00314_MC: {
+    beforeCombat(ctx) {
+      const h = ctx.g.players[ctx.pid].hand;
+      if (!h.some((c) => c.code === 'TOOLS')) ctx.api.addCustomCard(ctx, ctx.pid, { code: 'TOOLS', name: "Van Helsing's Tools", mana: 0, type: 'Spell' });
+    },
+  },
+  // Van Helsing's Tools (0 spell) — "Choose one: play Garlic OR Holy Water OR Silver Bullet OR Wooden Stake."
+  TOOLS: { cast(ctx) { const opts = ['GARLIC', 'HOLYWATER', 'SILVERBULLET', 'WOODENSTAKE']; ABILITIES[opts[Math.floor(ctx.rng() * opts.length)]].cast(ctx); } },
+  // Garlic (0 spell) — "Stun ANY character." (target an enemy)
+  GARLIC: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.enemyCells(ctx)); if (t) ctx.api.stun(ctx, t.m); } },
+  // Holy Water (0 spell) — "Remove all abilities from ANY character." (= silence, target an enemy)
+  HOLYWATER: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.enemyCells(ctx)); if (t) ctx.api.silence(ctx, t.m); } },
+  // Silver Bullet (0 spell) — "Deal 1 damage to ANY character or barrier." (enemy char or enemy barrier)
+  SILVERBULLET: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.enemyCells(ctx).concat(ctx.api.allBarriers(ctx).filter((b) => b.pid !== ctx.pid))); if (t) ctx.api.dealTo(ctx, t, 1); } },
+  // Wooden Stake (0 spell) — "Destroy ANY damaged character." (a damaged enemy)
+  WOODENSTAKE: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.enemyCells(ctx).filter((c) => c.m.health < c.m.maxHealth)); if (t) ctx.api.destroyAt(ctx, t); } },
+
   // Magic Carpet — "Choose One: On Reveal: Move other allies one space left OR right."
   // Own side is a flat 9-cell row (lane0 s0..s2, lane1 s0..s2, lane2 s0..s2); one space can cross into the adjacent lane.
   // It's a simultaneous shift: a cell occupied by ANOTHER moving ally is NOT a blocker (it vacates too) — we move in
