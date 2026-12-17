@@ -144,10 +144,12 @@ function playPhase(g, pid, agent) {
   while ((move = agent(g, pid))) {
     const { handIndex, lane, slot } = move;
     const card = p.hand[handIndex];
-    if (!card || card.mana > p.mana) break;
+    if (!card) break;
+    const ec = effectiveCost(g, pid, card);
+    if (ec > p.mana) break;
     if (card.type === 'Spell') {              // cast: resolve effect, not placed on board
       castSpell(g, pid, card, lane, slot);
-      p.mana -= card.mana;
+      p.mana -= ec;
       p.hand.splice(handIndex, 1);
       emit(g, 'onPlay', { pid, isSpell: true, card });
       continue;
@@ -155,7 +157,7 @@ function playPhase(g, pid, agent) {
     if (g.board[lane][pid][slot] !== null) break;
     const inst = mkMinion(card); inst.playedRound = g.round;
     g.board[lane][pid][slot] = inst;
-    p.mana -= card.mana;
+    p.mana -= ec;
     p.hand.splice(handIndex, 1);
     emit(g, 'onPlay', { pid, lane, slot, played: inst, isSpell: false });
   }
@@ -164,6 +166,16 @@ function playPhase(g, pid, agent) {
 function castSpell(g, pid, card, lane, slot) {
   const ab = ABILITIES[card.code];
   if (ab && ab.cast) ab.cast({ g, pid, lane, slot, self: null, api, rng: g.rng });
+}
+
+function countCode(g, pid, code) { let n = 0; for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) { const m = g.board[l][pid][s]; if (m && m.code === code) n++; } return n; }
+// Effective play cost after ongoing cost-auras: Sandman (your spells −1, min 1),
+// Bass Reeves (opponent's spells +2), Geppetto (your created cards −2).
+function effectiveCost(g, pid, card) {
+  let c = card.mana;
+  if (card.type === 'Spell') { c = Math.max(1, c - countCode(g, pid, 'C00275_MB')); c += 2 * countCode(g, 1 - pid, 'C00354_MB'); }
+  if (card.created) c = Math.max(0, c - 2 * countCode(g, pid, 'C00105_MB'));
+  return c;
 }
 
 const parseSnipe = (ability) => { const m = /Snipe\s+(\d+)/i.exec(ability || ''); return m ? Number(m[1]) : 0; };
@@ -259,8 +271,17 @@ const api = {
     if (tmpl) { ctx.g.players[pid].hand.push({ ...tmpl }); emit(ctx.g, 'onCardToHand', { pid }); }
   },
   // add a specific real card (by code) or a random real card to a player's hand
-  addToHand: (ctx, pid, code) => { const c = cardByCode(code); if (c) { ctx.g.players[pid].hand.push({ ...c }); emit(ctx.g, 'onCardToHand', { pid }); } },
-  addRandomCard: (ctx, pid, type) => { const pool = realPool().filter((c) => !type || c.type === type); if (!pool.length) return; ctx.g.players[pid].hand.push({ ...pool[Math.floor(ctx.rng() * pool.length)] }); emit(ctx.g, 'onCardToHand', { pid }); },
+  addToHand: (ctx, pid, code) => { const c = cardByCode(code); if (c) { ctx.g.players[pid].hand.push({ ...c, created: true }); emit(ctx.g, 'onCardToHand', { pid }); } },
+  addRandomCard: (ctx, pid, type) => { const pool = realPool().filter((c) => !type || c.type === type); if (!pool.length) return; ctx.g.players[pid].hand.push({ ...pool[Math.floor(ctx.rng() * pool.length)], created: true }); emit(ctx.g, 'onCardToHand', { pid }); },
+  // transform a minion in place into another card/stats (base stats, new abilities via code)
+  transform: (ctx, m, src) => {
+    if (!m || !src) return;
+    m.name = src.name; m.power = src.power; m.health = src.health; m.maxHealth = src.health; m.code = src.code || 'TOKEN';
+    const kw = (src.keywords || []).filter((k) => COMBAT_KW.has(k));
+    if (isDefenderCard(src.ability)) kw.push('Defender');
+    if (isRebirthCard(src.ability)) kw.push('Rebirth');
+    m.kw = new Set(kw); m.shield = kw.includes('Shield'); m.snipe = parseSnipe(src.ability);
+  },
   shieldBarriers: (ctx, pid) => { ctx.g.players[pid].barrierShield = [true, true, true]; },
   // ── discard / graveyard ──
   discard: (ctx, pid, c) => {
@@ -474,7 +495,7 @@ function randomAgent(g, pid) {
   const plays = [];
   for (let h = 0; h < p.hand.length; h++) {
     const c = p.hand[h];
-    if (c.mana > p.mana) continue;
+    if (effectiveCost(g, pid, c) > p.mana) continue;
     if (c.type === 'Spell') { plays.push({ handIndex: h, lane: 0, slot: 0 }); continue; } // spell picks its own target
     for (let lane = 0; lane < LANES; lane++)
       for (let slot = 0; slot < SLOTS; slot++)
@@ -504,4 +525,4 @@ if (require.main === module) {
   console.log(`  (atteso: ~50/50, nessun crash, durate plausibili ≤ ${MAX_ROUNDS})`);
 }
 
-module.exports = { runMatch, newGame, loadMinions, loadCards, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, castSpell, emit, collectMinions, LANES, SLOTS };
+module.exports = { runMatch, newGame, loadMinions, loadCards, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, castSpell, emit, effectiveCost, collectMinions, LANES, SLOTS };

@@ -466,5 +466,25 @@ const sp2 = (code, mana, name) => ({ code, mana, name, type: 'Spell' });
 (() => { const g = game(); g.players[0].graveyard = [{ code: 'Z', name: 'Zombie', type: 'Minion', power: 2, health: 2 }]; casts(g, 0, 'C00027_SB', "It's Alive");
   ok(E.collectMinions(g, 0).some((x) => x.name === 'Zombie'), 'CO: It\'s Alive evoca dal cimitero'); })();
 
+// ── Batch 9 tests: transform + cost auras ──
+// CP) Sandman — your spells cost 1 less (min 1)
+(() => { const g = game(); put(g, 0, 0, 0, card('C00275_MB', 'Sandman', 2, 3));
+  ok(E.effectiveCost(g, 0, { type: 'Spell', mana: 3 }) === 2, 'CP: Sandman → spell 3 costa 2');
+  ok(E.effectiveCost(g, 0, { type: 'Spell', mana: 1 }) === 1, 'CP: ...minimo 1'); })();
+
+// CQ) Bass Reeves — opponent's spells cost 2 more
+(() => { const g = game(); put(g, 1, 0, 0, card('C00354_MB', 'Bass Reeves', 4, 4));
+  ok(E.effectiveCost(g, 0, { type: 'Spell', mana: 3 }) === 5, 'CQ: Bass Reeves → spell avversaria 3 costa 5'); })();
+
+// CR) Doppelganger — transforms into a copy of a discarded character
+(() => { const g = game(); put(g, 0, 0, 0, card('C00209_MB', 'Doppelganger', 2, 2));
+  E.emit(g, 'onDiscard', { pid: 0, card: { code: 'K', name: 'Dragon', type: 'Minion', power: 9, health: 8 } });
+  ok(at(g, 0, 0, 0).name === 'Dragon' && at(g, 0, 0, 0).power === 9, 'CR: Doppelganger diventa copia (→Dragon 9/8)'); })();
+
+// CS) Ugly Duckling — transforms into Beautiful Swan 4/4 on a discard
+(() => { const g = game(); put(g, 0, 0, 0, card('C00030_MB', 'Ugly Duckling', 0, 4));
+  E.emit(g, 'onDiscard', { pid: 0, card: { code: 'Z', name: 'x', type: 'Spell', mana: 1 } });
+  ok(at(g, 0, 0, 0).name === 'Beautiful Swan' && at(g, 0, 0, 0).power === 4, 'CS: Ugly Duckling → Beautiful Swan 4/4'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

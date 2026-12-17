@@ -500,6 +500,14 @@ const ABILITIES = {
   // Dr. Frank — "Rebirth (auto) / Before combat, summon a random character from your graveyard on a random space."
   C00313_MC: { beforeCombat(ctx) { ctx.api.summonFromGraveyard(ctx, ctx.pid); } },
 
+  // ── Batch 9: transform (cost-auras Sandman/Bass Reeves/Geppetto are handled in effectiveCost) ──
+
+  // Doppelganger — "When you discard a character, I transform into a copy of that character."
+  C00209_MB: { onDiscard(ctx) { const c = ctx.ev.card; if (c && c.type === 'Minion' && c.power != null) ctx.api.transform(ctx, ctx.self, c); } },
+
+  // Ugly Duckling — "When you discard a card, I transform into Beautiful Swan [4/4]."
+  C00030_MB: { onDiscard(ctx) { if (ctx.ev.pid === ctx.pid) ctx.api.transform(ctx, ctx.self, { name: 'Beautiful Swan', power: 4, health: 4 }); } },
+
   // Three Musketeers — "First Strike (auto) / On Reveal: Summon a Musketeer [2/1] with First Strike on another space here."
   C00072_MB: {
     onReveal(ctx) {
