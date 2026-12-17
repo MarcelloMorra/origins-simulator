@@ -1,0 +1,37 @@
+[
+  {
+    "name": "The Beauty & The Beast v.3",
+    "legend": "Three Not So Little Pigs",
+    "cards": ["Mummy", "Thumbelina", "Bagheera", "Humpty", "Red Knight", "Roo", "Ali Baba", "Beast", "En Passant", "Beauty", "Boitata", "Galahad"]
+  },
+  {
+    "name": "Cure Control (Van Helsing)",
+    "legend": "Van Helsing",
+    "cards": ["Ali Baba", "First Aid", "Jill", "Jekyll", "Phuong Hoang", "Searing Light", "Tin Woodman", "Boitata", "Bridge Troll", "Franken-Bride", "Rain of Arrows", "Dark Omen"]
+  },
+  {
+    "name": "EVIL (Legion/Grendel)",
+    "legend": "Legion of the Dead",
+    "cards": ["Poison Apple", "Morgiana", "Roo", "Rumple", "Golden Egg", "Imhotep", "Boogeyman", "Bridge Troll", "Grendel", "Frank's Monster", "Forbidden Knowledge", "Obliterate"]
+  },
+  {
+    "name": "Cerdis Oink (Pigs midrange)",
+    "legend": "Three Not So Little Pigs",
+    "cards": ["Stroke of Midnight", "Humpty", "Morgiana", "Roo", "Ali Baba", "Asanbosam", "En Passant", "Golden Egg", "Boogeyman", "Bigfoot", "Bridge Troll", "Paul Bunyan"]
+  },
+  {
+    "name": "Protect the Mulan",
+    "legend": "Mulan",
+    "cards": ["Defense Matrix", "Stroke of Midnight", "Bagheera", "Scarecrow", "Ali Baba", "Dark Omen", "Frog Prince", "Mary", "White Queen", "Fairy Godmother", "Galahad", "Mowgli"]
+  },
+  {
+    "name": "Zombies Are Coming",
+    "legend": "Legion of the Dead",
+    "cards": ["Roo", "Rumple", "Ali Baba", "En Passant", "Searing Light", "Count Orlok", "Jekyll", "Boitata", "Bridge Troll", "Impundulu", "Forbidden Knowledge", "Obliterate"]
+  },
+  {
+    "name": "Beowulf Ping (swarm)",
+    "legend": "Beowulf",
+    "cards": ["Bullseye", "Eeyore's Tail", "Reinforcements", "Animate Object", "Lightning Strike", "Magic Lamp", "Ali Baba", "Queen of the Night", "Slime", "Glinda", "Bell Witch", "Sorcerer's Apprentice"]
+  }
+]

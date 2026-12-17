@@ -47,6 +47,20 @@ function crossover(a, b, rng) {
 function genomeToDeck(g) { const d = []; for (const code of g.normals) { const c = byCode.get(code); d.push({ ...c }, { ...c }); } d.push({ ...byCode.get(g.legend) }); return d; }
 function genomeKey(g) { return g.normals.slice().sort().join(',') + '|' + g.legend; }
 
+// seed decks: real meta lists from originsmeta (data/meta_decks.json) → genomes (name→code, deEnt-normalised)
+function loadMetaGenomes() {
+  let decks; try { decks = require('./data/meta_decks.json'); } catch { return []; }
+  const norm = (s) => deEnt(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const byName = new Map(POOL.map((c) => [norm(c.name), c]));
+  const out = [];
+  for (const d of decks) {
+    const leg = byName.get(norm(d.legend));
+    const normals = [...new Set(d.cards.map((n) => (byName.get(norm(n)) || {}).code).filter(Boolean))];
+    if (leg && leg.rarity === 'Legendary' && normals.length === 12) out.push({ normals, legend: leg.code, name: d.name });
+  }
+  return out;
+}
+
 // win-rate of `g` vs a list of opponent genomes, both seats, greedy both sides, fixed seeds
 function fitness(g, opponents, gamesEach) {
   if (!opponents.length) return 0.5;
@@ -79,9 +93,11 @@ function main() {
     population = st.population; hof = st.hof; startGen = st.gen;
     console.log(`resuming from gen ${startGen} (hof ${hof.length})`);
   } else {
-    population = Array.from({ length: POP }, () => randomGenome(rng));
-    hof = [];
-    console.log(`co-evolving: pop ${POP}, hof ${HOF}, ${GENS} gens, ${GAMES} game(s)/opp/seat`);
+    const seeds = loadMetaGenomes().map((m) => ({ normals: m.normals, legend: m.legend }));
+    population = seeds.slice(0, POP);
+    while (population.length < POP) population.push(randomGenome(rng)); // fill remainder with random (discovery)
+    hof = seeds.slice(0, HOF);                                         // benchmark includes the REAL meta from gen 0
+    console.log(`co-evolving: pop ${POP} (${Math.min(seeds.length, POP)} meta-seeded + ${Math.max(0, POP - seeds.length)} random), hof ${hof.length} (meta), ${GENS} gens, ${GAMES} game(s)/opp/seat`);
   }
 
   let champion = population[0], championFit = 0;
