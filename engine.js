@@ -684,7 +684,23 @@ function resolveMutual(g, lane, slot) {
   if (dbl(b) && b.health > 0 && bAtk) secondSwing(g, b, 0, lane, slot);
 }
 
+// remove minions at <=0 health (fire On Death + Rebirth). Runs before AND after combat so a minion
+// killed pre-combat (e.g. Dragon's Breath during reveal) is gone before it can fight.
+function deathSweep(g) {
+  for (let lane = 0; lane < LANES; lane++)
+    for (let pid = 0; pid < 2; pid++)
+      for (let slot = 0; slot < SLOTS; slot++) {
+        const m = g.board[lane][pid][slot];
+        if (m && m.health <= 0) {
+          if (hasKw(m, 'Rebirth') && !anyAlive(g, 'C00262_MB')) { m.kw.delete('Rebirth'); m.health = 1; continue; } // Count Orlok suppresses Rebirth
+          fire(g, pid, lane, slot, 'onDeath');
+          emit(g, 'onCharDeath', { lane, pid, slot, m });
+          if (g.board[lane][pid][slot] === m) g.board[lane][pid][slot] = null;
+        }
+      }
+}
 function combatPhase(g) {
+  deathSweep(g);              // clear anything killed before combat (spell snipes etc.) so it can't fight
   emit(g, 'beforeCombat', {});
   // Snipe N: each minion deals N directly to the enemy barrier of its lane (ranged,
   // ignores blocker AND Defender). Fires for minions present at combat start. [K7]
@@ -711,22 +727,7 @@ function combatPhase(g) {
       }
     }
   }
-  // death sweep: fire On Death (while still on board) then remove
-  for (let lane = 0; lane < LANES; lane++)
-    for (let pid = 0; pid < 2; pid++)
-      for (let slot = 0; slot < SLOTS; slot++) {
-        const m = g.board[lane][pid][slot];
-        if (m && m.health <= 0) {
-          // Rebirth: instead of dying, revive ONCE in place at 1 health (keeping current
-          // power incl. buffs), then lose the tag. Death (and On Death) is prevented. [Rebirth]
-          if (hasKw(m, 'Rebirth') && !anyAlive(g, 'C00262_MB')) { m.kw.delete('Rebirth'); m.health = 1; continue; } // Count Orlok suppresses Rebirth
-          // else fire On Death, then clear — but only if the slot still holds the dead minion
-          // (an On Death that summons onto its OWN space, e.g. Golden Egg, must survive).
-          fire(g, pid, lane, slot, 'onDeath');
-          emit(g, 'onCharDeath', { lane, pid, slot, m }); // locations react to a death in their lane
-          if (g.board[lane][pid][slot] === m) g.board[lane][pid][slot] = null;
-        }
-      }
+  deathSweep(g); // fire On Death + remove the fallen
   // stun lasts one round — clear it after this combat (survivors act normally next round) [Stun]
   for (let lane = 0; lane < LANES; lane++)
     for (let pid = 0; pid < 2; pid++)

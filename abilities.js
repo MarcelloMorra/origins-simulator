@@ -583,13 +583,22 @@ const ABILITIES = {
   C00215_SB: { cast(ctx) { ctx.api.summonRandom(ctx, ctx.pid, { name: 'Broomstick', power: 1, health: 1 }, 1); } },
 
   // Dragon's Breath (spell) — "Deal 1 to an ally. It deals damage equal to its ⚔ to the enemy across."
+  // Dragon's Breath — "Deal 1 to an ally; it deals damage = its ⚔ to the enemy across." Pick a HIGH-attack ally with
+  // health>1 (survives the self-damage) that has an enemy across (strongest snipe = best off-prio push, Marcello).
   C00309_SB: {
     cast(ctx) {
-      const a = ctx.api.pick(ctx, ctx.api.allyCells(ctx));
-      if (!a) return;
-      ctx.api.dealTo(ctx, a, 1);
-      const foe = ctx.api.acrossOf(ctx, a.lane, a.slot, a.pid);
-      if (foe) ctx.api.dealTo(ctx, { m: foe }, a.m.power);
+      let best = null, bestScore = -1;
+      for (const c of ctx.api.allyCells(ctx)) {
+        if (c.m.health <= 1) continue;                               // would die to the 1 self-damage
+        const foe = ctx.api.acrossOf(ctx, c.lane, c.slot, c.pid);
+        if (!foe) continue;                                          // no target in front → no value
+        const score = c.m.power + (c.m.power >= foe.health ? 100 : 0); // prefer a kill, then raw attack
+        if (score > bestScore) { bestScore = score; best = c; }
+      }
+      if (!best) { const a = ctx.api.pick(ctx, ctx.api.allyCells(ctx).filter((c) => c.m.health > 1)); if (!a) return; ctx.api.dealTo(ctx, a, 1); return; } // fallback: no good snipe
+      ctx.api.dealTo(ctx, best, 1);
+      const foe = ctx.api.acrossOf(ctx, best.lane, best.slot, best.pid);
+      if (foe) ctx.api.dealTo(ctx, { m: foe }, best.m.power, best.m); // src=best → respects its Deathtouch too
     },
   },
 
