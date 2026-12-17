@@ -144,16 +144,19 @@ function consumeItem(g, lane, pid, slot, m) {
 }
 
 function draw(g, p) {
-  if (p.deck.length === 0) { /* [A6] overdraw damage — TODO(verify) */ return; }
-  const c = p.deck.pop();
+  const pid = g.players.indexOf(p);
+  // City of Thieves / Poltergeist Party: draw from the opponent's deck instead of your own
+  const thief = g.locations && g.locations.some((l) => l && (l.slug === 'city-of-thieves' || l.slug === 'poltergeist-party'));
+  const src = thief ? g.players[1 - pid] : p;
+  if (src.deck.length === 0) { /* [A6] overdraw damage — TODO(verify) */ return; }
+  const c = src.deck.pop();
   if (c && c.code === 'PUMPKIN') { // burns on draw: 5 to a random own barrier, then draw again
-    const pid = g.players.indexOf(p);
     damageBarrier(g, pid, Math.floor(g.rng() * LANES), 5, false, null, true);
     draw(g, p);
     return;
   }
   p.hand.push(c);
-  emit(g, 'onCardToHand', { pid: g.players.indexOf(p) });
+  emit(g, 'onCardToHand', { pid });
 }
 
 // ── a round ──
@@ -177,7 +180,7 @@ function playPhase(g, pid, agent) {
       continue;
     }
     if (g.board[lane][pid][slot] !== null) break;
-    const inst = mkMinion(card); inst.playedRound = g.round;
+    const inst = mkMinion(card); inst.playedRound = g.round; inst._card = card; // keep origin card (The Mad Tea Party swaps it back into the deck)
     g.board[lane][pid][slot] = inst;
     consumeItem(g, lane, pid, slot, inst); // Food on this space
     p.mana -= ec;

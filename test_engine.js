@@ -935,5 +935,36 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
 (() => { const g = game(); atLoc(g, 0, 'alchemical-fallout'); atLoc(g, 1, 'ruins'); atLoc(g, 2, 'ruins'); g.round = 5; E.emit(g, 'onRoundStart', {});
   ok((g.locations[1] === null) !== (g.locations[2] === null), 'GL: Alchemical Fallout — dopo il round 4 rovina UNA delle altre location'); })();
 
+// ── Location batch L7 ──
+// GM) Sherwood Forest — each round summons a Merry Man [1/1] for each player
+(() => { const g = game(); g.round = 1; atLoc(g, 0, 'sherwood-forest'); E.emit(g, 'onRoundStart', {});
+  const mm = E.collectMinions(g, 0).concat(E.collectMinions(g, 1)).filter((x) => x.name === 'Merry Man');
+  ok(mm.length === 2 && mm.every((x) => x.power === 1 && x.health === 1), 'GM: Sherwood Forest — un Merry Man [1/1] per giocatore'); })();
+// GN) Simple Simon's Fair — each round a Food on a random space at each lane, per player
+(() => { const g = game(); g.round = 1; atLoc(g, 0, 'simple-simons-fair'); E.emit(g, 'onRoundStart', {});
+  let n = 0; for (let l = 0; l < 3; l++) for (let p = 0; p < 2; p++) for (let s = 0; s < 3; s++) if (g.items[l][p][s]) n++;
+  ok(n === 6, 'GN: Simple Simon\'s Fair — 1 Food per corsia per giocatore (6 totali)'); })();
+// GO) City of Thieves — you draw from the opponent's deck instead of your own
+(() => { const g = game(); atLoc(g, 0, 'city-of-thieves');
+  g.players[0].deck = [{ code: 'MINE', name: 'Mine', type: 'Minion', mana: 1, power: 1, health: 1 }];
+  g.players[1].deck = [{ code: 'THEIRS', name: 'Theirs', type: 'Minion', mana: 1, power: 1, health: 1 }];
+  E.draw(g, g.players[0]);
+  ok(g.players[0].hand.some((c) => c.code === 'THEIRS') && g.players[1].deck.length === 0, 'GO: City of Thieves — peschi dal mazzo avversario'); })();
+// GP) The Dollhouse — at reveal summons a 1/1 copy of a hand character for each player
+(() => { const g = game(); atLoc(g, 0, 'the-dollhouse');
+  g.players[0].hand = [{ code: 'HERO', name: 'Hero', type: 'Minion', mana: 4, power: 7, health: 7 }];
+  g.players[1].hand = [{ code: 'HERO2', name: 'Hero2', type: 'Minion', mana: 4, power: 6, health: 6 }];
+  E.emit(g, 'init', { lane: 0 });
+  const c0 = E.collectMinions(g, 0).find((x) => x.name === 'Hero');
+  ok(c0 && c0.power === 1 && c0.health === 1 && E.collectMinions(g, 1).some((x) => x.name === 'Hero2'), 'GP: The Dollhouse — copia 1/1 di un personaggio in mano per entrambi'); })();
+// GQ) The Mad Tea Party — playing an ally here swaps it with a random character from your deck
+(() => { const g = game(); atLoc(g, 0, 'the-mad-tea-party');
+  g.players[0].deck = [{ code: 'DECKCHAR', name: 'DeckChar', type: 'Minion', mana: 3, power: 4, health: 4 }];
+  const inst = m(2, 2, [], 'PLAYED', 'Played'); inst._card = { code: 'PLAYED', name: 'Played', type: 'Minion', mana: 2, power: 2, health: 2 };
+  put(g, 0, 0, 0, inst);
+  E.emit(g, 'onPlay', { pid: 0, lane: 0, slot: 0, played: inst, isSpell: false });
+  ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).name === 'DeckChar', 'GQ: The Mad Tea Party — il giocato è sostituito da un personaggio del mazzo');
+  ok(g.players[0].deck.some((c) => c.code === 'PLAYED'), 'GQ2: ...e il giocato torna nel mazzo'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

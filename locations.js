@@ -241,6 +241,32 @@ const LOCATIONS = {
   'fleet-st-barbershop': { onCharDeath(ctx) { const e = ctx.ev; if (e.slot != null && ctx.rng() < 0.5) ctx.api.putFoodAt(ctx, e.pid, ctx.lane, e.slot); } },
   // The Witch's Oven — "After combat, destroy a random character here and put a Food on its space."
   'the-witchs-oven': { afterCombat(ctx) { const ms = laneMinions(ctx); if (ms.length) { const c = ms[Math.floor(ctx.rng() * ms.length)]; ctx.api.destroyAt(ctx, c); ctx.api.putFoodAt(ctx, c.pid, ctx.lane, c.slot); } } },
+
+  // ── Batch L7 ──
+  // Sherwood Forest — "Summon a Merry Man at a random location each round." (Merry Man 1/1; for each player)
+  'sherwood-forest': { onRoundStart(ctx) { for (let p = 0; p < 2; p++) ctx.api.summonAtRandomInLane(ctx, p, { code: 'MERRYMAN', name: 'Merry Man', power: 1, health: 1 }, Math.floor(ctx.rng() * 3)); } },
+  // Simple Simon's Fair — "Each player adds a Food on a random space at each location." (every lane, each round)
+  'simple-simons-fair': { onRoundStart(ctx) { for (let p = 0; p < 2; p++) for (let l = 0; l < 3; l++) ctx.api.putFoodRandomInLane(ctx, p, l); } },
+  // City of Thieves / Poltergeist Party — "Draw from your opponent's deck instead of your own." (engine draw() redirect while present)
+  'city-of-thieves': {},
+  'poltergeist-party': {},
+  // The Dollhouse — "Summon a 1/1 copy of a character from your hand here." (at reveal, for each player, a random hand character)
+  'the-dollhouse': { init(ctx) { for (let p = 0; p < 2; p++) { const hand = ctx.g.players[p].hand.filter((c) => c.type !== 'Spell' && c.power != null); if (hand.length) { const c = hand[Math.floor(ctx.rng() * hand.length)]; ctx.api.summonAtRandomInLane(ctx, p, { code: c.code, name: c.name, power: 1, health: 1, keywords: c.keywords }, ctx.lane); } } } },
+  // The Mad Tea Party — "After you play an ally here, swap it with a random character in your deck."
+  'the-mad-tea-party': {
+    onPlay(ctx) {
+      const e = ctx.ev; if (!here(ctx, e)) return;
+      const pl = ctx.g.players[e.pid];
+      const idxs = pl.deck.map((c, i) => [c, i]).filter(([c]) => c.type !== 'Spell' && c.power != null);
+      if (!idxs.length) return;
+      const [dc, di] = idxs[Math.floor(ctx.rng() * idxs.length)];
+      const pos = ctx.api.posOf(ctx, e.played); if (!pos) return;
+      pl.deck.splice(di, 1);
+      ctx.g.board[pos.lane][pos.pid][pos.slot] = null;
+      ctx.api.summonAt(ctx, e.pid, { code: dc.code, name: dc.name, power: dc.power, health: dc.health, keywords: dc.keywords }, pos.lane, pos.slot);
+      if (e.played._card) pl.deck.push(e.played._card);
+    },
+  },
 };
 
 module.exports = { LOCATIONS };
