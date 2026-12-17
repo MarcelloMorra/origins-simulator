@@ -847,6 +847,21 @@ function boardValue(g, pid) {
   return v;
 }
 const codeNum = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
+// human-taught synergies (data/synergies.json): pairs that want the SAME lane → greedy gets a co-location bonus,
+// so the combo actually fires in simulation and the optimiser learns to value it (fixes greedy's synergy-blindness)
+let _synergy = null;
+function synergyMap() {
+  if (_synergy) return _synergy;
+  _synergy = {};
+  let list = [];
+  try { list = require('./data/synergies.json'); } catch { list = []; }
+  for (const s of list) {
+    if (!s.sameLane) continue;
+    const codes = (s.cards || []).map((n) => cardByName(n)).filter(Boolean).map((c) => c.code);
+    for (const a of codes) for (const b of codes) if (a !== b) { (_synergy[a] = _synergy[a] || new Set()).add(b); }
+  }
+  return _synergy;
+}
 // value a spell by its ACTUAL effect: cast it on a clone (fresh rng → doesn't touch the real game) and measure the board delta
 function spellValue(g, pid, card) {
   const before = boardValue(g, pid);
@@ -867,6 +882,8 @@ function scoreMinionPlay(g, pid, c, lane, slot) {
     s += c.power * 1.2; // unblocked → hits the barrier
   }
   s += Math.max(0, 40 - g.players[1 - pid].barriers[lane]) * 0.05; // finish an already-damaged barrier
+  const partners = synergyMap()[c.code]; // co-locate a taught synergy partner that's already in this lane
+  if (partners) for (let sl = 0; sl < SLOTS; sl++) { const m = g.board[lane][pid][sl]; if (m && partners.has(m.code)) { s += 5; break; } }
   return s;
 }
 // Returns the single best affordable play (or null to stop). Called repeatedly by planActions.
