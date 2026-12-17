@@ -128,6 +128,7 @@ function newGame(deckA, deckB, rng) {
     round: 0,
     winner: null,
     locations: [null, null, null], // one location per lane (assigned below)
+    priority: Math.floor(rng() * 2),  // who reveals FIRST this round; random at game start, swaps each round
   };
   const lp = shuffle(locPool().slice(), rng);         // Phase 3: random location per lane
   for (let l = 0; l < LANES; l++) g.locations[l] = lp[l] ? { ...lp[l] } : null; // clone (per-game flags)
@@ -160,9 +161,61 @@ function draw(g, p) {
 }
 
 // ── a round ──
+function roundMana(g, p) { return Math.min(MANA_START + g.round - 1 + (p.manaBonusNext || 0), MANA_CAP) + (p.manaPermanent || 0) + (p._manaCarry || 0); } // [A5] (+Mana Battery carryover)
+
+// PLAN (hidden/simultaneous): the agent selects this round's actions WITHOUT any effect firing and WITHOUT
+// seeing the opponent's choices. Tentative minions mark own-side occupancy (so slots/narrow-corridor count),
+// then are undone. Returns the ordered action list + leftover mana (for Mana Battery). No board/hand mutation persists.
+function planActions(g, pid, agent, budget) {
+  const p = g.players[pid];
+  p.mana = budget;
+  const savedHand = p.hand.slice();
+  const filled = [];
+  const actions = [];
+  let move;
+  while ((move = agent(g, pid))) {
+    const { handIndex, lane, slot } = move;
+    const card = p.hand[handIndex];
+    if (!card) break;
+    const ec = effectiveCost(g, pid, card);
+    if (ec > p.mana) break;
+    if (card.type === 'Spell') { actions.push({ card, lane, slot, isSpell: true }); p.mana -= ec; p.hand.splice(handIndex, 1); continue; }
+    if (g.board[lane][pid][slot] !== null) break;
+    const ph = mkMinion(card); ph.playedRound = g.round; // tentative marker (occupancy + narrow-corridor)
+    g.board[lane][pid][slot] = ph; filled.push([lane, slot]);
+    actions.push({ card, lane, slot, isSpell: false }); p.mana -= ec; p.hand.splice(handIndex, 1);
+  }
+  const leftover = Math.max(0, p.mana);
+  for (const [l, s] of filled) g.board[l][pid][s] = null; // undo tentative placements
+  p.hand = savedHand;
+  return { actions, leftover };
+}
+
+// RESOLVE (in priority order): actually place minions / cast spells and fire onPlay + On Reveal NOW.
+// The priority player resolves fully BEFORE the other → its reveals land before the other's cards exist.
+function resolvePlayer(g, pid, actions) {
+  const p = g.players[pid];
+  for (const act of actions) {
+    const hi = p.hand.indexOf(act.card);
+    if (hi < 0) continue;
+    p.hand.splice(hi, 1);
+    if (act.isSpell) {
+      castSpell(g, pid, act.card, act.lane, act.slot);
+      emit(g, 'onPlay', { pid, isSpell: true, card: act.card, cost: act.card.mana });
+    } else {
+      const inst = mkMinion(act.card); inst.playedRound = g.round; inst._card = act.card;
+      g.board[act.lane][pid][act.slot] = inst;
+      consumeItem(g, act.lane, pid, act.slot, inst);
+      emit(g, 'onPlay', { pid, lane: act.lane, slot: act.slot, played: inst, isSpell: false, cost: act.card.mana });
+      inst.justRevealed = false; fire(g, pid, act.lane, act.slot, 'onReveal'); // reveal immediately, in priority order
+    }
+  }
+}
+
+// legacy immediate play (kept for tests); the round uses plan/resolve instead
 function playPhase(g, pid, agent) {
   const p = g.players[pid];
-  p.mana = Math.min(MANA_START + g.round - 1 + (p.manaBonusNext || 0), MANA_CAP) + (p.manaPermanent || 0) + (p._manaCarry || 0); // [A5] (+Mana Battery carryover)
+  p.mana = roundMana(g, p);
   p.manaBonusNext = 0;
   const battery = g.locations && g.locations.some((l) => l && l.slug === 'mana-battery');
   let move;
@@ -641,10 +694,18 @@ function runMatch(deckA, deckB, seed) {
     emit(g, 'onRoundStart', {});
     for (const pl of g.players) if (pl._spellbook) { const sp = realPool().filter((c) => c.type === 'Spell'); if (sp.length) { pl.hand.push({ ...sp[Math.floor(g.rng() * sp.length)], created: true }); } } // Spellbook
     for (const p of g.players) draw(g, p);
-    playPhase(g, 0, randomAgent);
-    playPhase(g, 1, randomAgent);
-    revealPhase(g);   // On Reveal fires after both sides have played
+    // simultaneous hidden play: both plan vs the SAME pre-reveal board, then reveal in PRIORITY order
+    const budget = [roundMana(g, g.players[0]), roundMana(g, g.players[1])];
+    g.players[0].manaBonusNext = 0; g.players[1].manaBonusNext = 0;
+    const plan = [planActions(g, 0, randomAgent, budget[0]), planActions(g, 1, randomAgent, budget[1])];
+    const prio = g.priority;
+    resolvePlayer(g, prio, plan[prio].actions);          // priority player reveals first
+    resolvePlayer(g, 1 - prio, plan[1 - prio].actions);  // then the other
+    const battery = g.locations && g.locations.some((l) => l && l.slug === 'mana-battery');
+    g.players[0]._manaCarry = battery ? plan[0].leftover : 0;
+    g.players[1]._manaCarry = battery ? plan[1].leftover : 0;
     combatPhase(g);
+    g.priority = 1 - g.priority; // priority swaps each round
   }
   if (g.winner === null) { // [A7] tiebreak
     const [x, y] = g.players;
@@ -701,4 +762,4 @@ if (require.main === module) {
   console.log(`  (atteso: ~50/50, nessun crash, durate plausibili ≤ ${MAX_ROUNDS})`);
 }
 
-module.exports = { runMatch, newGame, loadMinions, loadCards, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, castSpell, emit, effectiveCost, collectMinions, draw, api, playPhase, laneBlocksPlay, LANES, SLOTS };
+module.exports = { runMatch, newGame, loadMinions, loadCards, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, castSpell, emit, effectiveCost, collectMinions, draw, api, playPhase, planActions, resolvePlayer, laneBlocksPlay, LANES, SLOTS };

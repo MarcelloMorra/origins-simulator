@@ -999,5 +999,26 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
   ok(normal === 14, `GV: ordine normale sx→dx (barriera ${normal}, atteso 14)`);
   ok(reversed === 10, `GV2: Turning Point inverte l'ordine dx→sx (barriera ${reversed}, atteso 10)`); })();
 
+// ── Priority / simultaneous hidden reveal ──
+// HA) Forbidden Knowledge example: P0 plays "Destroy ALL characters", P1 plays a minion.
+// Both plan vs the same pre-reveal board; whoever has PRIORITY reveals first.
+// P0 priority → FK resolves first (board empty) then P1's minion lands → minion SURVIVES.
+// P1 priority → P1's minion lands first, then FK destroys it → board EMPTY.
+(() => {
+  const fk = { code: 'C00234_SB', name: 'Forbidden Knowledge', type: 'Spell', mana: 1 };
+  const minionCard = { code: 'MIN', name: 'Minion', type: 'Minion', mana: 1, power: 3, health: 3 };
+  // an agent that plays its single affordable card into lane 0, slot 0
+  const oneShot = (g, pid) => { const p = g.players[pid]; for (let h = 0; h < p.hand.length; h++) if (E.effectiveCost(g, pid, p.hand[h]) <= p.mana) return { handIndex: h, lane: 0, slot: 0 }; return null; };
+  const run = (prio) => {
+    const g = game(); g.round = 3;
+    g.players[0].hand = [fk]; g.players[1].hand = [minionCard];
+    const p0 = E.planActions(g, 0, oneShot, 5), p1 = E.planActions(g, 1, oneShot, 5);
+    E.resolvePlayer(g, prio, prio === 0 ? p0.actions : p1.actions);
+    E.resolvePlayer(g, 1 - prio, (1 - prio) === 0 ? p0.actions : p1.actions);
+    return at(g, 1, 0, 0); // P1's minion at lane 0, slot 0
+  };
+  ok(run(0) !== null, 'HA: P0 ha priority → Forbidden Knowledge risolve prima, il minion avversario sopravvive');
+  ok(run(1) === null, 'HA2: P1 ha priority → il minion cala prima, Forbidden Knowledge lo distrugge'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);
