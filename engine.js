@@ -570,14 +570,15 @@ function combatPhase(g) {
         const mm = g.board[lane][pid][slot];
         if (mm && mm.snipe && !mm.stunned) damageBarrier(g, 1 - pid, lane, mm.snipe, false, mm);
       }
+  // Combat is NOT simultaneous: each lane resolves slot by slot, LEFT→RIGHT (slot 0, then 1, then 2).
+  // Turning Point reverses that lane's order (2→1→0). Per slot: both occupy → mutual; else the lone side free-attacks.
   for (let lane = 0; lane < LANES; lane++) {
-    // 1) mutual combats where both sides occupy the same slot
-    for (let slot = 0; slot < SLOTS; slot++)
-      if (g.board[lane][0][slot] && g.board[lane][1][slot]) resolveMutual(g, lane, slot);
-    // 2) free attackers (no one across) → the defending side's Defender (parry), else barrier. [Defender]
-    for (let attackerPid = 0; attackerPid < 2; attackerPid++) {
-      const defenderPid = 1 - attackerPid;
-      for (let slot = 0; slot < SLOTS; slot++) {
+    const rev = g.locations && g.locations[lane] && g.locations[lane].slug === 'turning-point';
+    const order = rev ? [2, 1, 0] : [0, 1, 2];
+    for (const slot of order) {
+      if (g.board[lane][0][slot] && g.board[lane][1][slot]) { resolveMutual(g, lane, slot); continue; }
+      for (let attackerPid = 0; attackerPid < 2; attackerPid++) {
+        const defenderPid = 1 - attackerPid;
         const att = g.board[lane][attackerPid][slot];
         if (att && att.health > 0 && !att.stunned && !g.board[lane][defenderPid][slot]) {
           const n = hasKw(att, 'Double Attack') ? 2 : 1;

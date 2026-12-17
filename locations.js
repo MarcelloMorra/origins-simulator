@@ -260,6 +260,9 @@ const LOCATIONS = {
   'isochronal-equilibrium': {},
   // Narrow Corridor — "You can only play one character at this location each round." (engine laneBlocksPlay)
   'narrow-corridor': {},
+  // Turning Point — "Combat direction is reversed." Combat normally resolves slots left→right (0,1,2);
+  // in this lane it resolves right→left (2,1,0). Honored by combatPhase. (Marcello 2026-12-17)
+  'turning-point': {},
   // The Mad Tea Party — "After you play an ally here, swap it with a random character in your deck."
   'the-mad-tea-party': {
     onPlay(ctx) {

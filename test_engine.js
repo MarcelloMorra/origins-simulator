@@ -989,5 +989,15 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
   g.round = 4; const even = E.laneBlocksPlay(g, 0, 0);
   ok(odd === true && even === false, 'GU: Isochronal Equilibrium — bloccata nei round dispari, libera nei pari'); })();
 
+// GV) Turning Point — reverses slot resolution order (right→left), observable via attack ordering.
+// Setup: pid0 slot0 = Grendel (onAttack: 1 to all other chars + both barriers), pid0 slot1 = X [4/1]; pid1 empty.
+// Left→right: Grendel (slot0) attacks first, its onAttack kills X before X can swing → pid1 barrier = 20 -1(onAttack) -5(Grendel) = 14.
+// Right→left: X (slot1) swings first (4 to barrier), THEN Grendel → 20 -4 -1 -5 = 10.
+(() => {
+  const mk = (slug) => { const g = game(); if (slug) atLoc(g, 0, slug); put(g, 0, 0, 0, card('C00139_MB', 'Grendel', 5, 9)); put(g, 0, 0, 1, m(4, 1, [], 'X')); E.combatPhase(g); return g.players[1].barriers[0]; };
+  const normal = mk(null), reversed = mk('turning-point');
+  ok(normal === 14, `GV: ordine normale sx→dx (barriera ${normal}, atteso 14)`);
+  ok(reversed === 10, `GV2: Turning Point inverte l'ordine dx→sx (barriera ${reversed}, atteso 10)`); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);
