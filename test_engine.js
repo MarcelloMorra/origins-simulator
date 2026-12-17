@@ -1061,5 +1061,15 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
   E.api.addCustomCard({ g, rng: g.rng }, 0, { code: 'LITTLE_LAMB', name: 'Little Lamb', mana: 1, type: 'Minion', power: 1, health: 1 });
   ok(g.players[0].hand.length === 10 && !g.players[0].hand.some((c) => c.code === 'LITTLE_LAMB'), 'HE: anche le carte generate rispettano il tetto di 10'); })();
 
+// HF) Fatigue — empty deck: each draw deals escalating damage (1, then 2, then 3) to ALL your barriers
+(() => { const g = game(); g.players[0].deck = []; g.players[0].barriers = [20, 20, 20];
+  E.draw(g, g.players[0]); ok(g.players[0].barriers.every((b) => b === 19), 'HF: 1ª pesca a vuoto → -1 a tutte le barriere');
+  E.draw(g, g.players[0]); ok(g.players[0].barriers.every((b) => b === 17), 'HF2: 2ª → -2 a tutte (17)');
+  E.draw(g, g.players[0]); ok(g.players[0].barriers.every((b) => b === 14), 'HF3: 3ª → -3 a tutte (14)'); })();
+// HG) Fatigue eventually loses the game (deck-out always resolves — no infinite stall)
+(() => { const g = game(); g.players[0].deck = [];
+  for (let i = 0; i < 20 && g.winner === null; i++) E.draw(g, g.players[0]);
+  ok(g.winner === 1, 'HG: pescare a vuoto porta prima o poi alla sconfitta (vince l\'avversario)'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

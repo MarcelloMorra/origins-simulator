@@ -41,7 +41,8 @@ const { ABILITIES } = require('./abilities');
 const { LOCATIONS } = require('./locations');
 
 const LANES = 3, SLOTS = 3, BARRIER_HP = 20, BARRIER_REGEN = 40;
-const MANA_START = 2, MANA_CAP = 10, DECK_SIZE = 25, START_HAND = 4, MAX_ROUNDS = 12, MAX_HAND = 10;
+const MANA_START = 2, MANA_CAP = 10, DECK_SIZE = 25, START_HAND = 4, MAX_HAND = 10;
+const SAFETY_ROUNDS = 200; // no real round cap — FATIGUE always ends the game; this just guards against an infinite loop
 const WIN_DESTRUCTIONS = 2;
 // Generic combat keywords applied automatically from each card's `keywords` field.
 // Semantics are ASSUMPTIONS [K1]–[K5] pending validation (see combat resolver below).
@@ -156,7 +157,11 @@ function draw(g, p) {
   // City of Thieves / Poltergeist Party: draw from the opponent's deck instead of your own
   const thief = g.locations && g.locations.some((l) => l && (l.slug === 'city-of-thieves' || l.slug === 'poltergeist-party'));
   const src = thief ? g.players[1 - pid] : p;
-  if (src.deck.length === 0) { /* [A6] overdraw damage — TODO(verify) */ return; }
+  if (src.deck.length === 0) { // FATIGUE: empty deck → each draw deals escalating damage (1,2,3,…) to ALL your barriers
+    p._fatigue = (p._fatigue || 0) + 1;
+    for (let l = 0; l < LANES; l++) damageBarrier(g, pid, l, p._fatigue, true); // raw: not a lane combat, no Bell Witch doubling
+    return;
+  }
   const c = src.deck.pop();
   if (c && c.code === 'PUMPKIN') { // burns on draw: 5 to a random own barrier, then draw again
     damageBarrier(g, pid, Math.floor(g.rng() * LANES), 5, false, null, true);
@@ -710,7 +715,7 @@ function runMatch(deckA, deckB, seed) {
   const g = newGame(deckA, deckB, rng);
   mulligan(g, 0, defaultMulligan);
   mulligan(g, 1, defaultMulligan);
-  for (g.round = 1; g.round <= MAX_ROUNDS && g.winner === null; g.round++) {
+  for (g.round = 1; g.round <= SAFETY_ROUNDS && g.winner === null; g.round++) {
     g.movedThisRound = false;
     for (const pl of g.players) { pl.spellsThisRound = 0; pl._repeatNext = false; }
     emit(g, 'onRoundStart', {});
@@ -781,7 +786,7 @@ if (require.main === module) {
   console.log(`${N} partite random-vs-random:`);
   console.log(`  P0 ${wins[0]} (${(100 * wins[0] / N).toFixed(1)}%) · P1 ${wins[1]} (${(100 * wins[1] / N).toFixed(1)}%) · patta ${draws}`);
   console.log(`  durata media: ${(roundSum / N).toFixed(1)} round`);
-  console.log(`  (atteso: ~50/50, nessun crash, durate plausibili ≤ ${MAX_ROUNDS})`);
+  console.log(`  (atteso: ~50/50, nessun crash, niente patte — la fatigue chiude sempre)`);
 }
 
 module.exports = { runMatch, newGame, loadMinions, loadCards, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, castSpell, emit, effectiveCost, collectMinions, draw, api, playPhase, planActions, resolvePlayer, mulligan, laneBlocksPlay, LANES, SLOTS };
