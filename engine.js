@@ -96,9 +96,9 @@ const LEG_POWERS = {
   C00012_MC: { add: 'Defense Matrix', less: true },                                  // King Arthur
   C00042_SC: { summon: { code: 'ZOMBIE', name: 'Zombie', power: 2, health: 2 }, mode: 'random' }, // Legion of the Dead
   C00046_MC: { summon: { code: 'LITTLEPIG', name: 'Little Pig', power: 1, health: 1 }, mode: 'eachLane' }, // Three Not So Little Pigs
-  C00063_MC: { add: 'Twister Toss' },                                                // Dorothy
+  C00063_MC: { add: 'Twister Toss', less: true },                                    // Dorothy (patched 2026-12-17: costs 1 less)
   C00065_MC: { add: 'Bullseye', less: true },                                        // Robin Hood
-  C00075_MC: { add: "Merlin's Prophecy" },                                           // Merlin
+  C00075_MC: { add: "Merlin's Prophecy", less: true },                               // Merlin (patched 2026-12-17: costs 1 less)
   C00115_MC: { token: { code: 'REFLECTION', name: 'Reflection', mana: 1, type: 'Spell' } }, // Mulan
   C00116_MC: { add: 'Glass Slipper' },                                               // Cinderella
   C00175_MC: { add: 'Poison Apple', less: true },                                    // Wicked Stepmother
