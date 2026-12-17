@@ -1,0 +1,110 @@
+[
+  {
+    "name": "Discovered #1",
+    "legend": "Three Not So Little Pigs",
+    "cards": [
+      "Animate Object",
+      "Baloo",
+      "Billy",
+      "Boitata",
+      "Count Orlok",
+      "Don Quixote",
+      "Huntsman",
+      "Imhotep",
+      "Jabberwock",
+      "Morgan le Fay",
+      "Pied Piper",
+      "Roo"
+    ]
+  },
+  {
+    "name": "Discovered #2",
+    "legend": "Three Not So Little Pigs",
+    "cards": [
+      "Baba Yaga",
+      "Blue Knight",
+      "Card Soldier",
+      "Christopher Robin",
+      "Count Orlok",
+      "Frank's Monster",
+      "Jabberwock",
+      "Jack",
+      "Phuong Hoang",
+      "Reinforcements",
+      "Shahrazad",
+      "Tigger"
+    ]
+  },
+  {
+    "name": "Discovered #3",
+    "legend": "Legion of the Dead",
+    "cards": [
+      "Baloo",
+      "Basilisk",
+      "Billy",
+      "Card Soldier",
+      "Christopher Robin",
+      "Cockatrice",
+      "Don Quixote",
+      "Doppelganger",
+      "Humpty",
+      "Jabberwock",
+      "King Shahryar",
+      "The Green Knight"
+    ]
+  },
+  {
+    "name": "Discovered #4",
+    "legend": "Legion of the Dead",
+    "cards": [
+      "Blue Knight",
+      "Christopher Robin",
+      "Count Orlok",
+      "En Passant",
+      "King Shahryar",
+      "Koschei",
+      "Mothman",
+      "Musketeer",
+      "Obliterate",
+      "Phuong Hoang",
+      "Pied Piper",
+      "Shahrazad"
+    ]
+  },
+  {
+    "name": "Discovered #5",
+    "legend": "Legion of the Dead",
+    "cards": [
+      "Baloo",
+      "Billy",
+      "Count Orlok",
+      "Don Quixote",
+      "First Aid",
+      "Frank's Monster",
+      "Jack",
+      "Koschei",
+      "Lady of the Lake",
+      "Roo",
+      "Scarecrow",
+      "Wicked Stepsisters"
+    ]
+  },
+  {
+    "name": "Discovered #6",
+    "legend": "Three Not So Little Pigs",
+    "cards": [
+      "Ali Baba",
+      "Animate Object",
+      "Boitata",
+      "Card Soldier",
+      "Count Orlok",
+      "Don Quixote",
+      "Gargoyle",
+      "Hare",
+      "Jack",
+      "King Shahryar",
+      "Koschei",
+      "Piglet"
+    ]
+  }
+]
