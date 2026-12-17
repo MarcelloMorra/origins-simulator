@@ -443,5 +443,28 @@ const goodAlly = (p, h) => { const x = m(p, h); x.alignment = 'Good'; return x; 
 (() => { const g = game(); put(g, 0, 0, 0, card('C00342_MB', 'Little Miss Muffet', 2, 4)); E.emit(g, 'onReturn', { pid: 0, lane: 0, slot: 1, m: {} });
   ok(at(g, 0, 0, 1) && at(g, 0, 0, 1).name === 'Itsy Bitsy Spider', 'CJ: Little Miss Muffet evoca Itsy Bitsy sulla casella liberata'); })();
 
+// ── Batch 8 tests: discard / graveyard ──
+const sp2 = (code, mana, name) => ({ code, mana, name, type: 'Spell' });
+
+// CK) Quasimodo — discard lowest-cost, draw
+(() => { const g = game(); g.players[0].hand = [sp2('X1', 1, 'Cheap'), sp2('X5', 5, 'Exp')]; put(g, 0, 0, 0, card('C00119_MB', 'Quasimodo', 3, 4)); E.revealPhase(g);
+  ok(g.players[0].graveyard.length === 1 && g.players[0].graveyard[0].mana === 1, 'CK: Quasimodo scarta la carta più economica'); })();
+
+// CL) Captain Ahab — discard highest, deal its cost to an enemy
+(() => { const g = game(); g.players[0].hand = [sp2('X6', 6, 'Big')]; put(g, 0, 1, 0, card('C00261_MB', 'Captain Ahab', 4, 2)); put(g, 1, 0, 0, m(0, 10)); E.revealPhase(g);
+  ok(at(g, 1, 0, 0).health === 4, 'CL: Captain Ahab infligge il costo (6) a un nemico (10→4)'); })();
+
+// CM) Genie — discard hand, add 3 spells
+(() => { const g = game(); g.players[0].hand = [sp2('A', 2, 'a'), sp2('B', 3, 'b')]; put(g, 0, 0, 0, card('C00120_MB', 'Genie', 5, 2)); E.revealPhase(g);
+  ok(g.players[0].hand.length === 3 && g.players[0].hand.every((c) => c.type === 'Spell'), 'CM: Genie → mano di 3 spell'); })();
+
+// CN) Aladdin — when discarded (by Quasimodo here), summons itself
+(() => { const g = game(); g.players[0].hand = [{ code: 'C00064_MB', name: 'Aladdin', mana: 3, type: 'Minion', power: 3, health: 3 }]; put(g, 0, 0, 0, card('C00119_MB', 'Quasimodo', 3, 4)); E.revealPhase(g);
+  ok(E.collectMinions(g, 0).some((x) => x.name === 'Aladdin'), 'CN: Aladdin scartato si evoca da solo'); })();
+
+// CO) It's Alive — summon a random minion from graveyard
+(() => { const g = game(); g.players[0].graveyard = [{ code: 'Z', name: 'Zombie', type: 'Minion', power: 2, health: 2 }]; casts(g, 0, 'C00027_SB', "It's Alive");
+  ok(E.collectMinions(g, 0).some((x) => x.name === 'Zombie'), 'CO: It\'s Alive evoca dal cimitero'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

@@ -112,6 +112,7 @@ function newGame(deckA, deckB, rng) {
     barriers: Array.from({ length: LANES }, () => BARRIER_HP),
     barriersMax: Array.from({ length: LANES }, () => BARRIER_HP), // heal cap per lane
     barrierShield: Array.from({ length: LANES }, () => false),    // Queen Guinevere: negate next hit
+    graveyard: [],            // discarded / used cards
     damageDealt: 0,           // tiebreak bookkeeping
   });
   const g = {
@@ -261,6 +262,30 @@ const api = {
   addToHand: (ctx, pid, code) => { const c = cardByCode(code); if (c) { ctx.g.players[pid].hand.push({ ...c }); emit(ctx.g, 'onCardToHand', { pid }); } },
   addRandomCard: (ctx, pid, type) => { const pool = realPool().filter((c) => !type || c.type === type); if (!pool.length) return; ctx.g.players[pid].hand.push({ ...pool[Math.floor(ctx.rng() * pool.length)] }); emit(ctx.g, 'onCardToHand', { pid }); },
   shieldBarriers: (ctx, pid) => { ctx.g.players[pid].barrierShield = [true, true, true]; },
+  // ── discard / graveyard ──
+  discard: (ctx, pid, c) => {
+    const h = ctx.g.players[pid].hand, i = h.indexOf(c);
+    if (i < 0) return;
+    h.splice(i, 1);
+    ctx.g.players[pid].graveyard.push(c);
+    const ab = ABILITIES[c.code];
+    if (ab && ab.whenDiscarded) ab.whenDiscarded({ g: ctx.g, pid, api, rng: ctx.g.rng, ev: { card: c } });
+    emit(ctx.g, 'onDiscard', { pid, card: c });
+  },
+  handLowest: (ctx, pid) => ctx.g.players[pid].hand.slice().sort((a, b) => a.mana - b.mana)[0] || null,
+  handHighest: (ctx, pid) => ctx.g.players[pid].hand.slice().sort((a, b) => b.mana - a.mana)[0] || null,
+  handRightmost: (ctx, pid) => { const h = ctx.g.players[pid].hand; return h[h.length - 1] || null; },
+  handRandom: (ctx, pid, filter) => { const h = ctx.g.players[pid].hand.filter(filter || (() => true)); return h.length ? h[Math.floor(ctx.rng() * h.length)] : null; },
+  // summon a random Minion card from your graveyard onto a random empty own space
+  summonFromGraveyard: (ctx, pid) => {
+    const gy = ctx.g.players[pid].graveyard.filter((c) => c.type === 'Minion' && c.power != null);
+    if (!gy.length) return;
+    const c = gy[Math.floor(ctx.rng() * gy.length)];
+    const empties = [];
+    for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) if (ctx.g.board[l][pid][s] === null) empties.push([l, s]);
+    const sp = empties.length ? empties[Math.floor(ctx.rng() * empties.length)] : null;
+    if (sp) ctx.g.board[sp[0]][pid][sp[1]] = mkToken({ code: c.code, name: c.name, power: c.power, health: c.health, keywords: c.keywords, ability: c.ability });
+  },
 };
 function collectMinions(g, pid) {
   const out = [];

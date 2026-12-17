@@ -452,6 +452,54 @@ const ABILITIES = {
   // Balor — "When an enemy moves, deal damage to it equal to my ⚔."
   C00240_MB: { onMoved(ctx) { const m = ctx.ev.mover; if (!m) return; const p = ctx.api.posOf(ctx, m); if (p && p.pid !== ctx.pid) ctx.api.dealTo(ctx, { m }, ctx.self.power); } },
 
+  // ── Batch 8: discard / graveyard ──
+
+  // Quasimodo — "On Reveal: Discard your lowest-cost card. Draw a card."
+  C00119_MB: { onReveal(ctx) { const c = ctx.api.handLowest(ctx, ctx.pid); if (c) ctx.api.discard(ctx, ctx.pid, c); ctx.api.draw(ctx, ctx.pid); } },
+
+  // Asanbosam — "On Reveal: Discard a random even-cost card."
+  C00122_MB: { onReveal(ctx) { const c = ctx.api.handRandom(ctx, ctx.pid, (x) => x.mana % 2 === 0); if (c) ctx.api.discard(ctx, ctx.pid, c); } },
+
+  // Captain Ahab — "On Reveal: Discard your highest-cost card to deal its cost as damage to an enemy."
+  C00261_MB: {
+    onReveal(ctx) {
+      const c = ctx.api.handHighest(ctx, ctx.pid);
+      if (!c) return;
+      const cost = c.mana; ctx.api.discard(ctx, ctx.pid, c);
+      const e = ctx.api.pick(ctx, ctx.api.enemyCells(ctx)); if (e) ctx.api.dealTo(ctx, e, cost);
+    },
+  },
+
+  // Genie — "On Reveal: Discard your hand. Add 3 random spells to your hand."
+  C00120_MB: {
+    onReveal(ctx) {
+      for (const c of ctx.g.players[ctx.pid].hand.slice()) ctx.api.discard(ctx, ctx.pid, c);
+      for (let i = 0; i < 3; i++) ctx.api.addRandomCard(ctx, ctx.pid, 'Spell');
+    },
+  },
+
+  // Morgan le Fay — "On Reveal: Discard your right-most card. Add a random spell (cost −2)."
+  C00056_MB: {
+    onReveal(ctx) {
+      const c = ctx.api.handRightmost(ctx, ctx.pid); if (c) ctx.api.discard(ctx, ctx.pid, c);
+      ctx.api.addRandomCard(ctx, ctx.pid, 'Spell');
+      const h = ctx.g.players[ctx.pid].hand, last = h[h.length - 1];
+      if (last) last.mana = Math.max(1, last.mana - 2);
+    },
+  },
+
+  // Aladdin — "When I'm discarded, summon me on a random space."
+  C00064_MB: { whenDiscarded(ctx) { ctx.api.summonRandom(ctx, ctx.pid, { code: 'C00064_MB', name: 'Aladdin', power: 3, health: 3 }, 1); } },
+
+  // Esmeralda — "When I'm discarded, give a random ally Shield."
+  C00133_MB: { whenDiscarded(ctx) { const c = ctx.api.pick(ctx, ctx.api.allyCells(ctx)); if (c) ctx.api.giveKeyword(ctx, c.m, 'Shield'); } },
+
+  // It's Alive (spell) — "Summon a random character from your graveyard to a random space."
+  C00027_SB: { cast(ctx) { ctx.api.summonFromGraveyard(ctx, ctx.pid); } },
+
+  // Dr. Frank — "Rebirth (auto) / Before combat, summon a random character from your graveyard on a random space."
+  C00313_MC: { beforeCombat(ctx) { ctx.api.summonFromGraveyard(ctx, ctx.pid); } },
+
   // Three Musketeers — "First Strike (auto) / On Reveal: Summon a Musketeer [2/1] with First Strike on another space here."
   C00072_MB: {
     onReveal(ctx) {
