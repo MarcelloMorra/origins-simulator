@@ -707,6 +707,28 @@ const ABILITIES = {
   // Tigger — "After combat, I return to your hand and double my ⚔."
   C00200_MB: { afterCombat(ctx) { const p = ctx.api.posOf(ctx, ctx.self); if (p) ctx.api.returnToHandAs(ctx, { ...p, m: ctx.self }, ctx.self.power * 2, ctx.self.maxHealth); } },
 
+  // ── Batch 16: generated spells from Legendary Powers (2026-12-17) ──
+  // Reflection (Mulan's Game Start, 1 spell) — "For the rest of the round, repeat your allies' On Reveal abilities." (engine honors _reflectRound)
+  REFLECTION: { cast(ctx) { ctx.g.players[ctx.pid]._reflectRound = ctx.g.round; } },
+  // Off With Your Head! (Queen of Hearts' Game Start, 3 spell) — "Destroy an ally to summon a base copy of it at each OTHER location."
+  OFFWITHHEAD: {
+    cast(ctx) {
+      const t = ctx.api.pick(ctx, ctx.api.allyCells(ctx)); if (!t) return;
+      const base = ctx.api.baseStats(ctx, t.m.code) || { code: t.m.code, name: t.m.name, power: t.m.power, health: t.m.health };
+      const lane = t.lane; ctx.api.destroyAt(ctx, t);
+      for (let l = 0; l < 3; l++) if (l !== lane) ctx.api.summonAtRandomInLane(ctx, ctx.pid, base, l);
+    },
+  },
+  // Phantom's Mask (Phantom's Game Start, 1 spell) — "Move ANY character to a random space." (to a random empty space on its own side)
+  PHANTOMMASK: {
+    cast(ctx) {
+      const t = ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (!t) return;
+      const p = ctx.api.posOf(ctx, t.m); if (!p) return;
+      const em = []; for (let l = 0; l < 3; l++) for (let s = 0; s < 3; s++) if (ctx.g.board[l][p.pid][s] === null) em.push([l, s]);
+      const d = ctx.api.pick(ctx, em); if (d) ctx.api.moveTo(ctx, { lane: p.lane, slot: p.slot, pid: p.pid }, d[0], d[1]);
+    },
+  },
+
   // ── Batch 15: Van Helsing toolkit (from originsmeta.com, 2026-12-17) ──
 
   // Van Helsing — 4-mana 3/4 Good legendary. "Before combat, add Van Helsing's Tools to your hand if not already there."

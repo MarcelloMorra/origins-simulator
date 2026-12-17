@@ -86,6 +86,39 @@ function loadCards() {
 // code → card template (for return-to-hand); built once.
 let _cardIndex = null;
 function cardByCode(code) { if (!_cardIndex) { _cardIndex = {}; for (const c of loadCards()) _cardIndex[c.code] = c; } return _cardIndex[code]; }
+let _nameIndex = null;
+const _norm = (s) => String(s).replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, '&').toLowerCase().replace(/[^a-z0-9]/g, '');
+function cardByName(name) { if (!_nameIndex) { _nameIndex = {}; for (const c of loadCards()) _nameIndex[_norm(c.name)] = c; } return _nameIndex[_norm(name)]; }
+
+// Legendary Powers — fire at GAME START (your 1 legendary is your "champion": its power triggers even while the
+// card itself sits in your deck). 13 add a card to hand (3 'cost 1 less'); 2 summon a token. [originsmeta, 2026-12-17]
+const LEG_POWERS = {
+  C00012_MC: { add: 'Defense Matrix', less: true },                                  // King Arthur
+  C00042_SC: { summon: { code: 'ZOMBIE', name: 'Zombie', power: 2, health: 2 }, mode: 'random' }, // Legion of the Dead
+  C00046_MC: { summon: { code: 'LITTLEPIG', name: 'Little Pig', power: 1, health: 1 }, mode: 'eachLane' }, // Three Not So Little Pigs
+  C00063_MC: { add: 'Twister Toss' },                                                // Dorothy
+  C00065_MC: { add: 'Bullseye', less: true },                                        // Robin Hood
+  C00075_MC: { add: "Merlin's Prophecy" },                                           // Merlin
+  C00115_MC: { token: { code: 'REFLECTION', name: 'Reflection', mana: 1, type: 'Spell' } }, // Mulan
+  C00116_MC: { add: 'Glass Slipper' },                                               // Cinderella
+  C00175_MC: { add: 'Poison Apple', less: true },                                    // Wicked Stepmother
+  C00176_MC: { token: { code: 'OFFWITHHEAD', name: 'Off With Your Head!', mana: 3, type: 'Spell' } }, // Queen of Hearts
+  C00118_MC: { token: { code: 'BRIDES', name: 'Brides of Dracula', mana: 2, type: 'Minion', power: 2, health: 2 } }, // Dracula
+  C00313_MC: { add: "It's Alive!" },                                                 // Dr. Frank
+  C00314_MC: { token: { code: 'TOOLS', name: "Van Helsing's Tools", mana: 0, type: 'Spell' } }, // Van Helsing
+  C00318_MC: { add: "Dragon's Breath" },                                             // Beowulf
+  C00326_MC: { token: { code: 'PHANTOMMASK', name: "Phantom's Mask", mana: 1, type: 'Spell' } }, // Phantom of the Opera
+};
+function legendaryPower(g, pid, code) {
+  const spec = LEG_POWERS[code];
+  if (!spec) return;
+  if (spec.add) { const c = cardByName(spec.add); if (c) { const card = { ...c, created: true }; if (spec.less) card.mana = Math.max(0, (card.mana || 0) - 1); addCardToHand(g, pid, card); } }
+  else if (spec.token) { addCardToHand(g, pid, { ...spec.token, created: true }); }
+  else if (spec.summon) {
+    if (spec.mode === 'eachLane') { for (let l = 0; l < LANES; l++) { const em = []; for (let s = 0; s < SLOTS; s++) if (g.board[l][pid][s] === null) em.push([l, s]); if (em.length) placeTokens(g, pid, spec.summon, [em[0]], 1); } }
+    else { const em = []; for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) if (g.board[l][pid][s] === null) em.push([l, s]); placeTokens(g, pid, spec.summon, em, 1); }
+  }
+}
 let _realPool = null;
 function realPool() { if (!_realPool) _realPool = loadCards(); return _realPool; }
 let _locPool = null;
@@ -136,6 +169,7 @@ function newGame(deckA, deckB, rng) {
   const lp = shuffle(locPool().slice(), rng);         // Phase 3: random location per lane
   for (let l = 0; l < LANES; l++) g.locations[l] = lp[l] ? { ...lp[l] } : null; // clone (per-game flags)
   for (const p of g.players) for (let i = 0; i < START_HAND; i++) draw(g, p);
+  for (let pid = 0; pid < 2; pid++) { const leg = g.players[pid].deck.find((c) => c.rarity === 'Legendary'); if (leg) legendaryPower(g, pid, leg.code); } // GAME START legendary powers
   for (let l = 0; l < LANES; l++) fireLocation(g, l, 'init', {}); // one-time location effects (e.g. "add X to both hands")
   return g;
 }
@@ -366,6 +400,7 @@ const api = {
   putFoodAt: (ctx, pid, lane, slot) => { if (ctx.g.items && !ctx.g.items[lane][pid][slot]) ctx.g.items[lane][pid][slot] = { type: 'Food' }; }, // placed on a dying/empty space; consumed by the NEXT character to enter
   putFoodRandomInLane: (ctx, pid, lane) => { const em = []; for (let s = 0; s < SLOTS; s++) if (ctx.g.board[lane][pid][s] === null && !(ctx.g.items && ctx.g.items[lane][pid][s])) em.push(s); if (em.length) ctx.g.items[lane][pid][em[Math.floor(ctx.g.rng() * em.length)]] = { type: 'Food' }; },
   summonAtRandomInLane: (ctx, ownerPid, tok, lane) => { const empties = []; for (let s = 0; s < SLOTS; s++) if (ctx.g.board[lane][ownerPid][s] === null) empties.push([lane, s]); placeTokens(ctx.g, ownerPid, tok, empties, 1); },
+  baseStats: (ctx, code) => { const c = cardByCode(code); return c ? { code, name: c.name, power: c.power, health: c.health, keywords: c.keywords } : null; }, // printed (un-buffed) stats
   anyOtherCells: (ctx) => cellsOf(ctx.g, 0).concat(cellsOf(ctx.g, 1)).filter((c) => c.m !== ctx.self),
   posOf: (ctx, m) => findPos(ctx.g, m),
   addManaPermanent: (ctx, pid, delta) => { ctx.g.players[pid].manaPermanent = (ctx.g.players[pid].manaPermanent || 0) + delta; },
@@ -528,7 +563,8 @@ function fire(g, pid, lane, slot, trigger) {
   // One-level guard (g._repeating) prevents the repeat from recursing forever.
   if (!g._repeating) {
     const rep = trigger === 'onReveal' ? 'C00115_MC' : trigger === 'onDeath' ? 'C00176_MC' : null;
-    if (rep && m.code !== rep && allyHasCode(g, pid, rep)) {
+    const reflect = trigger === 'onReveal' && g.players[pid]._reflectRound === g.round; // Reflection spell: repeat ally On Reveals this round
+    if ((rep && m.code !== rep && allyHasCode(g, pid, rep)) || reflect) {
       g._repeating = true;
       try { ab[trigger](ctx); } finally { g._repeating = false; }
     } else {

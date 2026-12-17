@@ -1076,5 +1076,23 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
   for (let i = 0; i < 400; i++) { g.players[0].hand = []; E.api.addRandomCard({ g, rng: g.rng }, 0, 'Spell'); const c = g.players[0].hand[0]; if (c && c.rarity === 'Legendary') legendary = true; }
   ok(!legendary, 'HH: la generazione random di spell non produce mai spell leggendarie'); })();
 
+// ── Legendary Powers (fire at game start) ──
+(() => {
+  const pool = E.loadMinions ? E.loadCards() : E.loadCards();
+  const norm = (s) => String(s).replace(/&#x27;|&#39;/g, "'").toLowerCase().replace(/[^a-z0-9]/g, '');
+  const deckWith = (legName) => { const leg = pool.find((c) => norm(c.name) === norm(legName)); const n12 = pool.filter((c) => c.rarity !== 'Legendary').slice(0, 12); const d = []; for (const c of n12) d.push({ ...c }, { ...c }); d.push({ ...leg }); return d; };
+  const handHas = (g, nm) => g.players[0].hand.some((c) => norm(c.name) === norm(nm));
+  const boardCount = (g, nm) => { let n = 0; for (let l = 0; l < 3; l++) for (let s = 0; s < 3; s++) { const m = g.board[l][0][s]; if (m && norm(m.name) === norm(nm)) n++; } return n; };
+  // IA) King Arthur → Defense Matrix in hand at game start
+  let g = E.newGame(deckWith('King Arthur'), deckWith('Merlin'), E.makeRng(5));
+  ok(handHas(g, 'Defense Matrix'), 'IA: King Arthur — Game Start aggiunge Defense Matrix in mano');
+  // IB) Three Not So Little Pigs → a Little Pig in each of the 3 lanes
+  g = E.newGame(deckWith('Three Not So Little Pigs'), deckWith('Merlin'), E.makeRng(5));
+  ok(boardCount(g, 'Little Pig') === 3, 'IB: Three Not So Little Pigs — un Little Pig in ogni corsia a inizio partita');
+  // IC) Legion of the Dead → a Zombie summoned at game start
+  g = E.newGame(deckWith('Legion of the Dead'), deckWith('Merlin'), E.makeRng(5));
+  ok(boardCount(g, 'Zombie') === 1, 'IC: Legion of the Dead — un Zombie in campo a inizio partita');
+})();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);
