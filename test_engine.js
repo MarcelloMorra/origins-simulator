@@ -518,5 +518,35 @@ const bell = () => card('C00345_MB', 'Bell Witch', 1, 4);
 (() => { const g = game(); g.players[0].barriers[0] = 35; g.players[0].barrierDestroyed[0] = 1; g.players[1].barriers[0] = 15; put(g, 0, 0, 0, card('C00347_MB', 'Blue Knight', 4, 4)); E.combatPhase(g);
   ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).power === 6, 'CZ: perdi se hai più distruzioni, anche con più HP (35 vs 15)'); })();
 
+// ── Batch 10 tests ──
+// DA) Ali Baba — draw when it damages an opponent barrier (free attacker)
+(() => { const g = game(); put(g, 0, 0, 0, card('C00143_MB', 'Ali Baba', 2, 2)); const b = g.players[0].hand.length; E.combatPhase(g);
+  ok(g.players[0].hand.length === b + 1, 'DA: Ali Baba pesca quando colpisce la barriera avversaria'); })();
+
+// DB) Baby Bear — deal 1 to the enemy that damages your barrier here
+(() => { const g = game(); put(g, 0, 0, 1, card('C00147_MB', 'Baby Bear', 1, 1)); const en = m(3, 3); put(g, 1, 0, 0, en); E.combatPhase(g);
+  ok(en.health === 2, 'DB: Baby Bear ritorce 1 danno al nemico che colpisce la barriera (3→2)'); })();
+
+// DC) Mulan — repeats an ally's On Reveal (Black Knight deals 2, twice → 4)
+(() => { const g = game(); put(g, 0, 1, 0, card('C00115_MC', 'Mulan', 2, 4)); put(g, 0, 0, 0, card('C00006_MB', 'Black Knight', 2, 2)); put(g, 1, 0, 0, m(2, 9)); E.revealPhase(g);
+  ok(at(g, 1, 0, 0).health === 5, 'DC: Mulan ripete On Reveal alleato (Black Knight 2×2 → 9→5)'); })();
+
+// DD) Queen of Hearts — repeats an ally's On Death (Three Blind Mice → 4 Mice)
+(() => { const g = game(); put(g, 0, 1, 0, card('C00176_MC', 'Queen of Hearts', 3, 3)); put(g, 0, 0, 0, card('C00002_MB', 'Three Blind Mice', 1, 1)); put(g, 1, 0, 0, m(5, 5)); E.combatPhase(g);
+  ok(E.collectMinions(g, 0).filter((x) => x.name === 'Mouse').length === 4, 'DD: Queen of Hearts ripete On Death (2→4 Mouse)'); })();
+
+// DE) Merlin — repeats the first spell of the round (Mind Palace draw 2 → 4)
+(() => { const g = game(); put(g, 0, 0, 0, card('C00075_MC', 'Merlin', 5, 5)); const b = g.players[0].hand.length; casts(g, 0, 'C00163_SB', 'Mind Palace');
+  ok(g.players[0].hand.length === b + 4, 'DE: Merlin ripete la prima spell (Mind Palace 2+2 = 4)'); })();
+
+// DF) Frank's Monster — doubles power entering from graveyard
+(() => { const g = game(); g.players[0].graveyard = [{ code: 'C00024_MB', name: "Frank's Monster", type: 'Minion', power: 5, health: 4 }]; casts(g, 0, 'C00027_SB', "It's Alive");
+  const fm = E.collectMinions(g, 0).find((x) => x.name === "Frank's Monster");
+  ok(fm && fm.power === 10, 'DF: Frank\'s Monster raddoppia ⚔ dal cimitero (5→10)'); })();
+
+// DG) Prince Charming — removes abilities (silence) from another character
+(() => { const g = game(); put(g, 0, 0, 0, card('C00158_MB', 'Prince Charming', 3, 1)); const en = m(3, 3); en.kw.add('Deathtouch'); put(g, 1, 0, 0, en); E.revealPhase(g);
+  ok(en.silenced === true && en.kw.size === 0, 'DG: Prince Charming azzera le abilità del bersaglio'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

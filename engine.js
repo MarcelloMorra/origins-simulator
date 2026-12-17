@@ -166,7 +166,15 @@ function playPhase(g, pid, agent) {
 
 function castSpell(g, pid, card, lane, slot) {
   const ab = ABILITIES[card.code];
-  if (ab && ab.cast) ab.cast({ g, pid, lane, slot, self: null, api, rng: g.rng });
+  const ctx = { g, pid, lane, slot, self: null, api, rng: g.rng };
+  if (ab && ab.cast) ab.cast(ctx);
+  const pl = g.players[pid];
+  pl.spellsThisRound = (pl.spellsThisRound || 0) + 1;
+  // Merlin: repeat the FIRST spell you play each round (one-level guard vs recursion)
+  if (!g._repeating && pl.spellsThisRound === 1 && allyHasCode(g, pid, 'C00075_MC') && ab && ab.cast) {
+    g._repeating = true;
+    try { ab.cast(ctx); } finally { g._repeating = false; }
+  }
 }
 
 function countCode(g, pid, code) { let n = 0; for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) { const m = g.board[l][pid][s]; if (m && m.code === code) n++; } return n; }
@@ -312,7 +320,19 @@ const api = {
     const empties = [];
     for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) if (ctx.g.board[l][pid][s] === null) empties.push([l, s]);
     const sp = empties.length ? empties[Math.floor(ctx.rng() * empties.length)] : null;
-    if (sp) ctx.g.board[sp[0]][pid][sp[1]] = mkToken({ code: c.code, name: c.name, power: c.power, health: c.health, keywords: c.keywords, ability: c.ability });
+    if (sp) { ctx.g.board[sp[0]][pid][sp[1]] = mkToken({ code: c.code, name: c.name, power: c.power, health: c.health, keywords: c.keywords, ability: c.ability }); fireOn(ctx.g, ctx.g.board[sp[0]][pid][sp[1]], 'fromGraveyard', {}); }
+  },
+  silence: (ctx, m) => { if (m) { m.silenced = true; m.kw = new Set(); m.shield = false; m.snipe = 0; } },
+  // summon a random Minion from the opponent's deck onto your side in this lane
+  summonFromEnemyDeck: (ctx) => {
+    const opp = ctx.g.players[1 - ctx.pid];
+    const idxs = opp.deck.map((c, i) => [c, i]).filter(([c]) => c.type === 'Minion' && c.power != null);
+    if (!idxs.length) return;
+    const [c, i] = idxs[Math.floor(ctx.rng() * idxs.length)];
+    opp.deck.splice(i, 1);
+    const empties = []; for (let s = 0; s < SLOTS; s++) if (ctx.g.board[ctx.lane][ctx.pid][s] === null) empties.push(s);
+    const s = empties.length ? empties[Math.floor(ctx.rng() * empties.length)] : null;
+    if (s != null) ctx.g.board[ctx.lane][ctx.pid][s] = mkToken({ code: c.code, name: c.name, power: c.power, health: c.health, keywords: c.keywords, ability: c.ability });
   },
 };
 function collectMinions(g, pid) {
@@ -326,11 +346,24 @@ function cellsOf(g, pid) {
   for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) { const m = g.board[l][pid][s]; if (m && m.health > 0) out.push({ lane: l, slot: s, pid, m }); }
   return out;
 }
+function allyHasCode(g, pid, code) { for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) { const m = g.board[l][pid][s]; if (m && m.health > 0 && m.code === code) return true; } return false; }
+
 function fire(g, pid, lane, slot, trigger) {
   const m = g.board[lane][pid][slot];
-  if (!m) return;
+  if (!m || m.silenced) return;              // Prince Charming removes abilities
   const ab = ABILITIES[m.code];
-  if (ab && ab[trigger]) ab[trigger]({ g, pid, lane, slot, self: m, api, rng: g.rng });
+  if (!ab || !ab[trigger]) return;
+  const ctx = { g, pid, lane, slot, self: m, api, rng: g.rng };
+  ab[trigger](ctx);
+  // meta-repeat: Mulan repeats an ally's On Reveal, Queen of Hearts an ally's On Death.
+  // One-level guard (g._repeating) prevents the repeat from recursing forever.
+  if (!g._repeating) {
+    const rep = trigger === 'onReveal' ? 'C00115_MC' : trigger === 'onDeath' ? 'C00176_MC' : null;
+    if (rep && m.code !== rep && allyHasCode(g, pid, rep)) {
+      g._repeating = true;
+      try { ab[trigger](ctx); } finally { g._repeating = false; }
+    }
+  }
 }
 
 // ── reactive event system ──────────────────────────────────────────────────
@@ -341,7 +374,7 @@ function findPos(g, m) {
   return null;
 }
 function fireOn(g, m, type, ev) {            // trigger ONE minion's reactive handler
-  if (!m || m.health <= 0) return;
+  if (!m || m.health <= 0 || m.silenced) return;
   const ab = ABILITIES[m.code];
   if (!ab || !ab[type]) return;
   const pos = findPos(g, m);
@@ -384,7 +417,7 @@ function strikeMinion(g, attacker, defender, defenderPid, lane) {
   if (hasKw(attacker, 'Deathtouch')) dmg = Math.max(dmg, defender.health);
   dmg *= laneDamageMult(g, lane); // Bell Witch
   defender.health -= dmg;
-  if (hasKw(attacker, 'Trample') && defender.health < 0) damageBarrier(g, defenderPid, lane, -defender.health, true); // overflow already doubled → raw
+  if (hasKw(attacker, 'Trample') && defender.health < 0) damageBarrier(g, defenderPid, lane, -defender.health, true, attacker); // overflow already doubled → raw
   if (defender.health > 0) { fireOn(g, defender, 'onSurvive', { by: attacker }); emit(g, 'onSurviveAny', { minion: defender }); } // survived
   else fireOn(g, attacker, 'onKill', { victim: defender });                     // this attacker killed it
 }
@@ -398,7 +431,7 @@ function livingDefender(g, pid, lane) {
 function hitBarrierOrDefender(g, attacker, defenderPid, lane) {
   const d = livingDefender(g, defenderPid, lane);
   if (d) strikeMinion(g, attacker, d, defenderPid, lane); // parry: Defender soaks, no riposte
-  else damageBarrier(g, defenderPid, lane, attacker.power);
+  else damageBarrier(g, defenderPid, lane, attacker.power, false, attacker);
 }
 // Second Double-Attack swing: hit the across minion if still alive, else barrier/Defender. [K2a]
 function secondSwing(g, attacker, defenderPid, lane, slot) {
@@ -430,7 +463,7 @@ function combatPhase(g) {
     for (let pid = 0; pid < 2; pid++)
       for (let slot = 0; slot < SLOTS; slot++) {
         const mm = g.board[lane][pid][slot];
-        if (mm && mm.snipe && !mm.stunned) damageBarrier(g, 1 - pid, lane, mm.snipe);
+        if (mm && mm.snipe && !mm.stunned) damageBarrier(g, 1 - pid, lane, mm.snipe, false, mm);
       }
   for (let lane = 0; lane < LANES; lane++) {
     // 1) mutual combats where both sides occupy the same slot
@@ -470,7 +503,7 @@ function combatPhase(g) {
   emit(g, 'afterCombat', {});
 }
 
-function damageBarrier(g, ownerPid, lane, dmg, raw) {
+function damageBarrier(g, ownerPid, lane, dmg, raw, attacker) {
   const p = g.players[ownerPid];
   if (p.barrierShield && p.barrierShield[lane]) { p.barrierShield[lane] = false; return; } // Queen Guinevere
   if (!raw) dmg *= laneDamageMult(g, lane); // Bell Witch (raw = already-doubled Trample overflow)
@@ -483,7 +516,7 @@ function damageBarrier(g, ownerPid, lane, dmg, raw) {
     p.barriersMax[lane] = BARRIER_REGEN;
     if (p.destructions >= WIN_DESTRUCTIONS && g.winner === null) g.winner = 1 - ownerPid;
   }
-  emit(g, 'onBarrierHit', { ownerPid, lane, dmg });
+  emit(g, 'onBarrierHit', { ownerPid, lane, dmg, attacker });
 }
 
 function runMatch(deckA, deckB, seed) {
@@ -491,6 +524,7 @@ function runMatch(deckA, deckB, seed) {
   const g = newGame(deckA, deckB, rng);
   for (g.round = 1; g.round <= MAX_ROUNDS && g.winner === null; g.round++) {
     g.movedThisRound = false;
+    for (const pl of g.players) pl.spellsThisRound = 0;
     for (const p of g.players) draw(g, p);
     playPhase(g, 0, randomAgent);
     playPhase(g, 1, randomAgent);

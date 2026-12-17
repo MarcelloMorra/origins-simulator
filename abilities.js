@@ -511,6 +511,27 @@ const ABILITIES = {
   // Blue Knight — "Before combat, if you are losing here, I get +2⚔/+2♥."
   C00347_MB: { beforeCombat(ctx) { if (ctx.api.losingHere(ctx)) ctx.api.buff(ctx, ctx.self, 2, 2); } },
 
+  // ── Batch 10: attacker-on-barrier / meta-repeat / graveyard-enter / silence / enemy-deck ──
+  // (Mulan C00115 / Queen of Hearts C00176 / Merlin C00075 meta-repeat are handled in engine fire()/castSpell — no registry entry.)
+
+  // Ali Baba — "When I damage an opponent's barrier, draw a card."
+  C00143_MB: { onBarrierHit(ctx) { if (ctx.ev.attacker === ctx.self && ctx.ev.ownerPid !== ctx.pid) ctx.api.draw(ctx, ctx.pid); } },
+
+  // Baby Bear — "When an enemy damages your barrier here, deal 1 damage to that enemy." (On Death clause deferred)
+  C00147_MB: { onBarrierHit(ctx) { if (ctx.ev.ownerPid === ctx.pid && ctx.ev.lane === ctx.lane && ctx.ev.attacker) ctx.api.deal(ctx, ctx.ev.attacker, 1); } },
+
+  // Franken Bride — "Rebirth (auto) / When I enter play from the graveyard, heal 4 damage from your barrier here."
+  C00181_MB: { fromGraveyard(ctx) { ctx.api.heal(ctx, { barrier: true, pid: ctx.pid, lane: ctx.lane }, 4); } },
+
+  // Frank's Monster — "Rebirth (auto) / When I enter play from the graveyard, double my ⚔."
+  C00024_MB: { fromGraveyard(ctx) { ctx.self.power *= 2; } },
+
+  // Prince Charming — "On Reveal: Remove abilities from ANY other character."
+  C00158_MB: { onReveal(ctx) { const t = ctx.api.pick(ctx, ctx.api.anyOtherCells(ctx)); if (t) ctx.api.silence(ctx, t.m); } },
+
+  // Pied Piper — "On Reveal: Summon a random character from the opponent's deck here, on your side."
+  C00281_MB: { onReveal(ctx) { ctx.api.summonFromEnemyDeck(ctx); } },
+
   // Three Musketeers — "First Strike (auto) / On Reveal: Summon a Musketeer [2/1] with First Strike on another space here."
   C00072_MB: {
     onReveal(ctx) {
