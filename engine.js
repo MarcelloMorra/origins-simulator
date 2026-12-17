@@ -410,7 +410,7 @@ const api = {
   // ── spell helpers (targets can be a cell {lane,slot,pid,m} or a barrier {barrier,pid,lane}) ──
   allCells: (ctx) => cellsOf(ctx.g, 0).concat(cellsOf(ctx.g, 1)),
   allBarriers: (ctx) => { const o = []; for (let p = 0; p < 2; p++) for (let l = 0; l < LANES; l++) o.push({ barrier: true, pid: p, lane: l }); return o; },
-  dealTo: (ctx, t, dmg) => { if (!t) return; if (t.barrier) damageBarrier(ctx.g, t.pid, t.lane, dmg, false, null, true); else if (t.m) { if (t.m.shield) { t.m.shield = false; return; } const ln = t.lane != null ? t.lane : (findPos(ctx.g, t.m) || {}).lane; t.m.health -= dmg * laneDamageMult(ctx.g, ln); if (t.m.health > 0) { fireOn(ctx.g, t.m, 'onSurvive', {}); emit(ctx.g, 'onSurviveAny', { minion: t.m }); } } },
+  dealTo: (ctx, t, dmg, src) => { if (!t) return; if (t.barrier) damageBarrier(ctx.g, t.pid, t.lane, dmg, false, null, true); else if (t.m) { if (t.m.shield) { t.m.shield = false; return; } if (src && hasKw(src, 'Deathtouch')) dmg = Math.max(dmg, t.m.health); /* Deathtouch source → ability damage is lethal (Poison Apple + Grendel/Gargoyle) */ const ln = t.lane != null ? t.lane : (findPos(ctx.g, t.m) || {}).lane; t.m.health -= dmg * laneDamageMult(ctx.g, ln); if (t.m.health > 0) { fireOn(ctx.g, t.m, 'onSurvive', {}); emit(ctx.g, 'onSurviveAny', { minion: t.m }); } } },
   buff: (ctx, m, pw, h) => { if (m) { m.power += pw; m.health += h; m.maxHealth += h; } }, // buffs raise max too
   giveKeyword: (ctx, m, kw) => { if (m) { m.kw.add(kw); if (kw === 'Shield') m.shield = true; } },
   destroyAll: (ctx) => { for (let p = 0; p < 2; p++) for (const c of cellsOf(ctx.g, p)) { fire(ctx.g, p, c.lane, c.slot, 'onDeath'); if (ctx.g.board[c.lane][p][c.slot] === c.m) ctx.g.board[c.lane][p][c.slot] = null; } },

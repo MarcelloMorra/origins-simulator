@@ -350,7 +350,8 @@ const ABILITIES = {
   C00165_MB: { beforeCombat(ctx) { const e = ctx.api.across(ctx); if (e) ctx.api.giveKeyword(ctx, e, 'Trample'); } },
 
   // Gargoyle — "When another character enters play here, deal 1 damage to it."
-  C00207_MB: { onPlay(ctx) { const e = ctx.ev; if (!e.isSpell && e.played && e.played !== ctx.self && e.lane === ctx.lane) ctx.api.dealTo(ctx, { m: e.played }, 1); } },
+  // Gargoyle — "When another character enters play here, deal 1 damage to it." (src=self → lethal with Poison Apple → locks the lane)
+  C00207_MB: { onPlay(ctx) { const e = ctx.ev; if (!e.isSpell && e.played && e.played !== ctx.self && e.lane === ctx.lane) ctx.api.dealTo(ctx, { m: e.played }, 1, ctx.self); } },
 
   // Toto — "After an enemy is played here, I move to another location and get +1⚔."
   C00066_MB: {
@@ -625,8 +626,7 @@ const ABILITIES = {
   // Grendel — "When I attack, deal 1 damage to ALL other characters and barriers here."
   C00139_MB: {
     onAttack(ctx) {
-      const lethal = ctx.self.kw.has('Deathtouch'); // Poison Apple → Grendel's AoE becomes lethal (wipes the lane)
-      for (let p = 0; p < 2; p++) for (let s = 0; s < 3; s++) { const o = ctx.g.board[ctx.lane][p][s]; if (o && o !== ctx.self) ctx.api.dealTo(ctx, { m: o, lane: ctx.lane }, lethal ? o.health : 1); }
+      for (let p = 0; p < 2; p++) for (let s = 0; s < 3; s++) { const o = ctx.g.board[ctx.lane][p][s]; if (o && o !== ctx.self) ctx.api.dealTo(ctx, { m: o, lane: ctx.lane }, 1, ctx.self); } // src=self → lethal with Poison Apple (Deathtouch)
       ctx.api.dealTo(ctx, { barrier: true, pid: 0, lane: ctx.lane }, 1);
       ctx.api.dealTo(ctx, { barrier: true, pid: 1, lane: ctx.lane }, 1);
     },

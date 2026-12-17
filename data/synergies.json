@@ -19,5 +19,9 @@
     "spellOnto": ["Poison Apple", "Grendel"],
     "frontSlot": "Grendel",
     "note": "Poison Apple dà Deathtouch a Grendel; l'1 danno a tutti del suo attacco diventa letale → pulisce la corsia (anche alleati!). Meglio nel primo slot della corsia così pulisce subito senza subire danni."
+  },
+  {
+    "spellOnto": ["Poison Apple", "Gargoyle"],
+    "note": "Gargoyle infligge 1 danno a ogni personaggio che entra nella sua corsia; con Deathtouch (Poison Apple) quel danno è letale → ogni minion che l'avversario cala lì muore subito. Rende la corsia ingiocabile finché non rimuovono Gargoyle con una spell."
   }
 ]
