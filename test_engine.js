@@ -735,5 +735,62 @@ const atLoc = (g, lane, slug) => { g.locations[lane] = { slug, name: slug }; };
   ok(g.players[0].barriers.reduce((a, x) => a + x, 0) === sumBefore - 5, 'EU: Pumpkin pescata → 5 danni a una tua barriera');
   ok(g.players[0].hand.length === b + 1 && g.players[0].hand.some((c) => c.code === 'R'), 'EU: ...poi pesca la carta successiva'); })();
 
+// ── Batch 14 tests (redirect / bounce-and-grow) ──
+const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
+
+// EV) Puck — healing an enemy character deals that much damage instead
+(() => { const g = game(); put(g, 1, 0, 0, card('C00231_MB', 'Puck', 2, 3)); const ally = m(2, 9); put(g, 0, 0, 1, ally); ally.health = 5;
+  E.api.heal(ctx0(g, 1), { m: ally }, 3); // p1 (Puck's side) "heals" p0's minion → should damage it
+  ok(ally.health === 2, 'EV: Puck trasforma la cura di un nemico in danno (5→2)'); })();
+
+// EV2) Puck — healing an opponent's barrier deals that much damage instead
+(() => { const g = game(); put(g, 1, 0, 0, card('C00231_MB', 'Puck', 2, 3)); g.players[0].barriers[0] = 30;
+  E.api.heal(ctx0(g, 1), { barrier: true, pid: 0, lane: 0 }, 4);
+  ok(g.players[0].barriers[0] === 26, 'EV2: Puck — cura sulla barriera nemica diventa danno (30→26)'); })();
+
+// EW) Boitata — spell/ability damage to my barrier redirects to the opponent's barrier here
+(() => { const g = game(); put(g, 0, 0, 0, card('C00180_MB', 'Boitata', 2, 3));
+  const b0 = g.players[0].barriers[0], b1 = g.players[1].barriers[0];
+  E.api.dealTo(ctx0(g, 1), { barrier: true, pid: 0, lane: 0 }, 4); // enemy ability hits p0 barrier
+  ok(g.players[0].barriers[0] === b0 && g.players[1].barriers[0] === b1 - 4, 'EW: Boitata devia il danno da abilità sulla barriera avversaria'); })();
+
+// EW2) Boitata — combat damage to my barrier is NOT redirected
+(() => { const g = game(); put(g, 0, 0, 0, card('C00180_MB', 'Boitata', 2, 3)); put(g, 1, 0, 2, m(3, 3)); E.combatPhase(g);
+  ok(g.players[0].barriers[0] === 17, 'EW2: Boitata NON devia i danni da combattimento (barriera 20→17)'); })();
+
+// EX) Tigger — after combat returns to hand with doubled power
+(() => { const g = game(); put(g, 0, 0, 0, card('C00200_MB', 'Tigger', 3, 4)); E.combatPhase(g);
+  ok(at(g, 0, 0, 0) === null, 'EX: Tigger torna in mano dopo il combattimento');
+  const t = g.players[0].hand.find((c) => c.name === 'Tigger');
+  ok(t && t.power === 6, 'EX: ...con ⚔ raddoppiato (3→6)'); })();
+
+// EY) Koschei — on death returns to hand with +2/+2
+(() => { const g = game(); put(g, 0, 0, 0, card('C00132_MB', 'Koschei', 2, 2)); put(g, 1, 0, 0, m(9, 9)); E.combatPhase(g);
+  const k = g.players[0].hand.find((c) => c.name === 'Koschei');
+  ok(k && k.power === 4 && k.health === 4, 'EY: Koschei morendo torna in mano a +2/+2'); })();
+
+// EY2) Koschei — when discarded returns to hand with +2/+2
+(() => { const g = game(); const kc = { code: 'C00132_MB', name: 'Koschei', type: 'Minion', mana: 3, power: 2, health: 2 };
+  g.players[0].hand.push(kc); E.api.discard(ctx0(g, 0), 0, kc);
+  const k = g.players[0].hand.find((c) => c.code === 'C00132_MB');
+  ok(k && k.power === 4 && k.health === 4, 'EY2: Koschei scartato torna in mano a +2/+2'); })();
+
+// EZ) Dracula — On Reveal summons Brides [2/2] in its lane
+(() => { const g = game(); put(g, 0, 0, 0, card('C00118_MC', 'Dracula', 5, 5)); E.revealPhase(g);
+  ok(E.collectMinions(g, 0).some((x) => x.name === 'Brides of Dracula' && x.power === 2), 'EZ: Dracula evoca Brides [2/2] nella sua corsia'); })();
+
+// EZ2) Dracula — returns from graveyard to hand when you discard
+(() => { const g = game(); g.players[0].graveyard.push({ code: 'C00118_MC', name: 'Dracula', type: 'Minion', mana: 5, power: 5, health: 5 });
+  const junk = { code: 'JUNK', name: 'Junk', type: 'Minion', mana: 1, power: 1, health: 1 }; g.players[0].hand.push(junk);
+  E.api.discard(ctx0(g, 0), 0, junk);
+  ok(g.players[0].hand.some((c) => c.code === 'C00118_MC') && !g.players[0].graveyard.some((c) => c.code === 'C00118_MC'), 'EZ2: Dracula torna dal cimitero alla mano quando scarti'); })();
+
+// EZ3) Brides of Dracula — when you discard, deals 1 to enemy barrier here and gains +1 health
+(() => { const g = game(); put(g, 0, 0, 0, card('C00118_MC', 'Dracula', 5, 5)); E.revealPhase(g);
+  const brides = E.collectMinions(g, 0).find((x) => x.name === 'Brides of Dracula');
+  const b1 = g.players[1].barriers[0]; const junk = { code: 'J2', name: 'J2', type: 'Minion', mana: 1, power: 1, health: 1 };
+  g.players[0].hand.push(junk); E.api.discard(ctx0(g, 0), 0, junk);
+  ok(g.players[1].barriers[0] === b1 - 1 && brides.health === 3, 'EZ3: Brides — scarti → 1 alla barriera nemica + lei prende +1♥'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

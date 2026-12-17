@@ -141,7 +141,7 @@ function draw(g, p) {
   const c = p.deck.pop();
   if (c && c.code === 'PUMPKIN') { // burns on draw: 5 to a random own barrier, then draw again
     const pid = g.players.indexOf(p);
-    damageBarrier(g, pid, Math.floor(g.rng() * LANES), 5);
+    damageBarrier(g, pid, Math.floor(g.rng() * LANES), 5, false, null, true);
     draw(g, p);
     return;
   }
@@ -255,7 +255,7 @@ const api = {
   destroyAt: (ctx, cell) => { const m = ctx.g.board[cell.lane][cell.pid][cell.slot]; if (!m) return; fire(ctx.g, cell.pid, cell.lane, cell.slot, 'onDeath'); if (ctx.g.board[cell.lane][cell.pid][cell.slot] === m) ctx.g.board[cell.lane][cell.pid][cell.slot] = null; },
   swap: (ctx, c1, c2) => { const b = ctx.g.board; const t = b[c1.lane][c1.pid][c1.slot]; b[c1.lane][c1.pid][c1.slot] = b[c2.lane][c2.pid][c2.slot]; b[c2.lane][c2.pid][c2.slot] = t; },
   addManaNext: (ctx, pid) => { ctx.g.players[pid].manaBonusNext = (ctx.g.players[pid].manaBonusNext || 0) + 1; },
-  damageEnemyBarrier: (ctx, lane, dmg) => damageBarrier(ctx.g, 1 - ctx.pid, lane, dmg),
+  damageEnemyBarrier: (ctx, lane, dmg) => damageBarrier(ctx.g, 1 - ctx.pid, lane, dmg, false, null, true),
   summonRandom: (ctx, ownerPid, tok, count) => {
     const empties = [];
     for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) if (ctx.g.board[l][ownerPid][s] === null) empties.push([l, s]);
@@ -267,6 +267,7 @@ const api = {
     placeTokens(ctx.g, ownerPid, tok, empties, 1);
   },
   summonAt: (ctx, ownerPid, tok, lane, slot) => { ctx.g.board[lane][ownerPid][slot] = mkToken(tok); },
+  summonAtRandomInLane: (ctx, ownerPid, tok, lane) => { const empties = []; for (let s = 0; s < SLOTS; s++) if (ctx.g.board[lane][ownerPid][s] === null) empties.push([lane, s]); placeTokens(ctx.g, ownerPid, tok, empties, 1); },
   anyOtherCells: (ctx) => cellsOf(ctx.g, 0).concat(cellsOf(ctx.g, 1)).filter((c) => c.m !== ctx.self),
   posOf: (ctx, m) => findPos(ctx.g, m),
   addManaPermanent: (ctx, pid, delta) => { ctx.g.players[pid].manaPermanent = (ctx.g.players[pid].manaPermanent || 0) + delta; },
@@ -274,7 +275,7 @@ const api = {
   // ── spell helpers (targets can be a cell {lane,slot,pid,m} or a barrier {barrier,pid,lane}) ──
   allCells: (ctx) => cellsOf(ctx.g, 0).concat(cellsOf(ctx.g, 1)),
   allBarriers: (ctx) => { const o = []; for (let p = 0; p < 2; p++) for (let l = 0; l < LANES; l++) o.push({ barrier: true, pid: p, lane: l }); return o; },
-  dealTo: (ctx, t, dmg) => { if (!t) return; if (t.barrier) damageBarrier(ctx.g, t.pid, t.lane, dmg); else if (t.m) { if (t.m.shield) { t.m.shield = false; return; } const ln = t.lane != null ? t.lane : (findPos(ctx.g, t.m) || {}).lane; t.m.health -= dmg * laneDamageMult(ctx.g, ln); if (t.m.health > 0) { fireOn(ctx.g, t.m, 'onSurvive', {}); emit(ctx.g, 'onSurviveAny', { minion: t.m }); } } },
+  dealTo: (ctx, t, dmg) => { if (!t) return; if (t.barrier) damageBarrier(ctx.g, t.pid, t.lane, dmg, false, null, true); else if (t.m) { if (t.m.shield) { t.m.shield = false; return; } const ln = t.lane != null ? t.lane : (findPos(ctx.g, t.m) || {}).lane; t.m.health -= dmg * laneDamageMult(ctx.g, ln); if (t.m.health > 0) { fireOn(ctx.g, t.m, 'onSurvive', {}); emit(ctx.g, 'onSurviveAny', { minion: t.m }); } } },
   buff: (ctx, m, pw, h) => { if (m) { m.power += pw; m.health += h; m.maxHealth += h; } }, // buffs raise max too
   giveKeyword: (ctx, m, kw) => { if (m) { m.kw.add(kw); if (kw === 'Shield') m.shield = true; } },
   destroyAll: (ctx) => { for (let p = 0; p < 2; p++) for (const c of cellsOf(ctx.g, p)) { fire(ctx.g, p, c.lane, c.slot, 'onDeath'); if (ctx.g.board[c.lane][p][c.slot] === c.m) ctx.g.board[c.lane][p][c.slot] = null; } },
@@ -282,6 +283,13 @@ const api = {
   // heal a minion (up to its maxHealth) or a barrier (up to its max)
   heal: (ctx, t, amt) => {
     if (!t) return;
+    // Puck: when an enemy character / opponent barrier is healed, deal that much damage to it instead
+    const owner = t.barrier ? t.pid : (findPos(ctx.g, t.m) || {}).pid;
+    if (owner != null && anyAlivePid(ctx.g, 1 - owner, 'C00231_MB')) {
+      if (t.barrier) damageBarrier(ctx.g, t.pid, t.lane, amt, false, null, true);
+      else if (t.m) { if (t.m.shield) { t.m.shield = false; return; } const ln = (findPos(ctx.g, t.m) || {}).lane; t.m.health -= amt * laneDamageMult(ctx.g, ln); }
+      return;
+    }
     if (t.barrier) { const pl = ctx.g.players[t.pid]; pl.barriers[t.lane] = Math.min(pl.barriers[t.lane] + amt, pl.barriersMax[t.lane]); }
     else if (t.m) t.m.health = Math.min(t.m.health + amt, t.m.maxHealth);
     emit(ctx.g, 'onHeal', { target: t });
@@ -306,6 +314,16 @@ const api = {
     emit(ctx.g, 'onReturn', { pid, lane, slot, m });   // Little Miss Muffet / Cinderella react
     const tmpl = cardByCode(m.code);
     if (tmpl) { ctx.g.players[pid].hand.push({ ...tmpl }); emit(ctx.g, 'onCardToHand', { pid }); }
+  },
+  // return to hand with overridden stats baked into the card (Tigger doubles ⚔, Koschei grows +2/+2)
+  returnToHandAs: (ctx, cell, power, health) => {
+    const { lane, slot, pid, m } = cell;
+    if (ctx.g.board[lane][pid][slot] !== m) return;
+    ctx.g.board[lane][pid][slot] = null;
+    emit(ctx.g, 'onReturn', { pid, lane, slot, m });
+    const tmpl = cardByCode(m.code) || { code: m.code, name: m.name, type: 'Minion', mana: m.mana || 0 };
+    ctx.g.players[pid].hand.push({ ...tmpl, power, health });
+    emit(ctx.g, 'onCardToHand', { pid });
   },
   // add a specific real card (by code) or a random real card to a player's hand
   addToHand: (ctx, pid, code) => { const c = cardByCode(code); if (c) { ctx.g.players[pid].hand.push({ ...c, created: true }); emit(ctx.g, 'onCardToHand', { pid }); } },
@@ -336,6 +354,9 @@ const api = {
     const ab = ABILITIES[c.code];
     if (ab && ab.whenDiscarded) ab.whenDiscarded({ g: ctx.g, pid, api, rng: ctx.g.rng, ev: { card: c } });
     emit(ctx.g, 'onDiscard', { pid, card: c });
+    // cards that pull themselves back from the graveyard when their owner discards (Dracula)
+    const gy = ctx.g.players[pid].graveyard;
+    for (let k = gy.length - 1; k >= 0; k--) { const gab = ABILITIES[gy[k].code]; if (gab && gab.returnFromGraveyardOnDiscard) { ctx.g.players[pid].hand.push(gy.splice(k, 1)[0]); emit(ctx.g, 'onCardToHand', { pid }); } }
   },
   handLowest: (ctx, pid) => ctx.g.players[pid].hand.slice().sort((a, b) => a.mana - b.mana)[0] || null,
   handHighest: (ctx, pid) => ctx.g.players[pid].hand.slice().sort((a, b) => b.mana - a.mana)[0] || null,
@@ -387,7 +408,9 @@ function cellsOf(g, pid) {
 }
 function allyHasCode(g, pid, code) { for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) { const m = g.board[l][pid][s]; if (m && m.health > 0 && m.code === code) return true; } return false; }
 function anyAlive(g, code) { for (let l = 0; l < LANES; l++) for (let p = 0; p < 2; p++) for (let s = 0; s < SLOTS; s++) { const m = g.board[l][p][s]; if (m && m.health > 0 && m.code === code) return true; } return false; }
+function anyAlivePid(g, pid, code) { for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) { const m = g.board[l][pid][s]; if (m && m.health > 0 && m.code === code) return true; } return false; }
 function laneHasCode(g, lane, code) { for (let p = 0; p < 2; p++) for (let s = 0; s < SLOTS; s++) { const m = g.board[lane][p][s]; if (m && m.health > 0 && m.code === code) return true; } return false; }
+function laneHasCodePid(g, lane, pid, code) { for (let s = 0; s < SLOTS; s++) { const m = g.board[lane][pid][s]; if (m && m.health > 0 && m.code === code) return true; } return false; }
 
 function fire(g, pid, lane, slot, trigger) {
   const m = g.board[lane][pid][slot];
@@ -567,7 +590,9 @@ function combatPhase(g) {
   emit(g, 'afterCombat', {});
 }
 
-function damageBarrier(g, ownerPid, lane, dmg, raw, attacker) {
+function damageBarrier(g, ownerPid, lane, dmg, raw, attacker, viaAbility) {
+  // Boitata: spell/ability damage to my barrier here → redirect to the opponent's barrier here
+  if (viaAbility && laneHasCodePid(g, lane, ownerPid, 'C00180_MB')) { damageBarrier(g, 1 - ownerPid, lane, dmg, raw, attacker, false); return; }
   const p = g.players[ownerPid];
   if (p.barrierShield && p.barrierShield[lane]) { p.barrierShield[lane] = false; return; } // Queen Guinevere
   if (!raw) dmg *= laneDamageMult(g, lane); // Bell Witch (raw = already-doubled Trample overflow)
@@ -644,4 +669,4 @@ if (require.main === module) {
   console.log(`  (atteso: ~50/50, nessun crash, durate plausibili ≤ ${MAX_ROUNDS})`);
 }
 
-module.exports = { runMatch, newGame, loadMinions, loadCards, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, castSpell, emit, effectiveCost, collectMinions, draw, LANES, SLOTS };
+module.exports = { runMatch, newGame, loadMinions, loadCards, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, castSpell, emit, effectiveCost, collectMinions, draw, api, LANES, SLOTS };

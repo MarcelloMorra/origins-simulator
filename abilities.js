@@ -666,6 +666,30 @@ const ABILITIES = {
     },
   },
 
+  // ── Batch 14: redirect / bounce-and-grow (effects handled in engine; entries document them) ──
+
+  // Puck — engine (api.heal) redirects enemy heals into damage while a living Puck is on the opposing side. No handler needed.
+  // Boitata — engine (damageBarrier viaAbility) redirects spell/ability barrier damage to the opponent's barrier here. No handler needed.
+
+  // Dracula — "When you discard, return me from your graveyard to hand. On Reveal: Summon Brides of Dracula [2/2] on a random space here."
+  C00118_MC: {
+    returnFromGraveyardOnDiscard: true,
+    onReveal(ctx) { ctx.api.summonAtRandomInLane(ctx, ctx.pid, { code: 'BRIDES', name: 'Brides of Dracula', power: 2, health: 2 }, ctx.lane); },
+  },
+  // Brides of Dracula (token) — "When YOU discard, deal 1 to the enemy barrier here and I gain +1 health."
+  BRIDES: {
+    onDiscard(ctx) { if (ctx.ev.pid !== ctx.pid) return; const p = ctx.api.posOf(ctx, ctx.self); if (!p) return; ctx.api.dealTo(ctx, { barrier: true, pid: 1 - ctx.pid, lane: p.lane }, 1); ctx.self.health += 1; ctx.self.maxHealth += 1; },
+  },
+
+  // Tigger — "After combat, I return to your hand and double my ⚔."
+  C00200_MB: { afterCombat(ctx) { const p = ctx.api.posOf(ctx, ctx.self); if (p) ctx.api.returnToHandAs(ctx, { ...p, m: ctx.self }, ctx.self.power * 2, ctx.self.maxHealth); } },
+
+  // Koschei — "On Death or when discarded: I return to your hand and get +2⚔/+2♥ permanently."
+  C00132_MB: {
+    onDeath(ctx) { const p = ctx.api.posOf(ctx, ctx.self); if (p) ctx.api.returnToHandAs(ctx, { ...p, m: ctx.self }, ctx.self.power + 2, ctx.self.maxHealth + 2); },
+    whenDiscarded(ctx) { const gy = ctx.g.players[ctx.pid].graveyard, i = gy.indexOf(ctx.ev.card); if (i < 0) return; const c = gy.splice(i, 1)[0]; c.power = (c.power || 0) + 2; c.health = (c.health || 0) + 2; ctx.g.players[ctx.pid].hand.push(c); },
+  },
+
   // Three Musketeers — "First Strike (auto) / On Reveal: Summon a Musketeer [2/1] with First Strike on another space here."
   C00072_MB: {
     onReveal(ctx) {
