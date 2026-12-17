@@ -131,6 +131,7 @@ function newGame(deckA, deckB, rng) {
   const lp = shuffle(locPool().slice(), rng);         // Phase 3: random location per lane
   for (let l = 0; l < LANES; l++) g.locations[l] = lp[l] ? { ...lp[l] } : null; // clone (per-game flags)
   for (const p of g.players) for (let i = 0; i < START_HAND; i++) draw(g, p);
+  for (let l = 0; l < LANES; l++) fireLocation(g, l, 'init', {}); // one-time location effects (e.g. "add X to both hands")
   return g;
 }
 const newRow = () => Array.from({ length: SLOTS }, () => null);
@@ -158,7 +159,7 @@ function playPhase(g, pid, agent) {
       castSpell(g, pid, card, lane, slot);
       p.mana -= ec;
       p.hand.splice(handIndex, 1);
-      emit(g, 'onPlay', { pid, isSpell: true, card });
+      emit(g, 'onPlay', { pid, isSpell: true, card, cost: card.mana });
       continue;
     }
     if (g.board[lane][pid][slot] !== null) break;
@@ -166,7 +167,7 @@ function playPhase(g, pid, agent) {
     g.board[lane][pid][slot] = inst;
     p.mana -= ec;
     p.hand.splice(handIndex, 1);
-    emit(g, 'onPlay', { pid, lane, slot, played: inst, isSpell: false });
+    emit(g, 'onPlay', { pid, lane, slot, played: inst, isSpell: false, cost: card.mana });
   }
 }
 
@@ -375,6 +376,13 @@ function fire(g, pid, lane, slot, trigger) {
     if (rep && m.code !== rep && allyHasCode(g, pid, rep)) {
       g._repeating = true;
       try { ab[trigger](ctx); } finally { g._repeating = false; }
+    } else {
+      // location-scoped repeat: Mirror Dimension (On Reveal), Burial Grounds (On Death)
+      const ls = g.locations && g.locations[lane] && g.locations[lane].slug;
+      if ((trigger === 'onReveal' && ls === 'mirror-dimension') || (trigger === 'onDeath' && ls === 'burial-grounds')) {
+        g._repeating = true;
+        try { ab[trigger](ctx); } finally { g._repeating = false; }
+      }
     }
   }
 }
@@ -517,6 +525,7 @@ function combatPhase(g) {
           // else fire On Death, then clear — but only if the slot still holds the dead minion
           // (an On Death that summons onto its OWN space, e.g. Golden Egg, must survive).
           fire(g, pid, lane, slot, 'onDeath');
+          emit(g, 'onCharDeath', { lane, pid, m }); // locations react to a death in their lane
           if (g.board[lane][pid][slot] === m) g.board[lane][pid][slot] = null;
         }
       }
@@ -539,6 +548,7 @@ function damageBarrier(g, ownerPid, lane, dmg, raw, attacker) {
     const regen = (g.locations && g.locations[lane] && g.locations[lane].slug === 'broken-gate') ? 10 : BARRIER_REGEN;
     p.barriers[lane] = regen; // regen tougher (or 10 at Broken Gate)
     p.barriersMax[lane] = regen;
+    emit(g, 'onBarrierDestroyed', { ownerPid, lane });
     if (p.destructions >= WIN_DESTRUCTIONS && g.winner === null) g.winner = 1 - ownerPid;
   }
   emit(g, 'onBarrierHit', { ownerPid, lane, dmg, attacker });

@@ -623,5 +623,30 @@ const atLoc = (g, lane, slug) => { g.locations[lane] = { slug, name: slug }; };
 (() => { const g = game(); atLoc(g, 0, 'broken-gate'); g.players[0].barriers[0] = 3; put(g, 1, 0, 0, m(3, 3)); E.combatPhase(g);
   ok(g.players[0].barriers[0] === 10, `DX: Broken Gate — rigen a 10 (att ${g.players[0].barriers[0]})`); })();
 
+// ── Location batch L3 tests ──
+// DY) Stomping Grounds — all here get Trample (keyword aura)
+(() => { const g = game(); atLoc(g, 0, 'stomping-grounds'); const x = m(3, 3); put(g, 0, 0, 0, x); put(g, 1, 0, 1, m(1, 1)); E.combatPhase(g);
+  ok(x.kw.has('Trample'), 'DY: Stomping Grounds dà Trample'); })();
+
+// DZ) Vacant Armory — character entering gets +1 power (on entry)
+(() => { const g = game(); atLoc(g, 0, 'vacant-armory'); const x = m(2, 2); put(g, 0, 0, 0, x); E.emit(g, 'onPlay', { pid: 0, lane: 0, played: x, isSpell: false });
+  ok(x.power === 3, 'DZ: Vacant Armory +1⚔ all\'ingresso'); })();
+
+// EA) The Gallows — entering ally destroys a random enemy here
+(() => { const g = game(); atLoc(g, 0, 'the-gallows'); const x = m(2, 2); put(g, 0, 0, 0, x); const en = m(5, 5); put(g, 1, 0, 1, en); E.emit(g, 'onPlay', { pid: 0, lane: 0, played: x, isSpell: false });
+  ok(at(g, 1, 0, 1) === null, 'EA: The Gallows distrugge un nemico qui'); })();
+
+// EB) Retribution Grounds — a death here damages the dead's opponent barrier
+(() => { const g = game(); atLoc(g, 0, 'retribution-grounds'); E.emit(g, 'onCharDeath', { lane: 0, pid: 0, m: {} });
+  ok(g.players[1].barriers[0] === 19, 'EB: Retribution Grounds — 1 alla barriera avversaria alla morte'); })();
+
+// EC) Veterans Monument — barrier destroyed → all characters +1/+1
+(() => { const g = game(); atLoc(g, 0, 'veterans-monument'); const x = m(2, 2); put(g, 0, 1, 0, x); E.emit(g, 'onBarrierDestroyed', { ownerPid: 0, lane: 0 });
+  ok(x.power === 3 && x.health === 3, 'EC: Veterans Monument +1/+1 a tutti alla distruzione barriera'); })();
+
+// ED) The Hill — after combat, destroy all here except the highest power
+(() => { const g = game(); atLoc(g, 0, 'the-hill'); put(g, 0, 0, 0, m(5, 5)); put(g, 0, 0, 1, m(2, 5)); E.combatPhase(g);
+  ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).power === 5 && at(g, 0, 0, 1) === null, 'ED: The Hill tiene solo il ⚔ più alto'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

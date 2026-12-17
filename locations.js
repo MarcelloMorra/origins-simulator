@@ -83,6 +83,68 @@ const LOCATIONS = {
   'nostradamus-call': { onRoundStart(ctx) { if (ctx.g.round === 6) { ctx.g.players[0].deck = []; ctx.g.players[1].deck = []; } } },
   'merlins-archive': { onRoundStart(ctx) { if (ctx.g.round === 5) for (let p = 0; p < 2; p++) { ctx.api.addRandomCard(ctx, p, 'Spell'); ctx.api.addRandomCard(ctx, p, 'Spell'); } } },
   'dr-franks-vats': { onRoundStart(ctx) { if (ctx.g.round === 4) { ctx.api.summonFromGraveyard(ctx, 0); ctx.api.summonFromGraveyard(ctx, 1); } } },
+
+  // ── Batch L3 ──
+  // Keyword auras (idempotent each combat):
+  'stomping-grounds': { beforeCombat(ctx) { for (const c of laneMinions(ctx)) c.m.kw.add('Trample'); } },
+  'the-colosseum': { beforeCombat(ctx) { for (const c of laneMinions(ctx)) c.m.kw.add('Double Attack'); } },
+  'windmill-ridge': { beforeCombat(ctx) { for (const c of laneMinions(ctx)) c.m.kw.add('Defender'); } },
+  'poison-grounds': { beforeCombat(ctx) { for (const c of laneMinions(ctx)) if (c.m.alignment === 'Evil') c.m.kw.add('Deathtouch'); } },
+
+  // Stat auras (applied on entry to avoid stacking):
+  'vacant-armory': { onPlay(ctx) { if (here(ctx, ctx.ev)) ctx.ev.played.power += 1; } },
+  'the-nursery': { onPlay(ctx) { if (here(ctx, ctx.ev)) ctx.api.buff(ctx, ctx.ev.played, 0, 1); } },
+  'sapping-tree': { onPlay(ctx) { if (here(ctx, ctx.ev)) ctx.api.buff(ctx, ctx.ev.played, -1, -1); } },
+  'round-table': { onPlay(ctx) { const e = ctx.ev; if (here(ctx, e) && e.played.alignment === 'Good') e.played.power += 2; } },
+  'stepmothers-court': { onPlay(ctx) { const e = ctx.ev; if (here(ctx, e) && e.played.alignment === 'Evil') ctx.api.buff(ctx, e.played, 0, 2); } },
+  'the-old-womans-shoe': { onPlay(ctx) { const e = ctx.ev; if (here(ctx, e) && e.played.kw.size === 0) e.played.power += 3; } },
+
+  // First-here grants:
+  'poison-apple-orchard': { onPlay(ctx) { if (here(ctx, ctx.ev) && firstHere(ctx.loc, ctx.ev.pid)) ctx.api.giveKeyword(ctx, ctx.ev.played, 'Deathtouch'); } },
+  'troll-bridge': { onPlay(ctx) { if (here(ctx, ctx.ev) && firstHere(ctx.loc, ctx.ev.pid)) ctx.api.giveKeyword(ctx, ctx.ev.played, 'Defender'); } },
+  'wild-boar-woods': { onPlay(ctx) { if (here(ctx, ctx.ev) && firstHere(ctx.loc, ctx.ev.pid)) ctx.api.giveKeyword(ctx, ctx.ev.played, 'Trample'); } },
+  'wall-of-dumpty': { onPlay(ctx) { if (here(ctx, ctx.ev) && firstHere(ctx.loc, ctx.ev.pid)) { const p = ctx.api.posOf(ctx, ctx.ev.played); if (p) ctx.api.destroyAt(ctx, { ...p, m: ctx.ev.played }); } } },
+
+  // On-play effects:
+  'ashen-grove': { onPlay(ctx) { const e = ctx.ev; if (!here(ctx, e)) return; const r = ctx.api.handRightmost(ctx, e.pid); if (r) ctx.api.discard(ctx, e.pid, r); ctx.api.draw(ctx, e.pid); } },
+  'broom-closet': { onPlay(ctx) { if (ctx.ev.isSpell && ctx.ev.pid != null) for (const c of laneMinions(ctx)) if (c.pid === ctx.ev.pid) ctx.api.buff(ctx, c.m, 1, 1); } },
+  'spikestone-ridge': { onPlay(ctx) { if (here(ctx, ctx.ev)) ctx.api.dealTo(ctx, { m: ctx.ev.played, lane: ctx.lane }, 1); } },
+  'the-well': { onPlay(ctx) { if (here(ctx, ctx.ev)) ctx.api.heal(ctx, { barrier: true, pid: ctx.ev.pid, lane: ctx.lane }, 1); } },
+  'the-gallows': { onPlay(ctx) { const e = ctx.ev; if (!here(ctx, e)) return; const t = ctx.api.pick(ctx, laneMinions(ctx).filter((c) => c.pid !== e.pid)); if (t) ctx.api.destroyAt(ctx, t); } },
+  'dwarven-mine': { onPlay(ctx) { if (here(ctx, ctx.ev)) ctx.api.addManaNext(ctx, ctx.ev.pid); } },
+  'royal-rose-garden': { onPlay(ctx) { if (here(ctx, ctx.ev)) ctx.api.buff(ctx, ctx.ev.played, 2, 2); } },
+  'star-blazing-realm': { onPlay(ctx) { if (ctx.ev.isSpell && ctx.ev.pid != null) ctx.api.dealTo(ctx, { barrier: true, pid: 1 - ctx.ev.pid, lane: ctx.lane }, 1); } },
+  'giants-keep': { onPlay(ctx) { const e = ctx.ev; if (!here(ctx, e) || (e.cost || 0) < 6) return; const t = ctx.api.pick(ctx, laneMinions(ctx).filter((c) => c.pid !== e.pid)); if (t) ctx.api.dealTo(ctx, t, 3); } },
+  'chicken-coop': { onPlay(ctx) { const e = ctx.ev; if (!here(ctx, e)) return; if (!ctx.loc._drew) ctx.loc._drew = {}; if (ctx.loc._drew[e.pid] === ctx.g.round) return; ctx.loc._drew[e.pid] = ctx.g.round; ctx.api.draw(ctx, e.pid); } },
+
+  // After-combat:
+  'training-dojo': { afterCombat(ctx) { for (const c of laneMinions(ctx)) c.m.power += 1; } },
+  'tidal-pools': { afterCombat(ctx) { const ms = laneMinions(ctx); if (!ms.length) return; const lo = Math.min(...ms.map((c) => c.m.power)); for (const c of ms) if (c.m.power === lo) c.m.power += 2; } },
+  'the-hill': { afterCombat(ctx) { const ms = laneMinions(ctx); if (!ms.length) return; const hi = Math.max(...ms.map((c) => c.m.power)); for (const c of ms) if (c.m.power < hi) ctx.api.destroyAt(ctx, c); } },
+  'wolfs-doorstep': { afterCombat(ctx) { for (let p = 0; p < 2; p++) { let pl = false; for (let s = 0; s < 3; s++) { const m = ctx.g.board[ctx.lane][p][s]; if (m && m.playedRound === ctx.g.round) pl = true; } if (!pl) ctx.api.dealTo(ctx, { barrier: true, pid: p, lane: ctx.lane }, 1); } } },
+
+  // Death-here:
+  'retribution-grounds': { onCharDeath(ctx) { ctx.api.dealTo(ctx, { barrier: true, pid: 1 - ctx.ev.pid, lane: ctx.lane }, 1); } },
+  'soul-artillery': { onCharDeath(ctx) { ctx.api.dealTo(ctx, { barrier: true, pid: 0, lane: ctx.lane }, 1); ctx.api.dealTo(ctx, { barrier: true, pid: 1, lane: ctx.lane }, 1); } },
+  'yagas-bonefire': { onCharDeath(ctx) { const a = ctx.api.pick(ctx, laneMinions(ctx).filter((c) => c.pid === ctx.ev.pid)); if (a) a.m.power += 1; } },
+  'the-crucible': { onCharDeath(ctx) { const a = ctx.api.pick(ctx, laneMinions(ctx).filter((c) => c.pid === ctx.ev.pid)); if (a) ctx.api.buff(ctx, a.m, 1, 1); } },
+  'seance-parlor': { onCharDeath(ctx) { ctx.api.addRandomCard(ctx, ctx.ev.pid, 'Spell'); } },
+
+  // Barrier-destroyed-here:
+  'veterans-monument': { onBarrierDestroyed(ctx) { for (let l = 0; l < 3; l++) for (let p = 0; p < 2; p++) for (let s = 0; s < 3; s++) { const m = ctx.g.board[l][p][s]; if (m) ctx.api.buff(ctx, m, 1, 1); } } },
+  'library-of-alexandria': { onBarrierDestroyed(ctx) { if (ctx.loc._done) return; ctx.loc._done = true; for (let p = 0; p < 2; p++) for (let i = 0; i < 4; i++) ctx.api.draw(ctx, p); } },
+
+  // Moved-here:
+  'emerald-city': { onMoved(ctx) { const m = ctx.ev.mover; const p = ctx.api.posOf(ctx, m); if (p && p.lane === ctx.lane) ctx.api.buff(ctx, m, 2, 2); } },
+
+  // Game-start (add to both hands):
+  'morgans-sanctum': { init(ctx) { ctx.api.addRandomCard(ctx, 0, 'Spell'); ctx.api.addRandomCard(ctx, 1, 'Spell'); } },
+  'frying-pan': { init(ctx) { ctx.api.addRandomCard(ctx, 0); ctx.api.addRandomCard(ctx, 1); } },
+  'snow-queens-palace': { init(ctx) { ctx.api.addToHand(ctx, 0, 'C00124_SB'); ctx.api.addToHand(ctx, 1, 'C00124_SB'); } },
+  'poohs-pantry': { init(ctx) { ctx.api.addToHand(ctx, 0, 'C00085_SB'); ctx.api.addToHand(ctx, 1, 'C00085_SB'); } },
+  'tornado-alley': { init(ctx) { ctx.api.addToHand(ctx, 0, 'C00061_SB'); ctx.api.addToHand(ctx, 1, 'C00061_SB'); } },
+
+  // Mirror Dimension (On Reveal ×2) & Burial Grounds (On Death ×2) handled in engine fire() — no entry.
 };
 
 module.exports = { LOCATIONS };
