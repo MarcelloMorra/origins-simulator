@@ -695,5 +695,45 @@ const atLoc = (g, lane, slug) => { g.locations[lane] = { slug, name: slug }; };
 (() => { const g = game(); g.players[0].deck = [{ code: 'Z', name: 'Z', type: 'Minion', power: 2, health: 2 }]; put(g, 0, 0, 0, card('C00361_MB', 'Davy Crockett', 2, 1)); put(g, 1, 0, 0, m(5, 5)); E.combatPhase(g);
   ok(g.players[0].deck[0].power === 4, 'EN: Davy Crockett — top deck +2/+2 alla morte'); })();
 
+// ── Batch 13 tests (generated-token cards) ──
+// EO) Mary — On Reveal adds Little Lamb to hand; On Death buffs board Little Lambs +3/+3
+(() => { const g = game(); const b = g.players[0].hand.length; put(g, 0, 0, 0, card('C00208_MB', 'Mary', 2, 3)); E.revealPhase(g);
+  ok(g.players[0].hand.some((c) => c.name === 'Little Lamb'), 'EO: Mary aggiunge Little Lamb in mano');
+  const lamb = card('X', 'Little Lamb', 1, 1); put(g, 0, 0, 1, lamb); put(g, 1, 0, 0, m(9, 9)); E.combatPhase(g);
+  ok(lamb.power === 4 && lamb.maxHealth === 4, 'EO: Mary morendo dà +3/+3 ai Little Lamb'); })();
+
+// EP) Necromancer — non-Evil discard → 2 Zombies to hand
+(() => { const g = game(); g.players[0].hand = [{ code: 'K', name: 'K', type: 'Minion', mana: 2, power: 1, health: 1, alignment: 'Good' }];
+  put(g, 0, 0, 0, card('C00239_MB', 'Necromancer', 3, 3)); E.revealPhase(g);
+  ok(g.players[0].hand.filter((c) => c.name === 'Zombie').length === 2, 'EP: Necromancer scarta non-Evil → 2 Zombie in mano'); })();
+
+// EQ) Necromancer — Evil discard → summon 2 Zombies on board instead
+(() => { const g = game(); g.players[0].hand = [{ code: 'K', name: 'K', type: 'Minion', mana: 2, power: 1, health: 1, alignment: 'Evil' }];
+  put(g, 0, 0, 0, card('C00239_MB', 'Necromancer', 3, 3)); E.revealPhase(g);
+  ok(E.collectMinions(g, 0).filter((x) => x.name === 'Zombie').length === 2, 'EQ: Necromancer scarta Evil → evoca 2 Zombie'); })();
+
+// ER) Li'l Billy Goat Gruff — immune to Defender damage + adds Billy Goat Gruff to hand
+(() => { const g = game(); const billy = card('C00170_MB', "Li'l Billy", 2, 2); put(g, 0, 0, 0, billy); E.revealPhase(g);
+  ok(g.players[0].hand.some((c) => c.name === 'Billy Goat Gruff' && c.mana === 5), 'ER: Li\'l Billy aggiunge Billy Goat Gruff [5] in mano');
+  const def = m(5, 5, ['Defender']); put(g, 1, 0, 0, def); E.combatPhase(g);
+  ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).health === 2, 'ER: Li\'l Billy non subisce danni da nemici con Defender'); })();
+
+// ES) Big Billy Goat Gruff — On Reveal destroys all enemies with Defender
+(() => { const g = game(); put(g, 0, 0, 0, card('BIGBILLY', 'Big Billy', 8, 3)); put(g, 1, 1, 0, m(4, 9, ['Defender'])); put(g, 1, 2, 0, m(2, 2)); E.revealPhase(g);
+  ok(at(g, 1, 1, 0) === null && at(g, 1, 2, 0) !== null, 'ES: Big Billy distrugge tutti i nemici con Defender'); })();
+
+// ET) Old MacDonald — a discard shuffles 3 Pumpkins into opponent's deck (once/round)
+(() => { const g = game(); put(g, 0, 0, 0, card('C00357_MB', 'Old MacDonald', 3, 3)); const before = g.players[1].deck.length;
+  E.emit(g, 'onDiscard', { pid: 1, card: {} }); E.emit(g, 'onDiscard', { pid: 1, card: {} });
+  ok(g.players[1].deck.filter((c) => c.code === 'PUMPKIN').length === 3 && g.players[1].deck.length === before + 3, 'ET: Old MacDonald — 3 Pumpkin nel mazzo avversario, una volta per round'); })();
+
+// EU) Pumpkin — drawn → burns for 5 to a random own barrier, then draws next card
+(() => { const g = game(); const real = { code: 'R', name: 'R', type: 'Minion', mana: 1, power: 1, health: 1 };
+  g.players[0].deck = [real, { code: 'PUMPKIN', name: 'Pumpkin', mana: 0, type: 'Spell' }]; // pop takes Pumpkin first
+  const b = g.players[0].hand.length; const sumBefore = g.players[0].barriers.reduce((a, x) => a + x, 0);
+  E.draw(g, g.players[0]);
+  ok(g.players[0].barriers.reduce((a, x) => a + x, 0) === sumBefore - 5, 'EU: Pumpkin pescata → 5 danni a una tua barriera');
+  ok(g.players[0].hand.length === b + 1 && g.players[0].hand.some((c) => c.code === 'R'), 'EU: ...poi pesca la carta successiva'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

@@ -629,6 +629,43 @@ const ABILITIES = {
   // Spellbook (spell) — "For the rest of the game, add a random spell to your hand at the start of each round." (engine honors _spellbook)
   C00167_SB: { cast(ctx) { ctx.g.players[ctx.pid]._spellbook = true; } },
 
+  // ── Batch 13: generated-token cards (costs supplied by Marcello 2026-12-17) ──
+
+  // Mary — "On Reveal: Add a Little Lamb [1/1] to your hand. On Death: Your Little Lambs everywhere get +3/+3."
+  C00208_MB: {
+    onReveal(ctx) { ctx.api.addCustomCard(ctx, ctx.pid, { code: 'LITTLE_LAMB', name: 'Little Lamb', mana: 1, type: 'Minion', power: 1, health: 1 }); },
+    onDeath(ctx) { for (const c of ctx.api.allyCells(ctx)) if (c.m.name === 'Little Lamb') ctx.api.buff(ctx, c.m, 3, 3); },
+  },
+
+  // Necromancer — "On Reveal: Discard a random card to add 2 Zombies [2/2] to your hand. If you discarded an Evil card, summon those Zombies instead."
+  C00239_MB: {
+    onReveal(ctx) {
+      const c = ctx.api.handRandom(ctx, ctx.pid);
+      const evil = c && c.alignment === 'Evil';
+      if (c) ctx.api.discard(ctx, ctx.pid, c);
+      const zombie = { code: 'ZOMBIE', name: 'Zombie', mana: 1, type: 'Minion', power: 2, health: 2 };
+      if (evil) ctx.api.summonRandom(ctx, ctx.pid, zombie, 2);
+      else { ctx.api.addCustomCard(ctx, ctx.pid, zombie); ctx.api.addCustomCard(ctx, ctx.pid, zombie); }
+    },
+  },
+
+  // Li'l Billy Goat Gruff — "Can't be damaged by enemies with Defender (engine). On Reveal: Add Billy Goat Gruff [6/2] to hand."
+  C00170_MB: { onReveal(ctx) { ctx.api.addCustomCard(ctx, ctx.pid, { code: 'BILLY', name: 'Billy Goat Gruff', mana: 5, type: 'Minion', power: 6, health: 2 }); } },
+  // Billy Goat Gruff (token, cost 5) — "On Reveal: Add Big Billy Goat Gruff [8/3, cost 7] to hand."
+  BILLY: { onReveal(ctx) { ctx.api.addCustomCard(ctx, ctx.pid, { code: 'BIGBILLY', name: 'Big Billy Goat Gruff', mana: 7, type: 'Minion', power: 8, health: 3 }); } },
+  // Big Billy Goat Gruff (token, cost 7) — "Can't be damaged by enemies with Defender (engine). On Reveal: Destroy all enemies with Defender."
+  BIGBILLY: { onReveal(ctx) { for (const c of ctx.api.enemyCells(ctx)) if (c.m.kw.has('Defender')) ctx.api.destroyAt(ctx, c); } },
+
+  // Old MacDonald — "The first time ANY player discards each round, shuffle three Pumpkins into your opponent's deck."
+  C00357_MB: {
+    onDiscard(ctx) {
+      if (ctx.self._round === ctx.g.round) return; // once per round
+      ctx.self._round = ctx.g.round;
+      const d = ctx.g.players[1 - ctx.pid].deck;
+      for (let i = 0; i < 3; i++) { const at = Math.floor(ctx.g.rng() * (d.length + 1)); d.splice(at, 0, { code: 'PUMPKIN', name: 'Pumpkin', mana: 0, type: 'Spell' }); }
+    },
+  },
+
   // Three Musketeers — "First Strike (auto) / On Reveal: Summon a Musketeer [2/1] with First Strike on another space here."
   C00072_MB: {
     onReveal(ctx) {

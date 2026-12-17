@@ -138,7 +138,14 @@ const newRow = () => Array.from({ length: SLOTS }, () => null);
 
 function draw(g, p) {
   if (p.deck.length === 0) { /* [A6] overdraw damage — TODO(verify) */ return; }
-  p.hand.push(p.deck.pop());
+  const c = p.deck.pop();
+  if (c && c.code === 'PUMPKIN') { // burns on draw: 5 to a random own barrier, then draw again
+    const pid = g.players.indexOf(p);
+    damageBarrier(g, pid, Math.floor(g.rng() * LANES), 5);
+    draw(g, p);
+    return;
+  }
+  p.hand.push(c);
   emit(g, 'onCardToHand', { pid: g.players.indexOf(p) });
 }
 
@@ -302,6 +309,7 @@ const api = {
   },
   // add a specific real card (by code) or a random real card to a player's hand
   addToHand: (ctx, pid, code) => { const c = cardByCode(code); if (c) { ctx.g.players[pid].hand.push({ ...c, created: true }); emit(ctx.g, 'onCardToHand', { pid }); } },
+  addCustomCard: (ctx, pid, cardObj) => { ctx.g.players[pid].hand.push({ ...cardObj, created: true }); emit(ctx.g, 'onCardToHand', { pid }); }, // non-pool generated tokens (Little Lamb, Zombie, Billy Goat Gruffs)
   addRandomCard: (ctx, pid, type) => { const pool = realPool().filter((c) => !type || c.type === type); if (!pool.length) return; ctx.g.players[pid].hand.push({ ...pool[Math.floor(ctx.rng() * pool.length)], created: true }); emit(ctx.g, 'onCardToHand', { pid }); },
   // transform a minion in place into another card/stats (base stats, new abilities via code)
   transform: (ctx, m, src) => {
@@ -466,6 +474,7 @@ function laneDamageMult(g, lane) {
 // [K3] Deathtouch makes it lethal; [K4] Trample sends overflow to the barrier behind.
 function strikeMinion(g, attacker, defender, defenderPid, lane) {
   fireOn(g, attacker, 'onAttack', { defender, lane }); // "when I attack" (Grendel, Impundulu)
+  if (hasKw(attacker, 'Defender') && (defender.code === 'C00170_MB' || defender.code === 'BIGBILLY')) return; // Billy Goat Gruffs: can't be damaged by enemies with Defender
   if (defender.shield) { defender.shield = false; return; }
   let dmg = attacker.power;
   if (hasKw(attacker, 'Deathtouch')) dmg = Math.max(dmg, defender.health);
@@ -635,4 +644,4 @@ if (require.main === module) {
   console.log(`  (atteso: ~50/50, nessun crash, durate plausibili ≤ ${MAX_ROUNDS})`);
 }
 
-module.exports = { runMatch, newGame, loadMinions, loadCards, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, castSpell, emit, effectiveCost, collectMinions, LANES, SLOTS };
+module.exports = { runMatch, newGame, loadMinions, loadCards, randomDeck, makeRng, mkMinion, combatPhase, revealPhase, castSpell, emit, effectiveCost, collectMinions, draw, LANES, SLOTS };
