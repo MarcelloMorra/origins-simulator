@@ -16,7 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const E = require('./engine');
 
-const POOL = E.loadMinions();                       // playable minions + spells (no tokens/hidden)
+const POOL = E.loadCards();                          // ALL 163 constructible cards = minions + spells (matches originsmeta deck-builder; no tokens/hidden)
 const NORMALS = POOL.filter((c) => c.rarity !== 'Legendary');
 const LEGENDS = POOL.filter((c) => c.rarity === 'Legendary');
 const byCode = new Map(POOL.map((c) => [c.code, c]));
