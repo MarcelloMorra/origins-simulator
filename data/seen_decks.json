@@ -1,0 +1,23 @@
+{
+  "_comment": "Decks already scraped + evaluated (daily meta-watch baseline). Slugs/ids seen, so the daily check only processes NEW community + tournament decks.",
+  "originsmeta_community": [
+    "the-beauty-the-beast-v-2-25be",
+    "cure-control-b630",
+    "evil-1041",
+    "cerdis-oink-oink-f4bd",
+    "protect-de-mulan-bc5b",
+    "raiken-zombies-are-coming-e9e8",
+    "beowulf-ping-cd28",
+    "top-50-gm-with-grendel-80-winrate-8db9"
+  ],
+  "originsvault": [
+    "6-2fGFrS"
+  ],
+  "originsvault_tournament": [
+    "harvest-bowl-2026/ragnarosich-dracula",
+    "harvest-bowl-2026/baine1-legion-of-the-dead"
+  ],
+  "manual": [
+    "van-helsing-orlok-control-marcello"
+  ]
+}
