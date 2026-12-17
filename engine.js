@@ -801,6 +801,24 @@ function randomAgent(g, pid) {
 // ── greedy heuristic agent (Phase 4a): one-ply, no lookahead ──
 // Scores a minion placement by board value + the across matchup (clean kill > trade > chip) + unblocked
 // barrier pressure, concentrating on lanes whose enemy barrier is already low (you only need 2 destructions).
+// static board evaluation from pid's view: own bodies − enemy bodies + barrier progress + card advantage
+function boardValue(g, pid) {
+  let v = 0;
+  for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) { const a = g.board[l][pid][s], b = g.board[l][1 - pid][s]; if (a) v += a.power + a.health * 0.4; if (b) v -= b.power + b.health * 0.4; }
+  for (let l = 0; l < LANES; l++) { v += (40 - g.players[1 - pid].barriers[l]) * 0.1; v -= (40 - g.players[pid].barriers[l]) * 0.1; }
+  v -= g.players[pid].destructions * 8; v += g.players[1 - pid].destructions * 8;
+  v += g.players[pid].hand.length * 0.6; v -= g.players[1 - pid].hand.length * 0.6; // card advantage (so draw spells have value)
+  return v;
+}
+const codeNum = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
+// value a spell by its ACTUAL effect: cast it on a clone (fresh rng → doesn't touch the real game) and measure the board delta
+function spellValue(g, pid, card) {
+  const before = boardValue(g, pid);
+  const c = cloneGame(g);
+  c.rng = makeRng(((g.round * 131 + pid * 7 + (card.mana || 0) * 17 + codeNum(card.code)) >>> 0) || 1);
+  try { castSpell(c, pid, card, 0, 0); } catch { return 0; }
+  return boardValue(c, pid) - before;
+}
 function scoreMinionPlay(g, pid, c, lane, slot) {
   const enemy = g.board[lane][1 - pid][slot];
   let s = c.power + c.health * 0.4;
@@ -822,7 +840,7 @@ function greedyAgent(g, pid) {
   for (let h = 0; h < p.hand.length; h++) {
     const c = p.hand[h];
     if (effectiveCost(g, pid, c) > p.mana) continue;
-    if (c.type === 'Spell') { const s = 1 + c.mana * 0.6; if (s > bestScore) { bestScore = s; best = { handIndex: h, lane: 0, slot: 0 }; } continue; }
+    if (c.type === 'Spell') { const s = spellValue(g, pid, c); if (s > bestScore) { bestScore = s; best = { handIndex: h, lane: 0, slot: 0 }; } continue; } // real 1-ply spell evaluation (not a flat guess)
     for (let lane = 0; lane < LANES; lane++) {
       if (laneBlocksPlay(g, pid, lane)) continue;
       for (let slot = 0; slot < SLOTS; slot++) {
