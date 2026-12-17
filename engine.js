@@ -41,7 +41,7 @@ const { ABILITIES } = require('./abilities');
 const { LOCATIONS } = require('./locations');
 
 const LANES = 3, SLOTS = 3, BARRIER_HP = 20, BARRIER_REGEN = 40;
-const MANA_START = 2, MANA_CAP = 10, DECK_SIZE = 25, START_HAND = 4, MAX_ROUNDS = 12;
+const MANA_START = 2, MANA_CAP = 10, DECK_SIZE = 25, START_HAND = 4, MAX_ROUNDS = 12, MAX_HAND = 10;
 const WIN_DESTRUCTIONS = 2;
 // Generic combat keywords applied automatically from each card's `keywords` field.
 // Semantics are ASSUMPTIONS [K1]–[K5] pending validation (see combat resolver below).
@@ -144,6 +144,13 @@ function consumeItem(g, lane, pid, slot, m) {
   if (it && it.type === 'Food') { m.power += 2; m.health += 2; m.maxHealth += 2; g.items[lane][pid][slot] = null; }
 }
 
+// add a card to a player's hand, enforcing the 10-card cap: a card that would overflow is discarded [Marcello 2026-12-17]
+function addCardToHand(g, pid, card) {
+  const p = g.players[pid];
+  if (p.hand.length >= MAX_HAND) { p.graveyard.push(card); return false; }
+  p.hand.push(card);
+  return true;
+}
 function draw(g, p) {
   const pid = g.players.indexOf(p);
   // City of Thieves / Poltergeist Party: draw from the opponent's deck instead of your own
@@ -156,8 +163,7 @@ function draw(g, p) {
     draw(g, p);
     return;
   }
-  p.hand.push(c);
-  emit(g, 'onCardToHand', { pid });
+  if (addCardToHand(g, pid, c)) emit(g, 'onCardToHand', { pid }); // full hand → the excess draw is discarded
 }
 
 // Mulligan — ONCE at game start: discard any subset of the opening hand, draw that many
@@ -396,7 +402,7 @@ const api = {
     ctx.g.board[lane][pid][slot] = null;
     emit(ctx.g, 'onReturn', { pid, lane, slot, m });   // Little Miss Muffet / Cinderella react
     const tmpl = cardByCode(m.code);
-    if (tmpl) { ctx.g.players[pid].hand.push({ ...tmpl }); emit(ctx.g, 'onCardToHand', { pid }); }
+    if (tmpl && addCardToHand(ctx.g, pid, { ...tmpl })) emit(ctx.g, 'onCardToHand', { pid });
   },
   // return to hand with overridden stats baked into the card (Tigger doubles ⚔, Koschei grows +2/+2)
   returnToHandAs: (ctx, cell, power, health) => {
@@ -405,13 +411,13 @@ const api = {
     ctx.g.board[lane][pid][slot] = null;
     emit(ctx.g, 'onReturn', { pid, lane, slot, m });
     const tmpl = cardByCode(m.code) || { code: m.code, name: m.name, type: 'Minion', mana: m.mana || 0 };
-    ctx.g.players[pid].hand.push({ ...tmpl, power, health });
-    emit(ctx.g, 'onCardToHand', { pid });
+    if (addCardToHand(ctx.g, pid, { ...tmpl, power, health })) emit(ctx.g, 'onCardToHand', { pid });
   },
   // add a specific real card (by code) or a random real card to a player's hand
-  addToHand: (ctx, pid, code) => { const c = cardByCode(code); if (c) { ctx.g.players[pid].hand.push({ ...c, created: true }); emit(ctx.g, 'onCardToHand', { pid }); } },
-  addCustomCard: (ctx, pid, cardObj) => { ctx.g.players[pid].hand.push({ ...cardObj, created: true }); emit(ctx.g, 'onCardToHand', { pid }); }, // non-pool generated tokens (Little Lamb, Zombie, Billy Goat Gruffs)
-  addRandomCard: (ctx, pid, type) => { const pool = realPool().filter((c) => !type || c.type === type); if (!pool.length) return; ctx.g.players[pid].hand.push({ ...pool[Math.floor(ctx.rng() * pool.length)], created: true }); emit(ctx.g, 'onCardToHand', { pid }); },
+  addToHand: (ctx, pid, code) => { const c = cardByCode(code); if (c && addCardToHand(ctx.g, pid, { ...c, created: true })) emit(ctx.g, 'onCardToHand', { pid }); },
+  addCustomCard: (ctx, pid, cardObj) => { if (addCardToHand(ctx.g, pid, { ...cardObj, created: true })) emit(ctx.g, 'onCardToHand', { pid }); }, // non-pool generated tokens (Little Lamb, Zombie, Billy Goat Gruffs)
+  addRandomCard: (ctx, pid, type) => { const pool = realPool().filter((c) => !type || c.type === type); if (!pool.length) return; if (addCardToHand(ctx.g, pid, { ...pool[Math.floor(ctx.rng() * pool.length)], created: true })) emit(ctx.g, 'onCardToHand', { pid }); },
+  toHand: (ctx, pid, card) => addCardToHand(ctx.g, pid, card), // cap-aware push for ability handlers (Koschei)
   randomMinionOfCost: (ctx, cost) => { const pool = realPool().filter((c) => c.type === 'Minion' && c.mana === cost && c.power != null); return pool.length ? pool[Math.floor(ctx.rng() * pool.length)] : null; }, // Magic Mushroom
   // transform a minion in place into another card/stats (base stats, new abilities via code)
   transform: (ctx, m, src) => {
@@ -440,7 +446,7 @@ const api = {
     emit(ctx.g, 'onDiscard', { pid, card: c });
     // cards that pull themselves back from the graveyard when their owner discards (Dracula)
     const gy = ctx.g.players[pid].graveyard;
-    for (let k = gy.length - 1; k >= 0; k--) { const gab = ABILITIES[gy[k].code]; if (gab && gab.returnFromGraveyardOnDiscard) { ctx.g.players[pid].hand.push(gy.splice(k, 1)[0]); emit(ctx.g, 'onCardToHand', { pid }); } }
+    for (let k = gy.length - 1; k >= 0; k--) { const gab = ABILITIES[gy[k].code]; if (gab && gab.returnFromGraveyardOnDiscard) { if (addCardToHand(ctx.g, pid, gy.splice(k, 1)[0])) emit(ctx.g, 'onCardToHand', { pid }); } }
   },
   handLowest: (ctx, pid) => ctx.g.players[pid].hand.slice().sort((a, b) => a.mana - b.mana)[0] || null,
   handHighest: (ctx, pid) => ctx.g.players[pid].hand.slice().sort((a, b) => b.mana - a.mana)[0] || null,
@@ -708,7 +714,7 @@ function runMatch(deckA, deckB, seed) {
     g.movedThisRound = false;
     for (const pl of g.players) { pl.spellsThisRound = 0; pl._repeatNext = false; }
     emit(g, 'onRoundStart', {});
-    for (const pl of g.players) if (pl._spellbook) { const sp = realPool().filter((c) => c.type === 'Spell'); if (sp.length) { pl.hand.push({ ...sp[Math.floor(g.rng() * sp.length)], created: true }); } } // Spellbook
+    for (let pi = 0; pi < 2; pi++) if (g.players[pi]._spellbook) { const sp = realPool().filter((c) => c.type === 'Spell'); if (sp.length) addCardToHand(g, pi, { ...sp[Math.floor(g.rng() * sp.length)], created: true }); } // Spellbook
     for (const p of g.players) draw(g, p);
     // simultaneous hidden play: both plan vs the SAME pre-reveal board, then reveal in PRIORITY order
     const budget = [roundMana(g, g.players[0]), roundMana(g, g.players[1])];

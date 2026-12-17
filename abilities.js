@@ -751,7 +751,7 @@ const ABILITIES = {
   // Koschei — "On Death or when discarded: I return to your hand and get +2⚔/+2♥ permanently."
   C00132_MB: {
     onDeath(ctx) { const p = ctx.api.posOf(ctx, ctx.self); if (p) ctx.api.returnToHandAs(ctx, { ...p, m: ctx.self }, ctx.self.power + 2, ctx.self.maxHealth + 2); },
-    whenDiscarded(ctx) { const gy = ctx.g.players[ctx.pid].graveyard, i = gy.indexOf(ctx.ev.card); if (i < 0) return; const c = gy.splice(i, 1)[0]; c.power = (c.power || 0) + 2; c.health = (c.health || 0) + 2; ctx.g.players[ctx.pid].hand.push(c); },
+    whenDiscarded(ctx) { const gy = ctx.g.players[ctx.pid].graveyard, i = gy.indexOf(ctx.ev.card); if (i < 0) return; const c = gy.splice(i, 1)[0]; c.power = (c.power || 0) + 2; c.health = (c.health || 0) + 2; ctx.api.toHand(ctx, ctx.pid, c); },
   },
 
   // Three Musketeers — "First Strike (auto) / On Reveal: Summon a Musketeer [2/1] with First Strike on another space here."

@@ -1046,5 +1046,20 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
   E.mulligan(g, 0, () => [A]);
   ok(g.players[0].hand.includes(Acopy), 'HC: una COPIA di una carta scartata può essere pescata'); })();
 
+// HD) Max hand = 10 — drawing with a full hand discards the excess card (to graveyard)
+(() => { const g = game();
+  g.players[0].hand = Array.from({ length: 10 }, (_, i) => ({ code: 'H' + i, name: 'H' + i, type: 'Minion', mana: 1, power: 1, health: 1 }));
+  const extra = { code: 'EX', name: 'EX', type: 'Minion', mana: 1, power: 1, health: 1 };
+  g.players[0].deck = [extra];
+  const gyBefore = g.players[0].graveyard.length;
+  E.draw(g, g.players[0]);
+  ok(g.players[0].hand.length === 10 && !g.players[0].hand.some((c) => c.code === 'EX'), 'HD: mano piena (10) → la pescata in più non entra');
+  ok(g.players[0].graveyard.length === gyBefore + 1 && g.players[0].graveyard.some((c) => c.code === 'EX'), 'HD2: la pescata in eccesso viene scartata'); })();
+// HE) generated cards also respect the cap (Mary's Little Lamb can't exceed 10)
+(() => { const g = game();
+  g.players[0].hand = Array.from({ length: 10 }, (_, i) => ({ code: 'H' + i, name: 'H' + i, type: 'Minion', mana: 1, power: 1, health: 1 }));
+  E.api.addCustomCard({ g, rng: g.rng }, 0, { code: 'LITTLE_LAMB', name: 'Little Lamb', mana: 1, type: 'Minion', power: 1, health: 1 });
+  ok(g.players[0].hand.length === 10 && !g.players[0].hand.some((c) => c.code === 'LITTLE_LAMB'), 'HE: anche le carte generate rispettano il tetto di 10'); })();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);
