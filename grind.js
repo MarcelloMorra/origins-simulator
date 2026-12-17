@@ -43,14 +43,26 @@ const key = (g) => g.normals.slice().sort().join(',') + '|' + g.legend;
 
 function winrate(me, field, agents, games, salt) { let w = 0, n = 0; for (let j = 0; j < field.length; j++) for (let k = 0; k < games; k++) { const s = (salt + j * 97 + k) * 2 + 1; if (E.runMatch(me, field[j], s, agents).winner === 0) w++; n++; if (E.runMatch(field[j], me, s + 1, agents).winner === 1) w++; n++; } return w / n; }
 
-// ── Phase A: greedy co-evolution (fast discovery), time-boxed to 55% of budget ──
-console.log('Phase A: discovery (greedy co-evolution)…');
-let pop = META_G.map((g) => ({ normals: g.normals, legend: g.legend }));
-while (pop.length < 28) pop.push(randomGenome());
+// ── resumable state: population + a growing hall-of-fame of champions (accumulates across runs) ──
+const STATE = path.join(__dirname, 'data', 'grind_state.json');
+const HOF_CAP = 24, POP_SIZE = 28;
+let prev = null;
+try { prev = JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch { /* fresh start */ }
+let pop = (prev && prev.population && prev.population.length) ? prev.population.slice(0, POP_SIZE) : META_G.map((g) => ({ normals: g.normals, legend: g.legend }));
+while (pop.length < POP_SIZE) pop.push(randomGenome());
+let hof = (prev && prev.hof) ? prev.hof : [];               // champions from ALL past runs — the rising bar + accumulation
+let totalGens = (prev && prev.totalGens) || 0;
+let runs = ((prev && prev.runs) || 0) + 1;
 const builtMeta = META_G.map(toDeck);
+
+// ── Phase A: greedy co-evolution vs (population peers + hall of fame + meta), time-boxed ──
+console.log(`Phase A: discovery (greedy co-evolution) — resuming at gen ${totalGens}, hof ${hof.length}…`);
 let gen = 0;
-while (left() > BUDGET * 0.45 && gen < 400) {
-  const scored = pop.map((g) => ({ g, f: winrate(toDeck(g), pop.filter((o) => o !== g).map(toDeck).concat(builtMeta), [E.greedyAgent, E.greedyAgent], 1, gen) })).sort((a, b) => b.f - a.f);
+while (left() > BUDGET * 0.45 && gen < 500) {
+  const hofMeta = hof.map(toDeck).concat(builtMeta);
+  const scored = pop.map((g) => ({ g, f: winrate(toDeck(g), pop.filter((o) => o !== g).map(toDeck).concat(hofMeta), [E.greedyAgent, E.greedyAgent], 1, totalGens + gen) })).sort((a, b) => b.f - a.f);
+  const champ = scored[0].g;
+  if (!hof.some((h) => key(h) === key(champ))) { hof.push(champ); if (hof.length > HOF_CAP) hof.shift(); } // FIFO, distinct
   const elite = scored.slice(0, 6).map((x) => x.g);
   const top = scored.slice(0, 14);
   const tourn = () => { let b = null; for (let t = 0; t < 3; t++) { const c = pick(top); if (!b || c.f > b.f) b = c; } return b.g; };
@@ -58,14 +70,17 @@ while (left() > BUDGET * 0.45 && gen < 400) {
   while (next.length < pop.length) { let c = crossover(tourn(), tourn()); if (rng() < 0.7) c = mutate(c); next.push(c); }
   pop = next; gen++;
 }
-console.log(`  ${gen} generations.`);
+totalGens += gen;
+console.log(`  +${gen} generations (total ${totalGens}, run #${runs}).`);
+fs.writeFileSync(STATE, JSON.stringify({ population: pop, hof, totalGens, runs })); // checkpoint early (survive a later crash)
 
-// discovered = best distinct population decks that aren't a meta deck
+// discovered = best distinct decks (from population + hall of fame) that aren't a meta deck
 const metaKeys = new Set(META_G.map(key));
-const discScored = pop.map((g) => ({ g, f: winrate(toDeck(g), builtMeta, [E.greedyAgent, E.greedyAgent], 2, 777) })).sort((a, b) => b.f - a.f);
+const poolForDisc = pop.concat(hof);
+const discScored = poolForDisc.map((g) => ({ g, f: winrate(toDeck(g), builtMeta, [E.greedyAgent, E.greedyAgent], 2, 777) })).sort((a, b) => b.f - a.f);
 const discovered = [];
 const seenK = new Set();
-for (const x of discScored) { const k = key(x.g); if (metaKeys.has(k) || seenK.has(k)) continue; seenK.add(k); discovered.push(x.g); if (discovered.length >= 6) break; }
+for (const x of discScored) { const k = key(x.g); if (metaKeys.has(k) || seenK.has(k)) continue; seenK.add(k); discovered.push(x.g); if (discovered.length >= 8) break; }
 
 // ── Phase B: MCTS judge — round-robin over (discovered + meta) ──
 console.log('Phase B: MCTS ranking…');
@@ -101,7 +116,7 @@ const cardSignal = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15).
 // ── write outputs ──
 const pct = (x) => (100 * x).toFixed(0) + '%';
 let md = `# Origins TCG — deck grind results\n\n`;
-md += `_Judged under the MCTS agent (rollouts=${ROLL}). Caveats: the agent is heuristic (not perfect play), small-sample noise, and the real meta shifts each game patch — treat as directional._\n\n`;
+md += `_Run #${runs} · ${totalGens} cumulative co-evolution generations · hall-of-fame ${hof.length}. Judged under the MCTS agent (rollouts=${ROLL}). Caveats: the agent is heuristic (not perfect play), small-sample noise, and the real meta shifts each game patch — treat as directional._\n\n`;
 md += `## Ranking (win-rate vs the field)\n\n`;
 for (const e of ranked) md += `- **${pct(e.wr)}** — ${e.name}\n`;
 md += `\n## Discovered decks (new, not in the meta seed set)\n\n`;
