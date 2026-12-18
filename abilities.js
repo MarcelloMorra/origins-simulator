@@ -259,22 +259,22 @@ const ABILITIES = {
   // Glass Slipper (spell) — "Return an ally and the enemy across from it to their owners' hands."
   C00185_SB: {
     cast(ctx) {
-      const a = ctx.api.pick(ctx, ctx.api.allyCells(ctx));
-      if (!a) return;
-      const foe = ctx.api.acrossOf(ctx, a.lane, a.slot, ctx.pid);
-      ctx.api.returnToHand(ctx, a);
-      if (foe) ctx.api.returnToHand(ctx, { lane: a.lane, slot: a.slot, pid: 1 - ctx.pid, m: foe });
+      ctx.api.chooseAndApply(ctx, ctx.api.allyCells(ctx), (c, t) => {
+        const foe = c.api.acrossOf(c, t.lane, t.slot, c.pid);
+        c.api.returnToHand(c, t);
+        if (foe) c.api.returnToHand(c, { lane: t.lane, slot: t.slot, pid: 1 - c.pid, m: foe });
+      }, { throughCombat: true });
     },
   },
 
   // Soul Surge (spell) — "Destroy an ally and the enemy across from it."
   C00044_SB: {
     cast(ctx) {
-      const a = ctx.api.pick(ctx, ctx.api.allyCells(ctx));
-      if (!a) return;
-      const foe = ctx.api.acrossOf(ctx, a.lane, a.slot, ctx.pid);
-      ctx.api.destroyAt(ctx, a);
-      if (foe) ctx.api.destroyAt(ctx, { lane: a.lane, slot: a.slot, pid: 1 - ctx.pid, m: foe });
+      ctx.api.chooseAndApply(ctx, ctx.api.allyCells(ctx), (c, t) => {
+        const foe = c.api.acrossOf(c, t.lane, t.slot, c.pid);
+        c.api.destroyAt(c, t);
+        if (foe) c.api.destroyAt(c, { lane: t.lane, slot: t.slot, pid: 1 - c.pid, m: foe });
+      });
     },
   },
 
@@ -588,7 +588,7 @@ const ABILITIES = {
   C00108_SB: { cast(ctx) { for (const a of ctx.api.allies(ctx)) { a.power += 2; a.kw.add('Trample'); } } },
 
   // Trash for Treasure (spell) — "Destroy an ally to draw 2 cards."
-  C00169_SB: { cast(ctx) { const a = ctx.api.pick(ctx, ctx.api.allyCells(ctx)); if (a) { ctx.api.destroyAt(ctx, a); ctx.api.draw(ctx, ctx.pid); ctx.api.draw(ctx, ctx.pid); } } },
+  C00169_SB: { cast(ctx) { if (!ctx.api.allyCells(ctx).length) return; ctx.api.chooseAndApply(ctx, ctx.api.allyCells(ctx), (c, t) => { c.api.destroyAt(c, t); c.api.draw(c, c.pid); c.api.draw(c, c.pid); }); } },
 
   // Animate Object (spell) — "Choose a space. Summon a Broomstick there."
   C00215_SB: { cast(ctx) { ctx.api.summonRandom(ctx, ctx.pid, { name: 'Broomstick', power: 1, health: 1 }, 1); } },
@@ -733,10 +733,11 @@ const ABILITIES = {
   // Off With Your Head! (Queen of Hearts' Game Start, 3 spell) — "Destroy an ally to summon a base copy of it at each OTHER location."
   OFFWITHHEAD: {
     cast(ctx) {
-      const t = ctx.api.pick(ctx, ctx.api.allyCells(ctx)); if (!t) return;
-      const base = ctx.api.baseStats(ctx, t.m.code) || { code: t.m.code, name: t.m.name, power: t.m.power, health: t.m.health };
-      const lane = t.lane; ctx.api.destroyAt(ctx, t);
-      for (let l = 0; l < 3; l++) if (l !== lane) ctx.api.summonAtRandomInLane(ctx, ctx.pid, base, l);
+      ctx.api.chooseAndApply(ctx, ctx.api.allyCells(ctx), (c, t) => {
+        const base = c.api.baseStats(c, t.m.code) || { code: t.m.code, name: t.m.name, power: t.m.power, health: t.m.health };
+        const lane = t.lane; c.api.destroyAt(c, t);
+        for (let l = 0; l < 3; l++) if (l !== lane) c.api.summonAtRandomInLane(c, c.pid, base, l);
+      });
     },
   },
   // Phantom's Mask (Phantom's Game Start, 1 spell) — "Move ANY character to a random space." (to a random empty space on its own side)
