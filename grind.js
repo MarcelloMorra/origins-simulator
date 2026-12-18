@@ -69,7 +69,7 @@ const builtMeta = META_G.map(toDeck);
 // ── Phase A: greedy co-evolution vs (population peers + hall of fame + meta), time-boxed ──
 console.log(`Phase A: discovery (LIGHT-MCTS co-evolution) — resuming at gen ${totalGens}, hof ${hof.length}…`);
 let gen = 0;
-while (left() > BUDGET * 0.45) {
+while (left() > BUDGET * 0.50) {   // A takes 50% (was 55%) → more budget for the now-bigger-sample judging phases
   const hofMeta = hof.map(toDeck).concat(builtMeta);
   const fullField = pop.map(toDeck).concat(hofMeta);
   const samp = sampleDecks(fullField, DISC_SAMPLE, totalGens + gen);   // same opponent sample for every deck this gen (fair)
@@ -108,7 +108,7 @@ console.log('Phase B: MCTS ranking…');
 const mcts = makeSearchAgent({ candidates: 4, rollouts: ROLL });
 const entries = META_G.map((g, i) => ({ name: g.name, g })).concat(discovered.map((g, i) => ({ name: 'Discovered #' + (i + 1), g })));
 const field = entries.map((e) => toDeck(e.g));
-for (const e of entries) { if (left() < BUDGET * 0.30) break; e.wr = winrate(toDeck(e.g), field.filter((_, i) => entries[i] !== e), [mcts, mcts], 1, 11); } // reserve 30% for school+tournament
+for (const e of entries) { if (left() < BUDGET * 0.35) break; e.wr = winrate(toDeck(e.g), field.filter((_, i) => entries[i] !== e), [mcts, mcts], 2, 11); } // 2 games/pairing (steadier ranking); reserve 35% for school+tournament
 const ranked = entries.filter((e) => e.wr != null).sort((a, b) => b.wr - a.wr);
 
 // ── Phase C: the MCTS SCHOOL — take the top candidates and EVOLVE them under MCTS (mutate + keep if the
@@ -117,12 +117,12 @@ console.log('Phase C: MCTS school (evolve top candidates under MCTS)…');
 const SCHOOL_N = 6, PASSES = 12;
 const refinements = [];
 for (const e of ranked.slice(0, SCHOOL_N)) {
-  if (left() < BUDGET * 0.12) break;   // reserve ~15% of the budget for the Phase D final tournament
+  if (left() < BUDGET * 0.22) break;   // reserve ~22% of the budget for the (now 6-game) Phase D final tournament
   let cur = { normals: e.g.normals.slice(), legend: e.g.legend };
   const fieldG = ranked.slice(0, 8).filter((o) => o !== e).map((o) => toDeck(o.g)); // school vs the strongest 8 (cheaper + more relevant)
-  const fit = (g) => winrate(toDeck(g), fieldG, [mcts, mcts], 1, 5);
+  const fit = (g) => winrate(toDeck(g), fieldG, [mcts, mcts], 2, 5);   // 2 games → school keeps real improvements, not 1-game luck
   let cf = fit(cur); const sf = cf; const swaps = [];
-  for (let it = 0; it < PASSES && left() > BUDGET * 0.10; it++) {
+  for (let it = 0; it < PASSES && left() > BUDGET * 0.22; it++) {
     const slot = Math.floor(rng() * 13); const have = new Set(cur.normals); let best = null, bf = cf, desc = null;
     for (let c = 0; c < 5; c++) { const cand = { normals: cur.normals.slice(), legend: cur.legend }; let o, i2; if (slot === 12) { let l; do { l = pick(LEGENDS).code; } while (l === cur.legend); o = cardName(cur.legend); i2 = cardName(l); cand.legend = l; } else { let nc; do { nc = pick(NORMALS).code; } while (have.has(nc)); o = cardName(cur.normals[slot]); i2 = cardName(nc); cand.normals[slot] = nc; } const f = fit(cand); if (f > bf) { bf = f; best = cand; desc = `${o} → ${i2}`; } }
     if (best) { cur = best; cf = bf; swaps.push(desc); }
@@ -138,7 +138,7 @@ if (refinements.length && left() > BUDGET * 0.03) {
   for (let i = 0; i < refinements.length; i++) {
     if (left() < BUDGET * 0.01) break;
     const opp = decks.filter((_, j) => j !== i);
-    const w = opp.length ? winrate(decks[i], opp, [mcts, mcts], 3, 313) : refinements[i].to; // vs the other schooled decks (fallback to school fitness if alone)
+    const w = opp.length ? winrate(decks[i], opp, [mcts, mcts], 6, 313) : refinements[i].to; // 6 games/pairing/seat → the headline verdict is now trustworthy (was 3, too noisy: 100%-school→40%-tourney swings)
     finalRank.push({ ...refinements[i], champWr: w });
   }
   finalRank.sort((a, b) => b.champWr - a.champWr);
@@ -155,7 +155,7 @@ const pct = (x) => (100 * x).toFixed(0) + '%';
 let md = `# Origins TCG — deck grind results\n\n`;
 md += `_Run #${runs} · ${totalGens} cumulative co-evolution generations · hall-of-fame ${hof.length}. Judged under the MCTS agent (rollouts=${ROLL}). Caveats: the agent is heuristic (not perfect play), small-sample noise, and the real meta shifts each game patch — treat as directional._\n\n`;
 if (finalRank.length) {
-  md += `## 🏆 Final MCTS verdict (schooled champions, ${finalRank.length}-deck tournament, 3 games/pairing/seat)\n\n`;
+  md += `## 🏆 Final MCTS verdict (schooled champions, ${finalRank.length}-deck tournament, 6 games/pairing/seat)\n\n`;
   for (const r of finalRank) {
     md += `### ${pct(r.champWr)} — ${cardName(r.g.legend)}  _(from ${r.name}, ${pct(r.from)}→${pct(r.to)} in school)_\n`;
     md += `${r.g.normals.map(cardName).sort().join(', ')}\n`;
