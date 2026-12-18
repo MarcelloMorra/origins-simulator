@@ -1167,5 +1167,23 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
   ok(at(g, 0, 0, 0).shield === true && !at(g, 0, 1, 0).shield, 'M2: Shield sul proprio minion, non sul nemico');
 })();
 
+// N) More de-randomized spells: offensive & Choose-One pick sensibly (card says "an enemy/ally/any" = you choose)
+(() => {
+  const A = require('./abilities');
+  const spell = (code) => ({ code, name: code, mana: 0, type: 'Spell' });
+  // N1: Searing Light kills the chosen enemy AND heals YOUR barrier in that lane
+  let g = game(); put(g, 1, 1, 0, m(4, 4)); g.players[0].barriers[1] = 12;
+  E.castSpell(g, 0, spell('C00026_SB'), 0, 0);
+  ok((!at(g, 1, 1, 0) || at(g, 1, 1, 0).health <= 0) && g.players[0].barriers[1] === 16, 'N1: Searing Light uccide il nemico e cura la propria barriera');
+  // N2: Stroke of Midnight bounces the big enemy (tempo), not my own minion
+  g = game(); put(g, 1, 0, 0, m(7, 7)); put(g, 0, 1, 0, m(2, 2));
+  E.castSpell(g, 0, spell('C00205_SB'), 0, 0);
+  ok(!at(g, 1, 0, 0) && at(g, 0, 1, 0), 'N2: Stroke of Midnight rimbalza il nemico 7/7, non il mio 2/2');
+  // N3: Frog Prince (Choose One) picks a mode — exactly one stat goes +3, not random
+  g = game(); const frog = m(2, 2); put(g, 0, 0, 0, frog);
+  A.ABILITIES['C00264_MB'].onReveal({ g, pid: 0, api: E.api, rng: g.rng, self: frog, lane: 0, slot: 0 });
+  ok((frog.power === 5 && frog.health === 2) || (frog.power === 2 && frog.health === 5), 'N3: Frog Prince sceglie una modalità (+3⚔ oppure +3♥)');
+})();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

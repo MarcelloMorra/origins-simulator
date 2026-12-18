@@ -514,6 +514,8 @@ const api = {
   bestToolPlay: (ctx) => _bestToolPlay(ctx),
   // Generic lookahead target-picker for any targeted effect (replaces random api.pick): see _chooseAndApply.
   chooseAndApply: (ctx, candidates, effect, opts) => _chooseAndApply(ctx, candidates, effect, opts),
+  // Choose-One MODE picker (no target, just which effect): see _chooseMode.
+  chooseMode: (ctx, applyFns) => _chooseMode(ctx, applyFns),
   summonFromHand: (ctx, pid, lane) => {
     const h = ctx.g.players[pid].hand, mins = h.map((c, i) => [c, i]).filter(([c]) => c.type === 'Minion' && c.power != null);
     if (!mins.length) return;
@@ -920,6 +922,22 @@ function _chooseAndApply(ctx, candidates, effect, opts) {
   const rt = resolve(ctx.g, best);
   if (rt) effect({ ...ctx, lane: best.lane, slot: best.slot }, rt);
   return best;
+}
+// Choose-One MODE picker (no target choice, just which effect): score each mode by clone → apply → combat →
+// boardValue, apply the best. `applyFns` = [(ctx2)=>void]; each runs against a clone whose `self` is re-resolved
+// to the clone's minion at ctx's position (so self-buffs stay isolated). Used by Frog Prince (+3⚔ vs +3♥) etc.
+function _chooseMode(ctx, applyFns) {
+  if (!applyFns || !applyFns.length) return;
+  const pid = ctx.pid;
+  let best = applyFns[0], bestV = -Infinity;
+  for (const fn of applyFns) {
+    const cg = cloneGame(ctx.g);
+    const cself = (cg.board[ctx.lane] && cg.board[ctx.lane][pid]) ? cg.board[ctx.lane][pid][ctx.slot] : null;
+    try { fn({ g: cg, pid, api, rng: cg.rng, self: cself, lane: ctx.lane, slot: ctx.slot }); combatPhase(cg); } catch { continue; }
+    const v = boardValue(cg, pid);
+    if (v > bestV) { bestV = v; best = fn; }
+  }
+  best(ctx);
 }
 // human-taught synergies (data/synergies.json): pairs that want the SAME lane → greedy gets a co-location bonus,
 // so the combo actually fires in simulation and the optimiser learns to value it (fixes greedy's synergy-blindness)

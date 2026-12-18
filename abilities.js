@@ -39,7 +39,7 @@ const ABILITIES = {
   C00016_MB: { onReveal(ctx) { ctx.api.addManaNext(ctx, ctx.pid); } },
 
   // Frog Prince — "Choose One: On Reveal: +3⚔ OR +3♥." (agent choice; random for now)
-  C00264_MB: { onReveal(ctx) { if (ctx.rng() < 0.5) ctx.api.buff(ctx, ctx.self, 3, 0); else ctx.api.buff(ctx, ctx.self, 0, 3); } },
+  C00264_MB: { onReveal(ctx) { ctx.api.chooseMode(ctx, [(c) => c.api.buff(c, c.self, 3, 0), (c) => c.api.buff(c, c.self, 0, 3)]); } }, // Frog Prince: +3⚔ vs +3♥ chosen by lookahead
 
   // Mad Hatter — "On Reveal: Deal 3 damage divided randomly between enemies and the
   // opponent's barrier here." (3 points, each to a random enemy-in-lane or the barrier)
@@ -111,7 +111,7 @@ const ABILITIES = {
   C00023_MB: { onReveal(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.allyCells(ctx).filter((c) => c.m !== ctx.self), (c, t) => c.api.buff(c, t.m, 3, 3), { throughCombat: true }); } },
 
   // Baba Yaga — "On Reveal: Deal 1 damage to ANY other character and give it +3⚔."
-  C00138_MB: { onReveal(ctx) { const t = ctx.api.pick(ctx, ctx.api.anyOtherCells(ctx)); if (t) { ctx.api.deal(ctx, t.m, 1); t.m.power += 3; } } },
+  C00138_MB: { onReveal(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.anyOtherCells(ctx), (c, t) => { c.api.deal(c, t.m, 1); t.m.power += 3; }, { throughCombat: true }); } },
 
   // Boogeyman — "On Reveal: Destroy the ally here with the lowest ⚔, even if it's me."
   C00267_MB: {
@@ -210,8 +210,7 @@ const ABILITIES = {
   // Searing Light (spell) — "Deal 4 to an enemy. Heal 4 from your barrier there."
   C00026_SB: {
     cast(ctx) {
-      const e = ctx.api.pick(ctx, ctx.api.enemyCells(ctx));
-      if (e) { ctx.api.dealTo(ctx, e, 4); ctx.api.heal(ctx, { barrier: true, pid: ctx.pid, lane: e.lane }, 4); }
+      ctx.api.chooseAndApply(ctx, ctx.api.enemyCells(ctx), (c, t) => { c.api.dealTo(c, t, 4); c.api.heal(c, { barrier: true, pid: c.pid, lane: t.lane }, 4); });
     },
   },
 
@@ -252,10 +251,10 @@ const ABILITIES = {
   },
 
   // Stroke of Midnight (spell) — "Return ANY character to its owner's hand."
-  C00205_SB: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (t) ctx.api.returnToHand(ctx, t); } },
+  C00205_SB: { cast(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.allCells(ctx), (c, t) => c.api.returnToHand(c, t), { throughCombat: true }); } },
 
   // White Queen — "On Reveal: Return ANY character to its owner's hand."
-  C00107_MB: { onReveal(ctx) { const t = ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (t) ctx.api.returnToHand(ctx, t); } },
+  C00107_MB: { onReveal(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.allCells(ctx), (c, t) => c.api.returnToHand(c, t), { throughCombat: true }); } },
 
   // Glass Slipper (spell) — "Return an ally and the enemy across from it to their owners' hands."
   C00185_SB: {
@@ -481,7 +480,7 @@ const ABILITIES = {
       const c = ctx.api.handHighest(ctx, ctx.pid);
       if (!c) return;
       const cost = c.mana; ctx.api.discard(ctx, ctx.pid, c);
-      const e = ctx.api.pick(ctx, ctx.api.enemyCells(ctx)); if (e) ctx.api.dealTo(ctx, e, cost);
+      ctx.api.chooseAndApply(ctx, ctx.api.enemyCells(ctx), (cc, t) => cc.api.dealTo(cc, t, cost));
     },
   },
 
@@ -617,19 +616,17 @@ const ABILITIES = {
   // Blow the House Down (spell) — "Choose an ally. It deals damage equal to its ⚔ to ALL enemies there."
   C00162_SB: {
     cast(ctx) {
-      const a = ctx.api.pick(ctx, ctx.api.allyCells(ctx));
-      if (!a) return;
-      for (const e of ctx.api.enemyCells(ctx)) if (e.lane === a.lane) ctx.api.dealTo(ctx, e, a.m.power);
+      ctx.api.chooseAndApply(ctx, ctx.api.allyCells(ctx), (c, t) => { for (const e of c.api.enemyCells(c)) if (e.lane === t.lane) c.api.dealTo(c, e, t.m.power); }, { throughCombat: true });
     },
   },
 
   // Eeyore's Tail (spell) — "Deal 1 to a character. If this doesn't kill it, return this to your hand."
   C00225_SB: {
     cast(ctx) {
-      const t = ctx.api.pick(ctx, ctx.api.allCells(ctx));
-      if (!t) return;
-      ctx.api.dealTo(ctx, t, 1);
-      if (t.m.health > 0) ctx.api.addToHand(ctx, ctx.pid, 'C00225_SB');
+      const best = ctx.api.chooseAndApply(ctx, ctx.api.allCells(ctx), (c, t) => c.api.dealTo(c, t, 1));
+      if (!best) return;
+      const mm = ctx.g.board[best.lane][best.pid][best.slot];
+      if (mm && mm.health > 0) ctx.api.addToHand(ctx, ctx.pid, 'C00225_SB'); // survived → reusable chip
     },
   },
 
