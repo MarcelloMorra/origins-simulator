@@ -18,7 +18,7 @@ const META = require('./data/meta_decks.json');
 
 const BUDGET = (Number(process.argv[2]) || 1200) * 1000;
 const ROLL = Number(process.argv[3]) || 8;   // MCTS rollouts for the JUDGE (higher = stronger, less noise)
-const ISLANDS = Math.max(1, Number(process.argv[4]) || 4);   // independent co-evolution populations (island model)
+const ISLANDS = Math.max(1, Number(process.argv[4]) || 3);   // independent co-evolution populations (island model)
 const START = Date.now();
 const left = () => BUDGET - (Date.now() - START);
 
@@ -93,7 +93,7 @@ islands.forEach((isl, i) => {
 
 // ── Phase A: evolve each island INDEPENDENTLY under light-MCTS, splitting the Phase-A budget evenly ──
 console.log(`Phase A: ${ISLANDS}-island co-evolution (light-MCTS) — resuming at gen ${totalGens}…`);
-const PHASE_A_END = BUDGET * 0.50;                 // Phase A stops when remaining budget hits this (rest → judging)
+const PHASE_A_END = BUDGET * 0.55;                 // Phase A stops at 45% spent → 55% for judging (so the final tournament gets several schooled decks, not 1)
 const sliceMs = (BUDGET - PHASE_A_END) / ISLANDS;  // even time slice per island
 function evolveIsland(isl, deadlineLeft) {
   reseed((isl.seed ^ (totalGens * 2654435761)) >>> 0);   // distinct, evolving-but-deterministic trajectory per island
@@ -144,7 +144,7 @@ const ranked = entries.filter((e) => e.wr != null).sort((a, b) => b.wr - a.wr);
 // ── Phase C: the MCTS SCHOOL — take the top candidates and EVOLVE them under MCTS (mutate + keep if the
 //    MCTS win-rate vs the field improves). This is discovery piloted by the smart agent, on a small set. ──
 console.log('Phase C: MCTS school (evolve top candidates under MCTS)…');
-const SCHOOL_N = 6, PASSES = 12;
+const SCHOOL_N = 5, PASSES = 8;   // cheaper school (fewer passes) so more candidates get schooled → a real multi-deck Phase-D tournament
 const refinements = [];
 for (const e of ranked.slice(0, SCHOOL_N)) {
   if (left() < BUDGET * 0.22) break;   // reserve ~22% of the budget for the (now 6-game) Phase D final tournament
