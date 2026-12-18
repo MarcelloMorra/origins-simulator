@@ -161,7 +161,16 @@ const ABILITIES = {
   // Lightning Strike — "Deal 3 damage to ANY character or barrier."
   C00060_SB: { cast(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.allCells(ctx).concat(ctx.api.allBarriers(ctx).filter((b) => b.pid !== ctx.pid)), (c, t) => c.api.dealTo(c, t, 3)); } },
   // Obliterate — "Deal 9 damage to ANY character or barrier."
-  C00190_SB: { cast(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.allCells(ctx).concat(ctx.api.allBarriers(ctx).filter((b) => b.pid !== ctx.pid)), (c, t) => c.api.dealTo(c, t, 9)); } },
+  // Obliterate (10 mana, 9 dmg) — ~always aimed at an enemy BARRIER: finish it (≤9 → a destruction/win) or
+  // concentrate on the LOWEST one to set up next turn. 10 mana to kill a single minion is poor value (Marcello).
+  // Prefer unshielded barriers (a shield just eats the whole hit); among them, the lowest HP.
+  C00190_SB: { cast(ctx) {
+    const opp = ctx.g.players[1 - ctx.pid];
+    const bars = [0, 1, 2].map((l) => ({ lane: l, hp: opp.barriers[l], shield: !!(opp.barrierShield && opp.barrierShield[l]) }));
+    const open = bars.filter((b) => !b.shield);
+    const pick = (open.length ? open : bars).sort((a, b) => a.hp - b.hp)[0];
+    ctx.api.dealTo(ctx, { barrier: true, pid: 1 - ctx.pid, lane: pick.lane }, 9);
+  } },
   // Burning Oil — "Deal 1 damage to ALL characters."
   C00145_SB: { cast(ctx) { for (const c of ctx.api.allCells(ctx)) ctx.api.dealTo(ctx, c, 1); } },
   // Rain of Arrows — "Deal 2 damage to all enemies."

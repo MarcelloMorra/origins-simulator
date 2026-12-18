@@ -1140,10 +1140,10 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
 // L) Critical subset de-randomized: damage/destroy/stun now pick a sensible target (not a random one)
 (() => {
   const spell = (code) => ({ code, name: code, mana: 0, type: 'Spell' });
-  // L1: Obliterate (deal 9) hits the enemy, never my own minion
-  let g = game(); put(g, 1, 0, 0, m(8, 8)); put(g, 0, 1, 0, m(5, 5));
+  // L1: Obliterate (10 mana, 9 dmg) hits the LOWEST enemy barrier, never a minion (poor value on one minion)
+  let g = game(); put(g, 1, 0, 0, m(8, 8)); g.players[1].barriers[2] = 12; // lane 2 is the lowest barrier
   E.castSpell(g, 0, spell('C00190_SB'), 0, 0);
-  ok((!at(g, 1, 0, 0) || at(g, 1, 0, 0).health < 8) && at(g, 0, 1, 0) && at(g, 0, 1, 0).health === 5, 'L1: deal 9 colpisce il nemico, non il proprio minion');
+  ok(g.players[1].barriers[2] === 3 && at(g, 1, 0, 0) && at(g, 1, 0, 0).health === 8, 'L1: Obliterate colpisce la barriera nemica più bassa, non un minion');
   // L2: Destroy picks the biggest enemy, spares my minion
   g = game(); put(g, 1, 0, 0, m(2, 2)); put(g, 1, 1, 0, m(7, 7)); put(g, 0, 2, 0, m(4, 4));
   E.castSpell(g, 0, spell('C00028_SB'), 0, 0);
