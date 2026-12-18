@@ -33,15 +33,15 @@ concurrency:
 jobs:
   grind:
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 350   # job cap; node budget below is 5.5h (19800s), leaving ~20 min for the commit/push step
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      # budget by trigger: manual-dispatch → input; scheduled (overnight chaining) → 5.3h; push-kick → 2.3h
+      # 5.5h grind budget for every trigger (push + scheduled); a manual workflow_dispatch can override via input
       - name: Run grind
-        run: node grind.js "${{ github.event.inputs.budget || (github.event_name == 'schedule' && '19200' || '8400') }}" "${{ github.event.inputs.rollouts || '8' }}"
+        run: node grind.js "${{ github.event.inputs.budget || '19800' }}" "${{ github.event.inputs.rollouts || '8' }}"
       - name: Commit results (resumable state accumulates across runs)
         run: |
           git config user.name "origins-grind-bot"
