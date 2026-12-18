@@ -1,24 +1,30 @@
 # Origins TCG — deck grind results
 
-_Run #5 · 236 cumulative generations across 3 independent islands. Judged under the MCTS agent (rollouts=8). Caveats: the agent is heuristic (not perfect play), small-sample noise, and the real meta shifts each game patch — treat as directional._
+_Run #5 · 227 cumulative generations across 3 independent islands. Judged under the MCTS agent (rollouts=8). Caveats: the agent is heuristic (not perfect play), small-sample noise, and the real meta shifts each game patch — treat as directional._
 
-## 🏆 Final MCTS verdict (schooled champions, 4-deck tournament, 6 games/pairing/seat)
+## 🏆 Final MCTS verdict (6-deck tournament of the top ranked decks, 8 games/pairing/seat)
 
-### 50% — Three Not So Little Pigs  _(from Island 2, 61%→89% in school)_
-Buffalo Bill, Bullseye, Card Soldier, Cockatrice, Count Orlok, Esmeralda, Galahad, Jabberwock, King Shahryar, Morgiana, Old MacDonald, Scarecrow
-_school swaps: Stroke of Midnight → Bullseye; Flying Monkey → Galahad_
+### 70% — Three Not So Little Pigs  _(Island 2, schooled 61%→82%)_
+Buffalo Bill, Card Soldier, Cockatrice, Count Orlok, Jabberwock, King Shahryar, Morgiana, Mowgli, Necromancer, Old MacDonald, Scarecrow, Stroke of Midnight
+_school swaps: Esmeralda → Mowgli; Flying Monkey → Necromancer_
 
-### 39% — Three Not So Little Pigs  _(from Cerdis Oink (Pigs midrange), 50%→71% in school)_
-Asanbosam, Balor, Bigfoot, Bridge Troll, En Passant, Golden Egg, Humpty, Morgiana, Paul Bunyan, Roo, Scarecrow, Stroke of Midnight
-_school swaps: Boogeyman → Balor; Ali Baba → Scarecrow_
+### 61% — Three Not So Little Pigs  _(Island 1, schooled 64%→82%)_
+Buffalo Bill, Card Soldier, Don Quixote, Eeyore, El Charro Negro, Lady of the Lake, Li'l Billy Goat Gruff, Magic Carpet, Mary, Old MacDonald, Piglet, Toto
+_school swaps: Balor → Lady of the Lake; Prince Charming → Piglet; Itsy Bitsy Spider → Toto; Blue Knight → Eeyore_
 
-### 39% — Three Not So Little Pigs  _(from Island 1, 64%→86% in school)_
-Baloo, Blue Knight, Card Soldier, Don Quixote, Doppelganger, El Charro Negro, Itsy Bitsy Spider, Li'l Billy Goat Gruff, Magic Carpet, Mary, Morgiana, Prince Charming
-_school swaps: Balor → Morgiana; Buffalo Bill → Doppelganger; Old MacDonald → Baloo_
+### 57% — Three Not So Little Pigs  _(Cerdis Oink (Pigs midrange), schooled 50%→71%)_
+Bigfoot, Boogeyman, Bridge Troll, Golden Egg, Hare, Humpty, Jack, Morgiana, Mowgli, Roo, Slime, Stroke of Midnight
+_school swaps: Asanbosam → Slime; Paul Bunyan → Jack; En Passant → Hare; Ali Baba → Mowgli_
 
-### 39% — Van Helsing  _(from Van Helsing Orlok Control (Marcello), 46%→54% in school)_
-Don Quixote, Forbidden Knowledge, Glass Slipper, Jekyll, Jill, Li'l Billy Goat Gruff, Pied Piper, Searing Light, Shahrazad, Sorcerer's Apprentice, Stroke of Midnight, Tin Woodman
-_school swaps: Count Orlok → Sorcerer's Apprentice_
+### 53% — Legion of the Dead  _(Zombies Are Coming)_
+Ali Baba, Boitata, Bridge Troll, Count Orlok, En Passant, Forbidden Knowledge, Impundulu, Jekyll, Obliterate, Roo, Rumple, Searing Light
+
+### 33% — Van Helsing  _(Van Helsing Orlok Control (Marcello), schooled 46%→50%)_
+Count Orlok, Don Quixote, Forbidden Knowledge, Genie, Glass Slipper, Jekyll, Jill, Pied Piper, Searing Light, Shahrazad, Stroke of Midnight, Tin Woodman
+_school swaps: Li'l Billy Goat Gruff → Genie_
+
+### 25% — Legion of the Dead  _(Legion Champion (Harvest Bowl 1st))_
+Ali Baba, Bagheera, Boitata, Bridge Troll, Forbidden Knowledge, Humpty, Obliterate, Paul Bunyan, Roo, Rumple, Searing Light, Spellbook
 
 ## Broad ranking (win-rate vs the whole field)
 
