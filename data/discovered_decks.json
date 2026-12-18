@@ -1,110 +1,74 @@
 [
   {
-    "name": "Discovered #1",
-    "legend": "Legion of the Dead",
+    "name": "Island 1",
+    "legend": "Three Not So Little Pigs",
     "cards": [
       "Beast",
       "Card Soldier",
       "Count Orlok",
       "Esmeralda",
-      "Huntsman",
-      "Jack",
-      "Little Miss Muffet",
-      "Magic Carpet",
-      "Prince Charming",
-      "Queen Guinevere",
-      "Red Knight",
-      "Shahrazad"
-    ]
-  },
-  {
-    "name": "Discovered #2",
-    "legend": "Legion of the Dead",
-    "cards": [
-      "Don Quixote",
-      "El Charro Negro",
-      "Esmeralda",
       "Galahad",
-      "Guy of Gisborne",
-      "Hare",
-      "Mothman",
-      "Necromancer",
+      "Little Miss Muffet",
+      "Piglet",
       "Prince Charming",
-      "Quasimodo",
+      "Rain of Arrows",
       "Reinforcements",
+      "Searing Light",
       "Watson"
     ]
   },
   {
-    "name": "Discovered #3",
-    "legend": "Legion of the Dead",
-    "cards": [
-      "Baloo",
-      "Bass Reeves",
-      "Big Bad Wolf",
-      "Esmeralda",
-      "Heroic Charge",
-      "Itsy Bitsy Spider",
-      "Lady of the Lake",
-      "Quasimodo",
-      "Queen Guinevere",
-      "Reinforcements",
-      "Sinbad",
-      "Wicked Witch of the West"
-    ]
-  },
-  {
-    "name": "Discovered #4",
+    "name": "Island 2",
     "legend": "Three Not So Little Pigs",
     "cards": [
-      "Barry",
+      "Asanbosam",
+      "Billy",
+      "Bridge Troll",
       "Count Orlok",
-      "Don Quixote",
-      "El Charro Negro",
-      "Esmeralda",
-      "Hare",
-      "Huntsman",
-      "Necromancer",
-      "Prince Charming",
-      "Sinbad",
-      "Watson",
-      "Wicked Stepsisters"
+      "En Passant",
+      "Heroic Charge",
+      "Jack",
+      "Li'l Billy Goat Gruff",
+      "Morgiana",
+      "Pegasus",
+      "Roo",
+      "Stroke of Midnight"
     ]
   },
   {
-    "name": "Discovered #5",
-    "legend": "Three Not So Little Pigs",
-    "cards": [
-      "Baloo",
-      "Balor",
-      "Barry",
-      "Buffalo Bill",
-      "Burning Oil",
-      "Don Quixote",
-      "Huntsman",
-      "Itsy Bitsy Spider",
-      "Old MacDonald",
-      "Red Knight",
-      "Sorcerer's Apprentice",
-      "Toto"
-    ]
-  },
-  {
-    "name": "Discovered #6",
+    "name": "Island 3",
     "legend": "Legion of the Dead",
     "cards": [
-      "Baloo",
-      "Beast",
-      "Bigfoot",
-      "Buffalo Bill",
-      "Cockatrice",
-      "Cowardly Lion",
-      "Huntsman",
-      "Morgiana",
+      "Ali Baba",
+      "Bagheera",
+      "Big Bad Wolf",
+      "Blue Knight",
+      "Boitata",
+      "Bridge Troll",
+      "Butch Cassidy",
+      "Count Orlok",
+      "Forbidden Knowledge",
+      "Freeze!",
+      "Jekyll",
+      "Stroke of Midnight"
+    ]
+  },
+  {
+    "name": "Island 4",
+    "legend": "Three Not So Little Pigs",
+    "cards": [
+      "Aladdin",
+      "Bass Reeves",
+      "Christopher Robin",
+      "Guy of Gisborne",
+      "Jekyll",
+      "Lancelot",
+      "Li'l Billy Goat Gruff",
       "Mummy",
-      "Queen Guinevere",
-      "Watson",
-      "Wicked Stepsisters"
+      "Rumple",
+      "Sorcerer's Apprentice",
+      "Three Blind Mice",
+      "Underworld Flare"
     ]
   }
 ]
