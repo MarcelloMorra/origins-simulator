@@ -155,11 +155,15 @@ const ABILITIES = {
   // ── Batch 3: SPELLS (trigger `cast`; targets chosen by the spell via rng) ──
 
   // Bullseye — "Deal 3 damage to ANY character."
-  C00013_SB: { cast(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.allCells(ctx), (c, t) => c.api.dealTo(c, t, 3)); } },
+  // Bullseye (deal 3) — enemy minions only (Marcello: only Obliterate & Lightning Strike may hit a barrier).
+  C00013_SB: { cast(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.enemyCells(ctx), (c, t) => c.api.dealTo(c, t, 3)); } },
   // Axe Throw — "Deal 4 damage to ANY character."
-  C00015_SB: { cast(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.allCells(ctx), (c, t) => c.api.dealTo(c, t, 4)); } },
+  // Axe Throw (deal 4) — enemy minions only.
+  C00015_SB: { cast(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.enemyCells(ctx), (c, t) => c.api.dealTo(c, t, 4)); } },
   // Lightning Strike — "Deal 3 damage to ANY character or barrier."
-  C00060_SB: { cast(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.allCells(ctx).concat(ctx.api.allBarriers(ctx).filter((b) => b.pid !== ctx.pid)), (c, t) => c.api.dealTo(c, t, 3)); } },
+  // Lightning Strike (deal 3) — enemy minions OR an enemy barrier (one of only two spells allowed on barriers);
+  // the lookahead chooses minion vs barrier (it finishes a low barrier for a destruction, else kills a minion).
+  C00060_SB: { cast(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.enemyCells(ctx).concat(ctx.api.allBarriers(ctx).filter((b) => b.pid !== ctx.pid)), (c, t) => c.api.dealTo(c, t, 3)); } },
   // Obliterate — "Deal 9 damage to ANY character or barrier."
   // Obliterate (10 mana, 9 dmg) — ~always aimed at an enemy BARRIER: finish it (≤9 → a destruction/win) or
   // concentrate on the LOWEST one to set up next turn. 10 mana to kill a single minion is poor value (Marcello).
