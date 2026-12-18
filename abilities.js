@@ -751,7 +751,9 @@ const ABILITIES = {
     },
   },
   // Van Helsing's Tools (0 spell) — "Choose one: play Garlic OR Holy Water OR Silver Bullet OR Wooden Stake."
-  TOOLS: { cast(ctx) { const opts = ['GARLIC', 'HOLYWATER', 'SILVERBULLET', 'WOODENSTAKE']; ABILITIES[opts[Math.floor(ctx.rng() * opts.length)]].cast(ctx); } },
+  // The tool AND its target are chosen by the agent's 1-ply-through-combat lookahead (engine._bestToolPlay),
+  // not at random — the situational pick becomes search. Falls back to a random tool only if there's no target.
+  TOOLS: { cast(ctx) { if (!ctx.api.bestToolPlay(ctx)) { const opts = ['GARLIC', 'HOLYWATER', 'SILVERBULLET', 'WOODENSTAKE']; ABILITIES[opts[Math.floor(ctx.rng() * opts.length)]].cast(ctx); } } },
   // Garlic (0 spell) — "Stun ANY character." (target an enemy)
   GARLIC: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.enemyCells(ctx)); if (t) ctx.api.stun(ctx, t.m); } },
   // Holy Water (0 spell) — "Remove all abilities from ANY character." (= silence, target an enemy)

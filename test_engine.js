@@ -1094,5 +1094,23 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
   ok(boardCount(g, 'Zombie') === 1, 'IC: Legion of the Dead — un Zombie in campo a inizio partita');
 })();
 
+// J) Van Helsing's Tools — the tool AND target are chosen by lookahead-through-combat, not at random
+(() => {
+  // J1: a big DAMAGED enemy with no blocker → Wooden Stake destroys the biggest threat
+  let g = game();
+  const hurt = m(8, 9); hurt.health = 2; put(g, 1, 0, 0, hurt);
+  let r = E.api.bestToolPlay({ g, pid: 0, api: E.api, rng: g.rng });
+  ok(r && r.tool === 'WOODENSTAKE' && r.lane === 0 && r.slot === 0, 'J1: Wooden Stake sul bestione danneggiato');
+  // J2: a big HEALTHY attacker across from my small minion → Garlic stuns it (denies the swing; boardValue alone can't see this)
+  g = game();
+  put(g, 1, 0, 0, m(6, 6)); put(g, 0, 0, 0, m(2, 2));
+  r = E.api.bestToolPlay({ g, pid: 0, api: E.api, rng: g.rng });
+  ok(r && r.tool === 'GARLIC', 'J2: Garlic (stun) contro il picchiatore sano');
+  // J3: no enemy on board → falls back to a barrier chip, no crash
+  g = game();
+  r = E.api.bestToolPlay({ g, pid: 0, api: E.api, rng: g.rng });
+  ok(r && r.tool === 'SILVERBULLET' && r.barrier, 'J3: nessun nemico → chip sulla barriera');
+})();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

@@ -509,6 +509,9 @@ const api = {
     if (sp) { ctx.g.board[sp[0]][pid][sp[1]] = mkToken({ code: c.code, name: c.name, power: c.power, health: c.health, keywords: c.keywords, ability: c.ability }); fireOn(ctx.g, ctx.g.board[sp[0]][pid][sp[1]], 'fromGraveyard', {}); }
   },
   silence: (ctx, m) => { if (m) { m.silenced = true; m.kw = new Set(); m.shield = false; m.snipe = 0; } },
+  // Van Helsing's Tools (Choose One): pick the tool AND target by 1-ply-through-combat lookahead instead of
+  // at random — stun/silence only pay off AFTER combat, so static boardValue can't see them; simulate combat.
+  bestToolPlay: (ctx) => _bestToolPlay(ctx),
   summonFromHand: (ctx, pid, lane) => {
     const h = ctx.g.players[pid].hand, mins = h.map((c, i) => [c, i]).filter(([c]) => c.type === 'Minion' && c.power != null);
     if (!mins.length) return;
@@ -850,6 +853,42 @@ function boardValue(g, pid) {
   return v;
 }
 const codeNum = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
+
+// Van Helsing toolkit chooser. Each tool+target is scored by: clone → apply → simulate THIS round's combat →
+// boardValue from our side. Garlic (stun) and Holy Water (silence) only matter once combat happens, which is
+// exactly what the lookahead captures, so the agent picks the situationally-right tool instead of a dice roll.
+function _applyTool(cg, pid, o) {
+  const cctx = { g: cg, pid, api, rng: cg.rng, lane: o.lane, slot: o.slot };
+  if (o.barrier) { api.dealTo(cctx, { barrier: true, pid: 1 - pid, lane: o.lane }, 1); return; }
+  const m = cg.board[o.lane][1 - pid][o.slot];
+  if (!m) return;
+  if (o.tool === 'GARLIC') api.stun(cctx, m);
+  else if (o.tool === 'HOLYWATER') api.silence(cctx, m);
+  else if (o.tool === 'SILVERBULLET') api.dealTo(cctx, { lane: o.lane, slot: o.slot, pid: 1 - pid, m }, 1);
+  else if (o.tool === 'WOODENSTAKE') api.destroyAt(cctx, { lane: o.lane, slot: o.slot, pid: 1 - pid });
+}
+function _bestToolPlay(ctx) {
+  const g = ctx.g, pid = ctx.pid;
+  const opts = [];
+  for (const c of cellsOf(g, 1 - pid)) {
+    opts.push({ tool: 'GARLIC', lane: c.lane, slot: c.slot });       // stun: deny a swing
+    opts.push({ tool: 'HOLYWATER', lane: c.lane, slot: c.slot });    // silence: kill an ability/aura
+    opts.push({ tool: 'SILVERBULLET', lane: c.lane, slot: c.slot }); // 1 dmg: finish a 1-health / soften
+    if (c.m.health < c.m.maxHealth) opts.push({ tool: 'WOODENSTAKE', lane: c.lane, slot: c.slot }); // destroy a damaged body
+  }
+  for (let l = 0; l < LANES; l++) opts.push({ tool: 'SILVERBULLET', barrier: true, lane: l });        // chip/finish an enemy barrier
+  if (!opts.length) return null;
+  let best = opts[0], bestV = -Infinity;
+  for (const o of opts) {
+    const cg = cloneGame(g);
+    _applyTool(cg, pid, o);
+    try { combatPhase(cg); } catch { /* ignore — scoring only */ }
+    const v = boardValue(cg, pid);
+    if (v > bestV) { bestV = v; best = o; }
+  }
+  _applyTool(g, pid, best); // commit the winner to the real game
+  return best;
+}
 // human-taught synergies (data/synergies.json): pairs that want the SAME lane → greedy gets a co-location bonus,
 // so the combo actually fires in simulation and the optimiser learns to value it (fixes greedy's synergy-blindness)
 let _synergy = null;
