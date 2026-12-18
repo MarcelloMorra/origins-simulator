@@ -1154,5 +1154,18 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
   ok(at(g, 1, 0, 0) && at(g, 1, 0, 0).stunned, 'L3: stun colpisce il picchiatore nemico');
 })();
 
+// M) Buff / shield / heal always target YOUR side (random could buff or shield the ENEMY)
+(() => {
+  const spell = (code) => ({ code, name: code, mana: 0, type: 'Spell' });
+  // M1: buff +4/+4 lands on my minion, never the enemy
+  let g = game(); put(g, 0, 0, 0, m(2, 2)); put(g, 1, 1, 0, m(5, 5));
+  E.castSpell(g, 0, spell('C00085_SB'), 0, 0);
+  ok(at(g, 0, 0, 0).power === 6 && at(g, 1, 1, 0).power === 5, 'M1: buff +4/+4 sul proprio minion, non sul nemico');
+  // M2: Shield goes to my minion (combat-aware: shields the one that then survives)
+  g = game(); put(g, 0, 0, 0, m(3, 3)); put(g, 0, 1, 0, m(3, 3));
+  E.castSpell(g, 0, spell('C00062_SB'), 0, 0);
+  ok(at(g, 0, 0, 0).shield === true && !at(g, 0, 1, 0).shield, 'M2: Shield sul proprio minion, non sul nemico');
+})();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

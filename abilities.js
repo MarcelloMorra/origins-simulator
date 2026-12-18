@@ -108,7 +108,7 @@ const ABILITIES = {
   C00019_MB: { onReveal(ctx) { for (const a of ctx.api.allies(ctx)) if (a !== ctx.self) ctx.api.buff(ctx, a, 1, 1); } },
 
   // Fairy Godmother — "On Reveal: Give another ally +3⚔/+3♥."
-  C00023_MB: { onReveal(ctx) { const t = ctx.api.pick(ctx, ctx.api.allyCells(ctx).filter((c) => c.m !== ctx.self)); if (t) ctx.api.buff(ctx, t.m, 3, 3); } },
+  C00023_MB: { onReveal(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.allyCells(ctx).filter((c) => c.m !== ctx.self), (c, t) => c.api.buff(c, t.m, 3, 3), { throughCombat: true }); } },
 
   // Baba Yaga — "On Reveal: Deal 1 damage to ANY other character and give it +3⚔."
   C00138_MB: { onReveal(ctx) { const t = ctx.api.pick(ctx, ctx.api.anyOtherCells(ctx)); if (t) { ctx.api.deal(ctx, t.m, 1); t.m.power += 3; } } },
@@ -184,14 +184,15 @@ const ABILITIES = {
   // Forbidden Knowledge — "Destroy ALL characters."
   C00234_SB: { cast(ctx) { ctx.api.destroyAll(ctx); } },
   // Honey Pot — "Give ANY character +4⚔/+4♥."
-  C00085_SB: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (t) ctx.api.buff(ctx, t.m, 4, 4); } },
+  // Buff/heal/shield always target YOUR side (Marcello) — random could buff/heal/shield the ENEMY.
+  C00085_SB: { cast(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.allyCells(ctx), (c, t) => c.api.buff(c, t.m, 4, 4), { throughCombat: true }); } },
   // Run Over — "Give ANY character +1⚔/+1♥ and Trample."
-  C00228_SB: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (t) { ctx.api.buff(ctx, t.m, 1, 1); ctx.api.giveKeyword(ctx, t.m, 'Trample'); } } },
+  C00228_SB: { cast(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.allyCells(ctx), (c, t) => { c.api.buff(c, t.m, 1, 1); c.api.giveKeyword(c, t.m, 'Trample'); }, { throughCombat: true }); } },
   // Defense Matrix — "Give ANY character Shield."
-  C00062_SB: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (t) ctx.api.giveKeyword(ctx, t.m, 'Shield'); } },
+  C00062_SB: { cast(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.allyCells(ctx), (c, t) => c.api.giveKeyword(c, t.m, 'Shield'), { throughCombat: true }); } },
   // Poison Apple — "Give ANY character Deathtouch."
   // Poison Apple (spell) — "Give ANY character Deathtouch." (prefer a taught synergy target like Grendel, else an ally)
-  C00236_SB: { cast(ctx) { const t = ctx.api.pickSynergyTarget(ctx, 'C00236_SB') || ctx.api.pick(ctx, ctx.api.allyCells(ctx)) || ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (t) ctx.api.giveKeyword(ctx, t.m, 'Deathtouch'); } },
+  C00236_SB: { cast(ctx) { const syn = ctx.api.pickSynergyTarget(ctx, 'C00236_SB'); if (syn) { ctx.api.giveKeyword(ctx, syn.m, 'Deathtouch'); return; } ctx.api.chooseAndApply(ctx, ctx.api.allyCells(ctx), (c, t) => c.api.giveKeyword(c, t.m, 'Deathtouch'), { throughCombat: true }); } },
   // Mind Palace — "Draw 2 cards."
   C00163_SB: { cast(ctx) { ctx.api.draw(ctx, ctx.pid); ctx.api.draw(ctx, ctx.pid); } },
   // Piggy Bank — "You get +1 mana permanently."
@@ -204,7 +205,7 @@ const ABILITIES = {
   // ── Batch 4: heal / move / return-to-hand / alignment ──
 
   // First Aid (spell) — "Heal 6 damage from ANY character or barrier."
-  C00232_SB: { cast(ctx) { ctx.api.heal(ctx, ctx.api.pick(ctx, ctx.api.allCells(ctx).concat(ctx.api.allBarriers(ctx))), 6); } },
+  C00232_SB: { cast(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.allyCells(ctx).concat(ctx.api.allBarriers(ctx).filter((b) => b.pid === ctx.pid)), (c, t) => c.api.heal(c, t, 6), { throughCombat: true }); } },
 
   // Searing Light (spell) — "Deal 4 to an enemy. Heal 4 from your barrier there."
   C00026_SB: {
@@ -217,9 +218,8 @@ const ABILITIES = {
   // Tin Woodman — "On Reveal: Heal 8 damage from ANY other character or barrier here."
   C00094_MB: {
     onReveal(ctx) {
-      const opts = ctx.api.laneAllies(ctx).concat(ctx.api.laneEnemies(ctx))
-        .concat([{ barrier: true, pid: 0, lane: ctx.lane }, { barrier: true, pid: 1, lane: ctx.lane }]);
-      ctx.api.heal(ctx, ctx.api.pick(ctx, opts), 8);
+      const opts = ctx.api.laneAllies(ctx).concat([{ barrier: true, pid: ctx.pid, lane: ctx.lane }]); // heal YOUR side
+      ctx.api.chooseAndApply(ctx, opts, (c, t) => c.api.heal(c, t, 8), { throughCombat: true });
     },
   },
 
@@ -507,7 +507,7 @@ const ABILITIES = {
   C00064_MB: { whenDiscarded(ctx) { ctx.api.summonRandom(ctx, ctx.pid, { code: 'C00064_MB', name: 'Aladdin', power: 3, health: 3 }, 1); } },
 
   // Esmeralda — "When I'm discarded, give a random ally Shield."
-  C00133_MB: { whenDiscarded(ctx) { const c = ctx.api.pick(ctx, ctx.api.allyCells(ctx)); if (c) ctx.api.giveKeyword(ctx, c.m, 'Shield'); } },
+  C00133_MB: { whenDiscarded(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.allyCells(ctx), (c, t) => c.api.giveKeyword(c, t.m, 'Shield'), { throughCombat: true }); } },
 
   // It's Alive (spell) — "Summon a random character from your graveyard to a random space."
   C00027_SB: { cast(ctx) { ctx.api.summonFromGraveyard(ctx, ctx.pid); } },
@@ -575,9 +575,8 @@ const ABILITIES = {
   // Jekyll — "On Reveal: Heal 3 from ANY other char/barrier here. If I'm in hand after combat, I transform into Hyde [5/3]."
   C00070_MB: {
     onReveal(ctx) {
-      const opts = ctx.api.laneAllies(ctx).concat(ctx.api.laneEnemies(ctx))
-        .concat([{ barrier: true, pid: 0, lane: ctx.lane }, { barrier: true, pid: 1, lane: ctx.lane }]);
-      ctx.api.heal(ctx, ctx.api.pick(ctx, opts), 3);
+      const opts = ctx.api.laneAllies(ctx).concat([{ barrier: true, pid: ctx.pid, lane: ctx.lane }]); // heal YOUR side
+      ctx.api.chooseAndApply(ctx, opts, (c, t) => c.api.heal(c, t, 3), { throughCombat: true });
     },
     transformInHandAfterCombat: () => ({ code: 'HYDE', name: 'Hyde', mana: 4, type: 'Minion', power: 5, health: 3, keywords: ['Trample'] }),
   },
