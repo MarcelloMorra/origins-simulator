@@ -1,12 +1,13 @@
 /*
  * Origins TCG — the grind (for GitHub Actions). Time-boxed, resumable, commits results.
  *
- * Phase A (discovery): greedy co-evolution seeded with the meta decks → novel candidate decks (fast).
- * Phase B (judge): MCTS round-robin over (top discovered + all meta decks) → ranking.
- * Phase C (refine): MCTS single-swap refine of the top few — improve without changing archetype.
- * Output: DECKS.md (ranking + refinements + per-card strength signal), data/discovered_decks.json, grind_state.json.
+ * Phase A (discovery): ISLAND-MODEL light-MCTS co-evolution — N independent populations (each its own seed +
+ *   hall-of-fame, never sharing genomes) split the Phase-A budget and settle into DIFFERENT archetypes.
+ * Phase B (judge): MCTS round-robin over (each island's champion + all meta decks) → ranking.
+ * Phase C (school) + D (tournament): MCTS single-swap refine + final tournament → crowned champion.
+ * Output: DECKS.md (verdict + per-island champions + card signal), data/discovered_decks.json, grind_state.json.
  *
- * Usage: node grind.js [budgetSeconds=1200] [rollouts=3]
+ * Usage: node grind.js [budgetSeconds=1200] [rollouts=8] [islands=4]
  * Caveats baked into DECKS.md: agent is heuristic (MCTS≠perfect play), sample noise, patch drift.
  */
 const fs = require('fs');
@@ -17,6 +18,7 @@ const META = require('./data/meta_decks.json');
 
 const BUDGET = (Number(process.argv[2]) || 1200) * 1000;
 const ROLL = Number(process.argv[3]) || 8;   // MCTS rollouts for the JUDGE (higher = stronger, less noise)
+const ISLANDS = Math.max(1, Number(process.argv[4]) || 4);   // independent co-evolution populations (island model)
 const START = Date.now();
 const left = () => BUDGET - (Date.now() - START);
 
@@ -31,6 +33,7 @@ const cardName = (code) => deEnt((byCode.get(code) || {}).name || code);
 
 let _s = 20260101 >>> 0;
 const rng = () => { _s ^= _s << 13; _s ^= _s >>> 17; _s ^= _s << 5; _s >>>= 0; return _s / 4294967296; };
+const reseed = (s) => { _s = (s >>> 0) || 1; };   // per-island RNG so each island explores a different trajectory
 const pick = (a) => a[Math.floor(rng() * a.length)];
 
 const metaGenome = (d) => ({ normals: d.cards.map((n) => byName.get(norm(n)).code), legend: byName.get(norm(d.legend)).code, name: d.name });
@@ -54,59 +57,86 @@ const discMcts = makeSearchAgent({ candidates: 2, rollouts: 3 });
 const DISC_SAMPLE = 12;   // opponents sampled per generation (full field is too slow under MCTS)
 function sampleDecks(arr, K, salt) { if (arr.length <= K) return arr; const idx = arr.map((_, i) => i); let s = (salt >>> 0) || 1; for (let i = idx.length - 1; i > 0; i--) { s = (s * 1103515245 + 12345) >>> 0; const j = s % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; } return idx.slice(0, K).map((i) => arr[i]); }
 
-// ── resumable state: population + a growing hall-of-fame of champions (accumulates across runs) ──
+// ── resumable state: N INDEPENDENT islands (each its own population + hall-of-fame + seed). Islands never
+//    share genomes → they settle into DIFFERENT local optima (archetypes) — diversity you can't get from one
+//    population that converges to a single niche. State accumulates across runs. ──
 const STATE = path.join(__dirname, 'data', 'grind_state.json');
 const HOF_CAP = 32, POP_SIZE = 30;
+const ISLAND_SEED = (i) => (20260101 + i * 2654435761) >>> 0;
 let prev = null;
 try { prev = JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch { /* fresh start */ }
-let pop = (prev && prev.population && prev.population.length) ? prev.population.slice(0, POP_SIZE) : META_G.map((g) => ({ normals: g.normals, legend: g.legend }));
-while (pop.length < POP_SIZE) pop.push(randomGenome());
-let hof = (prev && prev.hof) ? prev.hof : [];               // champions from ALL past runs — the rising bar + accumulation
 let totalGens = (prev && prev.totalGens) || 0;
 let runs = ((prev && prev.runs) || 0) + 1;
 const builtMeta = META_G.map(toDeck);
-
-// ── Phase A: greedy co-evolution vs (population peers + hall of fame + meta), time-boxed ──
-console.log(`Phase A: discovery (LIGHT-MCTS co-evolution) — resuming at gen ${totalGens}, hof ${hof.length}…`);
-let gen = 0;
-while (left() > BUDGET * 0.50) {   // A takes 50% (was 55%) → more budget for the now-bigger-sample judging phases
-  const hofMeta = hof.map(toDeck).concat(builtMeta);
-  const fullField = pop.map(toDeck).concat(hofMeta);
-  const samp = sampleDecks(fullField, DISC_SAMPLE, totalGens + gen);   // same opponent sample for every deck this gen (fair)
-  const raw = pop.map((g) => ({ g, f: winrate(toDeck(g), samp, [discMcts, discMcts], 1, totalGens + gen) }));
-  const champ = raw.slice().sort((a, b) => b.f - a.f)[0].g;         // hall-of-fame = the actually-best deck (raw fitness)
-  if (!hof.some((h) => key(h) === key(champ))) { hof.push(champ); if (hof.length > HOF_CAP) hof.shift(); }
-  // fitness sharing: divide each deck's score by how many population members crowd its niche → spreads archetypes
-  const scored = raw.map((x) => { let niche = 0; for (const y of raw) if (sim(x.g, y.g) > SAME_NICHE) niche++; return { g: x.g, f: x.f / niche }; }).sort((a, b) => b.f - a.f);
-  const elite = scored.slice(0, 6).map((x) => x.g);
-  const top = scored.slice(0, 14);
-  const tourn = () => { let b = null; for (let t = 0; t < 3; t++) { const c = pick(top); if (!b || c.f > b.f) b = c; } return b.g; };
-  const next = elite.slice();
-  while (next.length < pop.length) { let c = crossover(tourn(), tourn()); if (rng() < 0.7) c = mutate(c); next.push(c); }
-  pop = next; gen++;
-}
-totalGens += gen;
-console.log(`  +${gen} generations (total ${totalGens}, run #${runs}).`);
-fs.writeFileSync(STATE, JSON.stringify({ population: pop, hof, totalGens, runs })); // checkpoint early (survive a later crash)
-
-// discovered = best distinct decks (from population + hall of fame) that aren't a meta deck
 const metaKeys = new Set(META_G.map(key));
-const poolForDisc = pop.concat(hof);
-const discScored = poolForDisc.map((g) => ({ g, f: winrate(toDeck(g), builtMeta, [E.greedyAgent, E.greedyAgent], 2, 777) })).sort((a, b) => b.f - a.f);
-const discovered = [];
-const seenK = new Set();
-for (const x of discScored) {
-  const k = key(x.g);
-  if (metaKeys.has(k) || seenK.has(k)) continue;
-  if (discovered.some((d) => sim(d, x.g) >= DISTINCT)) continue; // keep only DISTINCT archetypes (not near-clones)
-  seenK.add(k); discovered.push(x.g);
-  if (discovered.length >= 6) break;
+
+// load or initialise islands (migrate an old single-population state into island 0)
+let islands = (prev && prev.islands) ? prev.islands.slice(0, ISLANDS) : [];
+while (islands.length < ISLANDS) islands.push({ pop: null, hof: [], seed: ISLAND_SEED(islands.length) });
+if (!(prev && prev.islands) && prev && prev.population) { islands[0].pop = prev.population.slice(0, POP_SIZE); islands[0].hof = prev.hof || []; }
+const META_PER = Math.max(2, Math.floor(META_G.length / ISLANDS));
+islands.forEach((isl, i) => {
+  if (!isl.seed) isl.seed = ISLAND_SEED(i);
+  if (!Array.isArray(isl.hof)) isl.hof = [];
+  if (!isl.pop || !isl.pop.length) {                 // seed each island from a DIFFERENT slice of the meta + random → distinct basins
+    reseed(isl.seed);
+    const p = [];
+    for (let k = 0; k < META_PER; k++) { const g = META_G[(i * META_PER + k) % META_G.length]; p.push({ normals: g.normals, legend: g.legend }); }
+    while (p.length < POP_SIZE) p.push(randomGenome());
+    isl.pop = p;
+  } else {
+    isl.pop = isl.pop.slice(0, POP_SIZE);
+    reseed(isl.seed + isl.pop.length);
+    while (isl.pop.length < POP_SIZE) isl.pop.push(randomGenome());
+  }
+});
+
+// ── Phase A: evolve each island INDEPENDENTLY under light-MCTS, splitting the Phase-A budget evenly ──
+console.log(`Phase A: ${ISLANDS}-island co-evolution (light-MCTS) — resuming at gen ${totalGens}…`);
+const PHASE_A_END = BUDGET * 0.50;                 // Phase A stops when remaining budget hits this (rest → judging)
+const sliceMs = (BUDGET - PHASE_A_END) / ISLANDS;  // even time slice per island
+function evolveIsland(isl, deadlineLeft) {
+  reseed((isl.seed ^ (totalGens * 2654435761)) >>> 0);   // distinct, evolving-but-deterministic trajectory per island
+  let pop = isl.pop, hof = isl.hof, g = 0;
+  while (left() > deadlineLeft) {
+    const field = pop.map(toDeck).concat(hof.map(toDeck)).concat(builtMeta);   // vs OWN peers + OWN hof + shared meta benchmark
+    const samp = sampleDecks(field, DISC_SAMPLE, totalGens + g + isl.seed);
+    const raw = pop.map((gm) => ({ g: gm, f: winrate(toDeck(gm), samp, [discMcts, discMcts], 1, totalGens + g + isl.seed) }));
+    const champ = raw.slice().sort((a, b) => b.f - a.f)[0].g;
+    if (!hof.some((h) => key(h) === key(champ))) { hof.push(champ); if (hof.length > HOF_CAP) hof.shift(); }
+    const scored = raw.map((x) => { let niche = 0; for (const y of raw) if (sim(x.g, y.g) > SAME_NICHE) niche++; return { g: x.g, f: x.f / niche }; }).sort((a, b) => b.f - a.f);   // fitness-sharing within the island
+    const elite = scored.slice(0, 6).map((x) => x.g);
+    const top = scored.slice(0, 14);
+    const tourn = () => { let b = null; for (let t = 0; t < 3; t++) { const c = pick(top); if (!b || c.f > b.f) b = c; } return b.g; };
+    const next = elite.slice();
+    while (next.length < pop.length) { let c = crossover(tourn(), tourn()); if (rng() < 0.7) c = mutate(c); next.push(c); }
+    pop = next; g++;
+  }
+  isl.pop = pop; isl.hof = hof;
+  return g;
 }
+let gensThisRun = 0;
+for (let i = 0; i < ISLANDS; i++) {
+  const g = evolveIsland(islands[i], PHASE_A_END + (ISLANDS - 1 - i) * sliceMs);
+  gensThisRun += g;
+  console.log(`  island ${i + 1}/${ISLANDS}: +${g} gens (seed ${islands[i].seed})`);
+}
+totalGens += gensThisRun;
+console.log(`  +${gensThisRun} generations total (cumulative ${totalGens}, run #${runs}).`);
+fs.writeFileSync(STATE, JSON.stringify({ islands, totalGens, runs }));   // checkpoint
+
+// each island's champion = its best non-meta deck (greedy quick-rank vs the meta field)
+const discovered = islands.map((isl, i) => {
+  const poolI = isl.pop.concat(isl.hof);
+  const scored = poolI.map((g) => ({ g, f: winrate(toDeck(g), builtMeta, [E.greedyAgent, E.greedyAgent], 2, 777 + isl.seed) })).sort((a, b) => b.f - a.f);
+  const champ = (scored.find((x) => !metaKeys.has(key(x.g))) || scored[0]).g;
+  return { island: i, g: champ };
+});
 
 // ── Phase B: MCTS judge — round-robin over (discovered + meta) ──
 console.log('Phase B: MCTS ranking…');
 const mcts = makeSearchAgent({ candidates: 4, rollouts: ROLL });
-const entries = META_G.map((g, i) => ({ name: g.name, g })).concat(discovered.map((g, i) => ({ name: 'Discovered #' + (i + 1), g })));
+const entries = META_G.map((g) => ({ name: g.name, g })).concat(discovered.map((d) => ({ name: 'Island ' + (d.island + 1), g: d.g })));
 const field = entries.map((e) => toDeck(e.g));
 for (const e of entries) { if (left() < BUDGET * 0.35) break; e.wr = winrate(toDeck(e.g), field.filter((_, i) => entries[i] !== e), [mcts, mcts], 2, 11); } // 2 games/pairing (steadier ranking); reserve 35% for school+tournament
 const ranked = entries.filter((e) => e.wr != null).sort((a, b) => b.wr - a.wr);
@@ -153,7 +183,7 @@ const cardSignal = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15).
 // ── write outputs ──
 const pct = (x) => (100 * x).toFixed(0) + '%';
 let md = `# Origins TCG — deck grind results\n\n`;
-md += `_Run #${runs} · ${totalGens} cumulative co-evolution generations · hall-of-fame ${hof.length}. Judged under the MCTS agent (rollouts=${ROLL}). Caveats: the agent is heuristic (not perfect play), small-sample noise, and the real meta shifts each game patch — treat as directional._\n\n`;
+md += `_Run #${runs} · ${totalGens} cumulative generations across ${ISLANDS} independent islands. Judged under the MCTS agent (rollouts=${ROLL}). Caveats: the agent is heuristic (not perfect play), small-sample noise, and the real meta shifts each game patch — treat as directional._\n\n`;
 if (finalRank.length) {
   md += `## 🏆 Final MCTS verdict (schooled champions, ${finalRank.length}-deck tournament, 6 games/pairing/seat)\n\n`;
   for (const r of finalRank) {
@@ -165,10 +195,10 @@ if (finalRank.length) {
 }
 md += `## Broad ranking (win-rate vs the whole field)\n\n`;
 for (const e of ranked) md += `- **${pct(e.wr)}** — ${e.name}\n`;
-md += `\n## Discovered decks (new, not in the meta seed set)\n\n`;
-for (let i = 0; i < discovered.length; i++) { const g = discovered[i]; md += `### Discovered #${i + 1} — ${cardName(g.legend)}\n${g.normals.map(cardName).sort().join(', ')}\n\n`; }
+md += `\n## Island champions (each island evolves independently → a distinct strain)\n\n`;
+for (const d of discovered) { const g = d.g; md += `### Island ${d.island + 1} — ${cardName(g.legend)}\n${g.normals.map(cardName).sort().join(', ')}\n\n`; }
 md += `## Card strength signal (appearances in the top-half decks)\n\n${cardSignal.join(', ')}\n`;
 fs.writeFileSync(path.join(__dirname, 'DECKS.md'), md);
-fs.writeFileSync(path.join(__dirname, 'data', 'discovered_decks.json'), JSON.stringify(discovered.map((g, i) => ({ name: 'Discovered #' + (i + 1), legend: cardName(g.legend), cards: g.normals.map(cardName).sort() })), null, 2));
+fs.writeFileSync(path.join(__dirname, 'data', 'discovered_decks.json'), JSON.stringify(discovered.map((d) => ({ name: 'Island ' + (d.island + 1), legend: cardName(d.g.legend), cards: d.g.normals.map(cardName).sort() })), null, 2));
 console.log('\nwrote DECKS.md + data/discovered_decks.json');
 if (finalRank.length) console.log('champion:', cardName(finalRank[0].g.legend), pct(finalRank[0].champWr));
