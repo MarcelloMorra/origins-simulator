@@ -512,6 +512,8 @@ const api = {
   // Van Helsing's Tools (Choose One): pick the tool AND target by 1-ply-through-combat lookahead instead of
   // at random — stun/silence only pay off AFTER combat, so static boardValue can't see them; simulate combat.
   bestToolPlay: (ctx) => _bestToolPlay(ctx),
+  // Generic lookahead target-picker for any targeted effect (replaces random api.pick): see _chooseAndApply.
+  chooseAndApply: (ctx, candidates, effect, opts) => _chooseAndApply(ctx, candidates, effect, opts),
   summonFromHand: (ctx, pid, lane) => {
     const h = ctx.g.players[pid].hand, mins = h.map((c, i) => [c, i]).filter(([c]) => c.type === 'Minion' && c.power != null);
     if (!mins.length) return;
@@ -891,6 +893,32 @@ function _bestToolPlay(ctx) {
     if (v > bestV) { bestV = v; best = o; }
   }
   _applyTool(g, pid, best); // commit the winner to the real game
+  return best;
+}
+// Generic lookahead target-picker. For a targeted effect, score EVERY candidate by clone → apply →
+// [optional combat] → boardValue, then apply the winner to the real game. Replaces random api.pick targeting
+// (deal/destroy/debuff spells were thrown at a RANDOM character — frequently your OWN). Candidates are the
+// position-carrying cells/barriers from allCells/enemyCells/allBarriers; `effect(ctx2, target)` runs the
+// actual primitive on a target already re-resolved against ctx2's board (clone-safe). throughCombat:true for
+// effects invisible to a static board (stun/silence) — they only pay off once combat is simulated.
+function _chooseAndApply(ctx, candidates, effect, opts) {
+  const list = (candidates || []).filter(Boolean);
+  if (!list.length) return null;
+  const pid = ctx.pid, sim = opts && opts.throughCombat;
+  const resolve = (g2, t) => { if (t.barrier) return { barrier: true, pid: t.pid, lane: t.lane }; const mm = g2.board[t.lane][t.pid][t.slot]; return mm ? { lane: t.lane, slot: t.slot, pid: t.pid, m: mm } : null; };
+  let best = null, bestV = -Infinity;
+  for (const cand of list) {
+    const cg = cloneGame(ctx.g);
+    const rt = resolve(cg, cand);
+    if (!rt) continue;
+    const cctx = { g: cg, pid, api, rng: cg.rng, self: ctx.self, lane: cand.lane, slot: cand.slot };
+    try { effect(cctx, rt); if (sim) combatPhase(cg); } catch { continue; }
+    const v = boardValue(cg, pid);
+    if (v > bestV) { bestV = v; best = cand; }
+  }
+  if (!best) best = list[0];
+  const rt = resolve(ctx.g, best);
+  if (rt) effect({ ...ctx, lane: best.lane, slot: best.slot }, rt);
   return best;
 }
 // human-taught synergies (data/synergies.json): pairs that want the SAME lane → greedy gets a co-location bonus,

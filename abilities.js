@@ -155,19 +155,19 @@ const ABILITIES = {
   // ── Batch 3: SPELLS (trigger `cast`; targets chosen by the spell via rng) ──
 
   // Bullseye — "Deal 3 damage to ANY character."
-  C00013_SB: { cast(ctx) { ctx.api.dealTo(ctx, ctx.api.pick(ctx, ctx.api.allCells(ctx)), 3); } },
+  C00013_SB: { cast(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.allCells(ctx), (c, t) => c.api.dealTo(c, t, 3)); } },
   // Axe Throw — "Deal 4 damage to ANY character."
-  C00015_SB: { cast(ctx) { ctx.api.dealTo(ctx, ctx.api.pick(ctx, ctx.api.allCells(ctx)), 4); } },
+  C00015_SB: { cast(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.allCells(ctx), (c, t) => c.api.dealTo(c, t, 4)); } },
   // Lightning Strike — "Deal 3 damage to ANY character or barrier."
-  C00060_SB: { cast(ctx) { ctx.api.dealTo(ctx, ctx.api.pick(ctx, ctx.api.allCells(ctx).concat(ctx.api.allBarriers(ctx))), 3); } },
+  C00060_SB: { cast(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.allCells(ctx).concat(ctx.api.allBarriers(ctx).filter((b) => b.pid !== ctx.pid)), (c, t) => c.api.dealTo(c, t, 3)); } },
   // Obliterate — "Deal 9 damage to ANY character or barrier."
-  C00190_SB: { cast(ctx) { ctx.api.dealTo(ctx, ctx.api.pick(ctx, ctx.api.allCells(ctx).concat(ctx.api.allBarriers(ctx))), 9); } },
+  C00190_SB: { cast(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.allCells(ctx).concat(ctx.api.allBarriers(ctx).filter((b) => b.pid !== ctx.pid)), (c, t) => c.api.dealTo(c, t, 9)); } },
   // Burning Oil — "Deal 1 damage to ALL characters."
   C00145_SB: { cast(ctx) { for (const c of ctx.api.allCells(ctx)) ctx.api.dealTo(ctx, c, 1); } },
   // Rain of Arrows — "Deal 2 damage to all enemies."
   C00096_SB: { cast(ctx) { for (const c of ctx.api.enemyCells(ctx)) ctx.api.dealTo(ctx, c, 2); } },
   // Dark Omen — "Destroy ANY character."
-  C00028_SB: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (t) ctx.api.destroyAt(ctx, t); } },
+  C00028_SB: { cast(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.allCells(ctx), (c, t) => c.api.destroyAt(c, t)); } },
   // Forbidden Knowledge — "Destroy ALL characters."
   C00234_SB: { cast(ctx) { ctx.api.destroyAll(ctx); } },
   // Honey Pot — "Give ANY character +4⚔/+4♥."
@@ -273,7 +273,7 @@ const ABILITIES = {
   C00083_MB: { onReveal(ctx) { ctx.api.stun(ctx, ctx.api.across(ctx)); } },
 
   // Freeze! (spell) — "Stun ANY character."
-  C00124_SB: { cast(ctx) { const t = ctx.api.pick(ctx, ctx.api.allCells(ctx)); if (t) ctx.api.stun(ctx, t.m); } },
+  C00124_SB: { cast(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.allCells(ctx), (c, t) => c.api.stun(c, t.m), { throughCombat: true }); } },
 
   // ── Batch 5: REACTIVE effects (event system) ──
   // ctx.ev = the event payload: onPlay {pid, lane?, slot?, played?, isSpell, card?}, etc.
@@ -542,7 +542,7 @@ const ABILITIES = {
   C00024_MB: { fromGraveyard(ctx) { ctx.self.power *= 2; } },
 
   // Prince Charming — "On Reveal: Remove abilities from ANY other character."
-  C00158_MB: { onReveal(ctx) { const t = ctx.api.pick(ctx, ctx.api.anyOtherCells(ctx)); if (t) ctx.api.silence(ctx, t.m); } },
+  C00158_MB: { onReveal(ctx) { ctx.api.chooseAndApply(ctx, ctx.api.anyOtherCells(ctx), (c, t) => c.api.silence(c, t.m), { throughCombat: true }); } },
 
   // Pied Piper — "On Reveal: Summon a random character from the opponent's deck here, on your side."
   C00281_MB: { onReveal(ctx) { ctx.api.summonFromEnemyDeck(ctx); } },
