@@ -1,28 +1,28 @@
 # Origins TCG — card EV (sim-derived tier list)
 
-_1956 iterations, greedy agent, field 14. EV = average win-rate delta of running the card vs a random replacement. Caveats: EV is CONTEXT-FREE so it UNDER-rates combo pieces (Don Quixote etc. — those need pair-EV), it's agent-dependent (greedy favours stats/tempo), and noisy. Directional, not gospel._
+_3734 iterations, greedy agent, field 14. EV = average win-rate delta of running the card vs a random replacement. Caveats: EV is CONTEXT-FREE so it UNDER-rates combo pieces (Don Quixote etc. — those need pair-EV), it's agent-dependent (greedy favours stats/tempo), and noisy. Directional, not gospel._
 
 ## Legendaries
 
-**S** — Three Not So Little Pigs (+16.7%), Legion of the Dead (+12.5%), Robin Hood (+5.0%)
+**S** — Three Not So Little Pigs (+16.6%), Legion of the Dead (+12.5%), Robin Hood (+4.5%)
 
-**A** — Van Helsing (+2.8%), Queen of Hearts (+0.8%), Dracula (-0.2%)
+**A** — Van Helsing (+2.6%), Queen of Hearts (+1.2%), Dracula (-0.0%)
 
-**B** — Beowulf (-1.3%), Wicked Stepmother (-2.6%), King Arthur (-3.4%)
+**B** — Beowulf (-1.6%), Wicked Stepmother (-2.2%), King Arthur (-3.5%)
 
-**C** — Dorothy (-5.0%), Phantom of the Opera (-5.2%), Merlin (-5.4%)
+**C** — Dorothy (-5.0%), Merlin (-5.1%), Phantom of the Opera (-5.2%)
 
-**D** — Cinderella (-5.5%), Dr. Frank (-5.6%), Mulan (-6.3%)
+**D** — Dr. Frank (-5.5%), Cinderella (-5.6%), Mulan (-6.3%)
 
 ## Non-legendary cards
 
-**S** — Count Orlok (+8.3%), Jabberwock (+7.4%), Cockatrice (+6.5%), Paul Bunyan (+5.4%), Baloo (+5.3%), Buffalo Bill (+5.3%), White Queen (+4.9%), Don Quixote (+4.7%), Bridge Troll (+4.6%), Impundulu (+4.5%), The Green Knight (+4.0%), Toto (+3.9%), Asanbosam (+3.9%), Bass Reeves (+3.8%), Christopher Robin (+3.8%), Grendel (+3.7%), Bandersnatch (+3.7%), Quasimodo (+3.5%), Eeyore (+3.4%), Boitata (+3.4%), Reinforcements (+3.3%), Fairy Godmother (+2.9%), Wicked Stepsisters (+2.9%), Little John (+2.9%), Huntsman (+2.9%), Balor (+2.9%), Franken Bride (+2.9%), Esmeralda (+2.8%), Li'l Billy Goat Gruff (+2.7%), Ellen Trechend (+2.5%)
+**S** — Count Orlok (+8.0%), Jabberwock (+7.6%), Cockatrice (+6.6%), Baloo (+5.3%), Buffalo Bill (+5.0%), Paul Bunyan (+4.9%), White Queen (+4.8%), Don Quixote (+4.7%), Bridge Troll (+4.4%), Impundulu (+4.3%), Asanbosam (+4.2%), Toto (+4.2%), The Green Knight (+4.1%), Bandersnatch (+3.7%), Grendel (+3.6%), Quasimodo (+3.5%), Bass Reeves (+3.5%), Christopher Robin (+3.5%), Eeyore (+3.3%), Balor (+3.2%), Boitata (+3.2%), Reinforcements (+3.2%), Franken Bride (+3.1%), Little John (+3.1%), Wicked Stepsisters (+2.9%), Fairy Godmother (+2.9%), Esmeralda (+2.8%), Huntsman (+2.8%), Lancelot (+2.4%), Li'l Billy Goat Gruff (+2.4%)
 
-**A** — Lancelot (+2.4%), Blue Knight (+2.4%), Baby Bear (+2.2%), Old MacDonald (+2.0%), Humpty (+2.0%), Galahad (+2.0%), Big Bad Wolf (+2.0%), Billy (+1.9%), Three Blind Mice (+1.9%), Beast (+1.8%), Mowgli (+1.8%), Jekyll (+1.8%), Gargoyle (+1.8%), Frank's Monster (+1.6%), Hare (+1.6%), Card Soldier (+1.5%), Banshee (+1.4%), Piglet (+1.4%), Scarecrow (+1.4%), Baba Yaga (+1.3%), Guy of Gisborne (+1.3%), Huck Finn (+1.2%), Watson (+1.2%), Magic Carpet (+1.1%), Queen Guinevere (+1.0%), Koschei (+0.9%), Frog Prince (+0.8%), El Charro Negro (+0.8%), Jack (+0.7%), Roo (+0.7%)
+**A** — Blue Knight (+2.4%), Mowgli (+2.4%), Beast (+2.2%), Humpty (+2.1%), Big Bad Wolf (+2.1%), Galahad (+2.1%), Baby Bear (+2.0%), Frank's Monster (+2.0%), Old MacDonald (+2.0%), Three Blind Mice (+1.9%), Billy (+1.9%), Ellen Trechend (+1.8%), Watson (+1.7%), Gargoyle (+1.7%), Jekyll (+1.6%), Hare (+1.5%), Scarecrow (+1.4%), Banshee (+1.3%), Card Soldier (+1.3%), Piglet (+1.3%), Baba Yaga (+1.2%), Guy of Gisborne (+1.2%), Magic Carpet (+1.2%), Huck Finn (+1.1%), Queen Guinevere (+1.0%), Frog Prince (+1.0%), Koschei (+0.9%), El Charro Negro (+0.8%), Red Knight (+0.7%), Shahrazad (+0.7%)
 
-**B** — Cowardly Lion (+0.7%), Bullseye (+0.7%), Puck (+0.7%), Red Knight (+0.5%), Dark Omen (+0.5%), Shahrazad (+0.4%), Davy Crockett (+0.4%), Queen of the Night (+0.4%), Bigfoot (+0.3%), King Shahryar (+0.2%), Marian (+0.0%), Rumple (+0.0%), Heroic Charge (+0.0%), Eeyore's Tail (-0.0%), Morgiana (-0.0%), Lady of the Lake (-0.1%), Pied Piper (-0.1%), Wicked Witch of the West (-0.1%), Musketeer (-0.1%), Tweedledum (-0.1%), Blow the House Down (-0.2%), Rain of Arrows (-0.2%), Thumbelina (-0.2%), Imhotep (-0.2%), Aladdin (-0.3%), Stroke of Midnight (-0.4%), Jack-in-the-Box (-0.4%), Sinbad (-0.5%), Itsy Bitsy Spider (-0.5%), Prince Charming (-0.5%)
+**B** — Puck (+0.6%), Cowardly Lion (+0.6%), Jack (+0.6%), Dark Omen (+0.5%), King Shahryar (+0.5%), Roo (+0.4%), Queen of the Night (+0.4%), Bullseye (+0.3%), Bigfoot (+0.3%), Davy Crockett (+0.3%), Pied Piper (+0.2%), Wicked Witch of the West (+0.2%), Heroic Charge (+0.1%), Musketeer (+0.1%), Rumple (+0.1%), Tweedledum (+0.0%), Morgiana (+0.0%), Imhotep (-0.1%), Marian (-0.2%), Lady of the Lake (-0.2%), Thumbelina (-0.2%), Blow the House Down (-0.3%), Aladdin (-0.4%), Rain of Arrows (-0.4%), Prince Charming (-0.5%), Sinbad (-0.5%), Mothman (-0.5%), Eeyore's Tail (-0.5%), Little Miss Muffet (-0.6%), Stroke of Midnight (-0.6%)
 
-**C** — Mothman (-0.6%), Little Miss Muffet (-0.7%), Forbidden Knowledge (-0.9%), Necromancer (-0.9%), Three Musketeers (-0.9%), Bagheera (-1.0%), Mind Palace (-1.0%), Tin Woodman (-1.1%), Kanga (-1.2%), Barry (-1.2%), Golden Egg (-1.3%), Captain Ahab (-1.3%), Butch Cassidy (-1.3%), Underworld Flare (-1.4%), Shield Maiden (-1.4%), Sorcerer's Apprentice (-1.4%), Sandman (-1.4%), Jill (-1.5%), Searing Light (-1.5%), Mary (-1.5%), Ali Baba (-1.5%), Pegasus (-1.7%), Obliterate (-1.8%), Phuong Hoang (-1.8%), Flying Monkey (-1.9%), Black Knight (-1.9%), Axe Throw (-2.0%), Slime (-2.1%), Lightning Strike (-2.4%), Mummy (-2.5%)
+**C** — Itsy Bitsy Spider (-0.6%), Necromancer (-0.6%), Tin Woodman (-0.7%), Barry (-0.8%), Forbidden Knowledge (-0.8%), Jack-in-the-Box (-0.9%), Three Musketeers (-0.9%), Mind Palace (-1.0%), Golden Egg (-1.0%), Jill (-1.1%), Butch Cassidy (-1.1%), Captain Ahab (-1.2%), Sorcerer's Apprentice (-1.3%), Searing Light (-1.3%), Sandman (-1.5%), Flying Monkey (-1.5%), Shield Maiden (-1.5%), Kanga (-1.6%), Mary (-1.6%), Pegasus (-1.6%), Bagheera (-1.6%), Ali Baba (-1.7%), Axe Throw (-1.7%), Phuong Hoang (-1.7%), Underworld Flare (-1.9%), Obliterate (-2.0%), Lightning Strike (-2.0%), Black Knight (-2.1%), Glinda (-2.1%), Morgan le Fay (-2.2%)
 
-**D** — Glinda (-2.5%), Bell Witch (-2.5%), Morgan le Fay (-2.5%), Animate Object (-2.7%), Beauty (-3.0%), Burning Oil (-3.1%), Tigger (-3.2%), First Aid (-3.3%), Ugly Duckling (-3.4%), Sherlock (-3.5%), Magic Lamp (-3.6%), Moriarty (-3.8%), Basilisk (-4.0%), Dragon's Breath (-4.4%), Boogeyman (-4.8%), Glass Slipper (-4.9%), Doppelganger (-5.1%), En Passant (-5.2%), Trash for Treasure (-5.2%), Twister Toss (-5.2%), Defense Matrix (-5.2%), It's Alive (-5.6%), Freeze! (-5.7%), Poison Apple (-5.7%), Genie (-6.3%), Merlin's Prophecy (-6.6%), Piggy Bank (-6.7%), Spellbook (-6.9%)
+**D** — Mummy (-2.3%), Slime (-2.3%), Bell Witch (-2.8%), Animate Object (-2.8%), Beauty (-3.1%), Ugly Duckling (-3.2%), First Aid (-3.2%), Tigger (-3.3%), Sherlock (-3.3%), Burning Oil (-3.5%), Moriarty (-3.6%), Basilisk (-3.7%), Magic Lamp (-3.7%), Dragon's Breath (-4.5%), Boogeyman (-4.8%), Doppelganger (-5.0%), En Passant (-5.0%), Trash for Treasure (-5.1%), Glass Slipper (-5.2%), Twister Toss (-5.5%), It's Alive (-5.5%), Defense Matrix (-5.5%), Poison Apple (-5.6%), Freeze! (-5.9%), Genie (-5.9%), Piggy Bank (-6.4%), Merlin's Prophecy (-6.6%), Spellbook (-6.7%)
 
