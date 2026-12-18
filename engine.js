@@ -859,24 +859,28 @@ const codeNum = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 
 // exactly what the lookahead captures, so the agent picks the situationally-right tool instead of a dice roll.
 function _applyTool(cg, pid, o) {
   const cctx = { g: cg, pid, api, rng: cg.rng, lane: o.lane, slot: o.slot };
-  if (o.barrier) { api.dealTo(cctx, { barrier: true, pid: 1 - pid, lane: o.lane }, 1); return; }
-  const m = cg.board[o.lane][1 - pid][o.slot];
+  if (o.barrier) { api.dealTo(cctx, { barrier: true, pid: o.tpid, lane: o.lane }, 1); return; }
+  const m = cg.board[o.lane][o.tpid][o.slot];
   if (!m) return;
   if (o.tool === 'GARLIC') api.stun(cctx, m);
   else if (o.tool === 'HOLYWATER') api.silence(cctx, m);
-  else if (o.tool === 'SILVERBULLET') api.dealTo(cctx, { lane: o.lane, slot: o.slot, pid: 1 - pid, m }, 1);
-  else if (o.tool === 'WOODENSTAKE') api.destroyAt(cctx, { lane: o.lane, slot: o.slot, pid: 1 - pid });
+  else if (o.tool === 'SILVERBULLET') api.dealTo(cctx, { lane: o.lane, slot: o.slot, pid: o.tpid, m }, 1);
+  else if (o.tool === 'WOODENSTAKE') api.destroyAt(cctx, { lane: o.lane, slot: o.slot, pid: o.tpid });
 }
 function _bestToolPlay(ctx) {
   const g = ctx.g, pid = ctx.pid;
   const opts = [];
-  for (const c of cellsOf(g, 1 - pid)) {
-    opts.push({ tool: 'GARLIC', lane: c.lane, slot: c.slot });       // stun: deny a swing
-    opts.push({ tool: 'HOLYWATER', lane: c.lane, slot: c.slot });    // silence: kill an ability/aura
-    opts.push({ tool: 'SILVERBULLET', lane: c.lane, slot: c.slot }); // 1 dmg: finish a 1-health / soften
-    if (c.m.health < c.m.maxHealth) opts.push({ tool: 'WOODENSTAKE', lane: c.lane, slot: c.slot }); // destroy a damaged body
+  // "ANY character" — enemy AND own: the lookahead rejects bad self-targets, but keeps the real lines
+  // (e.g. Wooden Stake your own damaged body to trigger its On Death; silence a hexed ally).
+  for (const tpid of [1 - pid, pid]) {
+    for (const c of cellsOf(g, tpid)) {
+      opts.push({ tool: 'GARLIC', tpid, lane: c.lane, slot: c.slot });       // stun: deny a swing
+      opts.push({ tool: 'HOLYWATER', tpid, lane: c.lane, slot: c.slot });    // silence: kill an ability/aura
+      opts.push({ tool: 'SILVERBULLET', tpid, lane: c.lane, slot: c.slot }); // 1 dmg: finish a 1-health / soften / pop a shield
+      if (c.m.health < c.m.maxHealth) opts.push({ tool: 'WOODENSTAKE', tpid, lane: c.lane, slot: c.slot }); // destroy a damaged body
+    }
   }
-  for (let l = 0; l < LANES; l++) opts.push({ tool: 'SILVERBULLET', barrier: true, lane: l });        // chip/finish an enemy barrier
+  for (let l = 0; l < LANES; l++) opts.push({ tool: 'SILVERBULLET', barrier: true, tpid: 1 - pid, lane: l }); // chip/finish an enemy barrier
   if (!opts.length) return null;
   let best = opts[0], bestV = -Infinity;
   for (const o of opts) {
@@ -908,6 +912,14 @@ function synergy() {
 }
 // value a spell by its ACTUAL effect: cast it on a clone (fresh rng → doesn't touch the real game) and measure the board delta
 function spellValue(g, pid, card) {
+  // Van Helsing's Tools: its value to the PLAY decision must also be judged THROUGH combat — otherwise a
+  // stun/silence pick looks worthless to greedy (static boardValue is blind to it) and the agent never plays
+  // Tools in exactly the situations the toolkit is for. Marginal value = best-tool-through-combat vs no-tool.
+  if (card.code === 'TOOLS') {
+    const base = cloneGame(g); try { combatPhase(base); } catch { /* scoring only */ }
+    const withT = cloneGame(g); try { _bestToolPlay({ g: withT, pid, api, rng: withT.rng }); combatPhase(withT); } catch { /* scoring only */ }
+    return boardValue(withT, pid) - boardValue(base, pid);
+  }
   const before = boardValue(g, pid);
   const c = cloneGame(g);
   c.rng = makeRng(((g.round * 131 + pid * 7 + (card.mana || 0) * 17 + codeNum(card.code)) >>> 0) || 1);

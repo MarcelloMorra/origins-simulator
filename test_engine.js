@@ -1110,6 +1110,13 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
   g = game();
   r = E.api.bestToolPlay({ g, pid: 0, api: E.api, rng: g.rng });
   ok(r && r.tool === 'SILVERBULLET' && r.barrier, 'J3: nessun nemico → chip sulla barriera');
+  // J4: the PLAY decision is combat-aware → greedy actually PLAYS Tools when the best use is a stun
+  //     (without this, static boardValue rates a stun ~0 and greedy passes — the chooser fix would be moot)
+  g = game();
+  put(g, 1, 0, 0, m(6, 6)); put(g, 0, 0, 0, m(2, 2));
+  g.players[0].hand = [{ code: 'TOOLS', name: "Van Helsing's Tools", mana: 0, type: 'Spell' }];
+  g.players[0].mana = 10;
+  ok(E.greedyAgent(g, 0) !== null, 'J4: greedy gioca i Tools quando il miglior uso è uno stun');
 })();
 
 console.log(`\n${pass} passati, ${fail} falliti`);
