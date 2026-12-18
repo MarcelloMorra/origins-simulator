@@ -144,15 +144,15 @@ const ranked = entries.filter((e) => e.wr != null).sort((a, b) => b.wr - a.wr);
 // ── Phase C: the MCTS SCHOOL — take the top candidates and EVOLVE them under MCTS (mutate + keep if the
 //    MCTS win-rate vs the field improves). This is discovery piloted by the smart agent, on a small set. ──
 console.log('Phase C: MCTS school (evolve top candidates under MCTS)…');
-const SCHOOL_N = 5, PASSES = 8;   // cheaper school (fewer passes) so more candidates get schooled → a real multi-deck Phase-D tournament
+const SCHOOL_N = 8, PASSES = 8;   // school the top 8 (buffer above the top-6 tournament) — fills the budget instead of wasting it
 const refinements = [];
 for (const e of ranked.slice(0, SCHOOL_N)) {
-  if (left() < BUDGET * 0.22) break;   // reserve ~22% of the budget for the (now 6-game) Phase D final tournament
+  if (left() < BUDGET * 0.10) break;   // reserve only ~10% for Phase D (the top-6 tournament is cheap) — was 22%, which wasted ~17% idle at the end
   let cur = { normals: e.g.normals.slice(), legend: e.g.legend };
   const fieldG = ranked.slice(0, 8).filter((o) => o !== e).map((o) => toDeck(o.g)); // school vs the strongest 8 (cheaper + more relevant)
   const fit = (g) => winrate(toDeck(g), fieldG, [mcts, mcts], 2, 5);   // 2 games → school keeps real improvements, not 1-game luck
   let cf = fit(cur); const sf = cf; const swaps = [];
-  for (let it = 0; it < PASSES && left() > BUDGET * 0.22; it++) {
+  for (let it = 0; it < PASSES && left() > BUDGET * 0.10; it++) {
     const slot = Math.floor(rng() * 13); const have = new Set(cur.normals); let best = null, bf = cf, desc = null;
     for (let c = 0; c < 5; c++) { const cand = { normals: cur.normals.slice(), legend: cur.legend }; let o, i2; if (slot === 12) { let l; do { l = pick(LEGENDS).code; } while (l === cur.legend); o = cardName(cur.legend); i2 = cardName(l); cand.legend = l; } else { let nc; do { nc = pick(NORMALS).code; } while (have.has(nc)); o = cardName(cur.normals[slot]); i2 = cardName(nc); cand.normals[slot] = nc; } const f = fit(cand); if (f > bf) { bf = f; best = cand; desc = `${o} → ${i2}`; } }
     if (best) { cur = best; cf = bf; swaps.push(desc); }
@@ -160,16 +160,20 @@ for (const e of ranked.slice(0, SCHOOL_N)) {
   refinements.push({ name: e.name, from: sf, to: cf, swaps, g: cur });
 }
 
-// ── Phase D: FINAL MCTS tournament among the schooled decks (bigger sample) → crown the champion ──
-console.log('Phase D: final MCTS tournament…');
+// ── Phase D: FINAL MCTS tournament over the TOP-N of the broad ranking — ALWAYS multi-deck, decoupled from the
+//    school budget (school is just a bonus). Uses a deck's schooled version if Phase C improved it, else its ranked form. ──
+console.log('Phase D: final MCTS tournament (top of the broad ranking)…');
+const TOURNEY_N = 6;
+const schooledByName = new Map(refinements.map((r) => [r.name, r]));
+const contenders = ranked.slice(0, TOURNEY_N).map((e) => { const s = schooledByName.get(e.name); return { name: e.name, g: s ? s.g : e.g, from: s ? s.from : null, to: s ? s.to : null, swaps: s ? s.swaps : [] }; });
 let finalRank = [];
-if (refinements.length && left() > BUDGET * 0.03) {
-  const decks = refinements.map((r) => toDeck(r.g));
-  for (let i = 0; i < refinements.length; i++) {
+if (contenders.length && left() > BUDGET * 0.03) {
+  const decks = contenders.map((c) => toDeck(c.g));
+  for (let i = 0; i < contenders.length; i++) {
     if (left() < BUDGET * 0.01) break;
     const opp = decks.filter((_, j) => j !== i);
-    const w = opp.length ? winrate(decks[i], opp, [mcts, mcts], 6, 313) : refinements[i].to; // 6 games/pairing/seat → the headline verdict is now trustworthy (was 3, too noisy: 100%-school→40%-tourney swings)
-    finalRank.push({ ...refinements[i], champWr: w });
+    const w = opp.length ? winrate(decks[i], opp, [mcts, mcts], 8, 313) : (contenders[i].to || 0); // 8 games/pairing/seat (more matches → less noise on the headline verdict)
+    finalRank.push({ ...contenders[i], champWr: w });
   }
   finalRank.sort((a, b) => b.champWr - a.champWr);
 }
@@ -185,9 +189,9 @@ const pct = (x) => (100 * x).toFixed(0) + '%';
 let md = `# Origins TCG — deck grind results\n\n`;
 md += `_Run #${runs} · ${totalGens} cumulative generations across ${ISLANDS} independent islands. Judged under the MCTS agent (rollouts=${ROLL}). Caveats: the agent is heuristic (not perfect play), small-sample noise, and the real meta shifts each game patch — treat as directional._\n\n`;
 if (finalRank.length) {
-  md += `## 🏆 Final MCTS verdict (schooled champions, ${finalRank.length}-deck tournament, 6 games/pairing/seat)\n\n`;
+  md += `## 🏆 Final MCTS verdict (${finalRank.length}-deck tournament of the top ranked decks, 8 games/pairing/seat)\n\n`;
   for (const r of finalRank) {
-    md += `### ${pct(r.champWr)} — ${cardName(r.g.legend)}  _(from ${r.name}, ${pct(r.from)}→${pct(r.to)} in school)_\n`;
+    md += `### ${pct(r.champWr)} — ${cardName(r.g.legend)}  _(${r.name}${r.swaps.length ? `, schooled ${pct(r.from)}→${pct(r.to)}` : ''})_\n`;
     md += `${r.g.normals.map(cardName).sort().join(', ')}\n`;
     if (r.swaps.length) md += `_school swaps: ${r.swaps.join('; ')}_\n`;
     md += `\n`;
