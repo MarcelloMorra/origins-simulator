@@ -545,11 +545,11 @@ function cellsOf(g, pid) {
   for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) { const m = g.board[l][pid][s]; if (m && m.health > 0) out.push({ lane: l, slot: s, pid, m }); }
   return out;
 }
-function allyHasCode(g, pid, code) { for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) { const m = g.board[l][pid][s]; if (m && m.health > 0 && m.code === code) return true; } return false; }
-function anyAlive(g, code) { for (let l = 0; l < LANES; l++) for (let p = 0; p < 2; p++) for (let s = 0; s < SLOTS; s++) { const m = g.board[l][p][s]; if (m && m.health > 0 && m.code === code) return true; } return false; }
-function anyAlivePid(g, pid, code) { for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) { const m = g.board[l][pid][s]; if (m && m.health > 0 && m.code === code) return true; } return false; }
-function laneHasCode(g, lane, code) { for (let p = 0; p < 2; p++) for (let s = 0; s < SLOTS; s++) { const m = g.board[lane][p][s]; if (m && m.health > 0 && m.code === code) return true; } return false; }
-function laneHasCodePid(g, lane, pid, code) { for (let s = 0; s < SLOTS; s++) { const m = g.board[lane][pid][s]; if (m && m.health > 0 && m.code === code) return true; } return false; }
+function allyHasCode(g, pid, code) { for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) { const m = g.board[l][pid][s]; if (m && m.health > 0 && !m.silenced && m.code === code) return true; } return false; }
+function anyAlive(g, code) { for (let l = 0; l < LANES; l++) for (let p = 0; p < 2; p++) for (let s = 0; s < SLOTS; s++) { const m = g.board[l][p][s]; if (m && m.health > 0 && !m.silenced && m.code === code) return true; } return false; }
+function anyAlivePid(g, pid, code) { for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) { const m = g.board[l][pid][s]; if (m && m.health > 0 && !m.silenced && m.code === code) return true; } return false; }
+function laneHasCode(g, lane, code) { for (let p = 0; p < 2; p++) for (let s = 0; s < SLOTS; s++) { const m = g.board[lane][p][s]; if (m && m.health > 0 && !m.silenced && m.code === code) return true; } return false; }
+function laneHasCodePid(g, lane, pid, code) { for (let s = 0; s < SLOTS; s++) { const m = g.board[lane][pid][s]; if (m && m.health > 0 && !m.silenced && m.code === code) return true; } return false; }
 
 function fire(g, pid, lane, slot, trigger) {
   const m = g.board[lane][pid][slot];

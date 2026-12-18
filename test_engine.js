@@ -1119,5 +1119,23 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
   ok(E.greedyAgent(g, 0) !== null, 'J4: greedy gioca i Tools quando il miglior uso è uno stun');
 })();
 
+// K) Holy Water (silence) disables ongoing CODE-checked auras — e.g. Count Orlok's Rebirth suppression.
+//    A silenced aura-source must stop counting (anyAlive/laneHasCode now skip silenced minions).
+(() => {
+  function rebirthSurvives(silenceOrlok) {
+    const g = game();
+    const mine = m(1, 1); mine.kw = new Set(['Rebirth']); put(g, 0, 0, 0, mine); // 1/1 Rebirth, dies this combat
+    put(g, 1, 0, 0, m(3, 3));                                                      // enemy across kills it
+    const orlok = E.mkMinion({ code: 'C00262_MB', name: 'Count Orlok', power: 3, health: 3, keywords: [], ability: '' });
+    if (silenceOrlok) orlok.silenced = true;
+    put(g, 1, 1, 0, orlok);                                                        // Orlok elsewhere
+    E.combatPhase(g);
+    const after = at(g, 0, 0, 0);
+    return after && after.health === 1; // revived in place at 1
+  }
+  ok(!rebirthSurvives(false), 'K1: Orlok attivo → Rebirth soppresso (il minion muore)');
+  ok(rebirthSurvives(true), 'K2: Orlok silenziato (Holy Water) → aura spenta, Rebirth funziona');
+})();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);
