@@ -20,6 +20,11 @@ on:
 permissions:
   contents: write
 
+# Serialize: a scheduled/re-triggered run queues behind an in-flight one (they share card_ev.json/pair_ev.json).
+concurrency:
+  group: card-ev
+  cancel-in-progress: false
+
 jobs:
   cardev:
     runs-on: ubuntu-latest
