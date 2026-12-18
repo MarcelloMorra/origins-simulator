@@ -30,9 +30,9 @@ jobs:
         with:
           node-version: '20'
       - name: Run card EV
-        run: node cardev.js "${{ github.event.inputs.budget || '3600' }}" "${{ github.event.inputs.field || '14' }}"
+        run: node cardev.js "${{ github.event.inputs.budget || '2700' }}" "${{ github.event.inputs.field || '14' }}"
       - name: Run synergy analyzer (pair interaction)
-        run: node pairev.js "${{ github.event.inputs.budget || '3600' }}" 48 10
+        run: node pairev.js "${{ github.event.inputs.budget || '2700' }}" 48 10
       - name: Commit results (accumulates across runs, conflict-proof)
         run: |
           git config user.name "origins-cardev-bot"
