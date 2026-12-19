@@ -3,54 +3,54 @@
     "name": "Island 1",
     "legend": "Three Not So Little Pigs",
     "cards": [
-      "Bigfoot",
-      "Black Knight",
+      "Aladdin",
       "Count Orlok",
-      "Don Quixote",
+      "Davy Crockett",
       "Fairy Godmother",
       "Galahad",
-      "Impundulu",
-      "Magic Carpet",
-      "Morgan le Fay",
-      "Obliterate",
+      "It's Alive",
+      "Lady of the Lake",
+      "Marian",
+      "Quasimodo",
       "Queen of the Night",
-      "White Queen"
+      "Reinforcements",
+      "Tin Woodman"
     ]
   },
   {
     "name": "Island 2",
-    "legend": "Three Not So Little Pigs",
+    "legend": "Legion of the Dead",
     "cards": [
-      "Bass Reeves",
-      "Beast",
-      "Big Bad Wolf",
-      "Don Quixote",
-      "Humpty",
-      "Huntsman",
+      "Bandersnatch",
+      "Blow the House Down",
+      "Esmeralda",
+      "Frank's Monster",
+      "Franken Bride",
+      "Jabberwock",
       "Jekyll",
+      "Kanga",
       "Lightning Strike",
-      "Mothman",
-      "Stroke of Midnight",
-      "Thumbelina",
+      "Three Blind Mice",
+      "Watson",
       "White Queen"
     ]
   },
   {
     "name": "Island 3",
-    "legend": "Three Not So Little Pigs",
+    "legend": "Van Helsing",
     "cards": [
+      "Baloo",
+      "Beast",
       "Count Orlok",
-      "Ellen Trechend",
-      "Galahad",
+      "El Charro Negro",
       "Guy of Gisborne",
-      "Huck Finn",
-      "King Shahryar",
+      "Jack",
       "Phuong Hoang",
+      "Pied Piper",
       "Reinforcements",
-      "Stroke of Midnight",
-      "Three Blind Mice",
-      "Thumbelina",
-      "Trash for Treasure"
+      "Shahrazad",
+      "The Green Knight",
+      "Twister Toss"
     ]
   }
 ]
