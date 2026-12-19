@@ -1,10 +1,11 @@
 # Origins TCG — synergy analyzer (2-card interaction)
 
-_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 38867 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
+_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 44772 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
 
 ## Top combos (positive interaction)
 
 - Red Knight + Eeyore  (+24.4%, n=9)
+- Tin Woodman + Phuong Hoang  (+20.8%, n=6)
 - Twister Toss + Mary  (+19.2%, n=6)
 - Itsy Bitsy Spider + Blue Knight  (+18.8%, n=8)
 - Poison Apple + Mothman  (+18.0%, n=10)
@@ -14,26 +15,25 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Humpty + Buffalo Bill  (+15.8%, n=12)
 - Impundulu + Mothman  (+15.7%, n=7)
 - Tweedledum + Paul Bunyan  (+15.0%, n=6)
-- Lightning Strike + Quasimodo  (+15.0%, n=6)
 - Reinforcements + Balor  (+14.5%, n=11)
 - Prince Charming + Impundulu  (+14.4%, n=8)
 - Trash for Treasure + Christopher Robin  (+14.4%, n=8)
 - Prince Charming + Forbidden Knowledge  (+14.2%, n=6)
 - Magic Carpet + Queen of the Night  (+14.2%, n=6)
 - Big Bad Wolf + Fairy Godmother  (+13.9%, n=9)
-- Twister Toss + Baloo  (+13.9%, n=9)
+- Lady of the Lake + Pied Piper  (+13.6%, n=7)
 - Galahad + Sorcerer's Apprentice  (+13.3%, n=6)
-- Mummy + Grendel  (+13.1%, n=8)
+- Lightning Strike + Esmeralda  (+13.3%, n=6)
 
 ## Strongest anti-synergies (negative interaction)
 
 - Big Bad Wolf + Trash for Treasure  (-22.8%, n=9)
+- Tin Woodman + Bridge Troll  (-18.3%, n=6)
 - Bandersnatch + Thumbelina  (-18.3%, n=6)
 - Pegasus + Impundulu  (-17.9%, n=7)
 - Watson + Rain of Arrows  (-17.5%, n=8)
-- Esmeralda + Lady of the Lake  (-16.4%, n=7)
 - Freeze! + Baloo  (-16.4%, n=11)
 - King Shahryar + Blue Knight  (-16.0%, n=10)
 - Bridge Troll + Queen of the Night  (-15.0%, n=6)
 - Rain of Arrows + Glass Slipper  (-15.0%, n=6)
-- Mothman + Ellen Trechend  (-15.0%, n=6)
+- Fairy Godmother + El Charro Negro  (-15.0%, n=9)
