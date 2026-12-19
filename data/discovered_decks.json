@@ -3,18 +3,18 @@
     "name": "Island 1",
     "legend": "Three Not So Little Pigs",
     "cards": [
+      "Bagheera",
       "Balor",
-      "Blue Knight",
+      "Bridge Troll",
       "Buffalo Bill",
-      "Card Soldier",
-      "Don Quixote",
-      "El Charro Negro",
-      "Itsy Bitsy Spider",
-      "Li'l Billy Goat Gruff",
+      "Burning Oil",
+      "Cockatrice",
+      "Frog Prince",
+      "Humpty",
+      "Jack",
       "Magic Carpet",
-      "Mary",
-      "Old MacDonald",
-      "Prince Charming"
+      "Rain of Arrows",
+      "Red Knight"
     ]
   },
   {
@@ -40,17 +40,17 @@
     "legend": "Legion of the Dead",
     "cards": [
       "Ali Baba",
-      "Bagheera",
-      "Big Bad Wolf",
-      "Blue Knight",
-      "Boitata",
-      "Bridge Troll",
-      "Butch Cassidy",
+      "Bell Witch",
+      "Buffalo Bill",
       "Count Orlok",
-      "Forbidden Knowledge",
-      "Freeze!",
-      "Jekyll",
-      "Stroke of Midnight"
+      "Don Quixote",
+      "First Aid",
+      "Gargoyle",
+      "Mowgli",
+      "The Green Knight",
+      "Tweedledum",
+      "Watson",
+      "Wicked Stepsisters"
     ]
   }
 ]
