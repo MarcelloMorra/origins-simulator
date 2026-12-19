@@ -38,6 +38,11 @@ const pick = (a) => a[Math.floor(rng() * a.length)];
 
 const metaGenome = (d) => ({ normals: d.cards.map((n) => byName.get(norm(n)).code), legend: byName.get(norm(d.legend)).code, name: d.name });
 const META_G = META.map(metaGenome);
+// Island ANCHORS: lock each island to a fixed legendary so islands can't all converge to the dominant one
+// (Pigs) — guarantees distinct archetypes (best Pigs vs best Legion vs best Van Helsing control). null = free.
+const ANCHOR_NAMES = ['Three Not So Little Pigs', 'Legion of the Dead', 'Van Helsing'];
+const ANCHORS = ANCHOR_NAMES.map((n) => { const c = byName.get(norm(n)); return c ? c.code : null; });
+const anchorFor = (i) => ANCHORS[i] || null;
 function randomGenome() { const s = new Set(), n = []; while (n.length < 12) { const c = pick(NORMALS).code; if (!s.has(c)) { s.add(c); n.push(c); } } return { normals: n, legend: pick(LEGENDS).code }; }
 function mutate(g) { const x = { normals: g.normals.slice(), legend: g.legend }; if (rng() < 0.15) { let l; do { l = pick(LEGENDS).code; } while (l === x.legend); x.legend = l; } else { const i = Math.floor(rng() * 12), h = new Set(x.normals); let c; do { c = pick(NORMALS).code; } while (h.has(c)); x.normals[i] = c; } return x; }
 function crossover(a, b) { const u = [...new Set([...a.normals, ...b.normals])]; for (let i = u.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [u[i], u[j]] = [u[j], u[i]]; } const n = [], s = new Set(); for (const c of u) { if (n.length >= 12) break; if (!s.has(c)) { s.add(c); n.push(c); } } while (n.length < 12) { const c = pick(NORMALS).code; if (!s.has(c)) { s.add(c); n.push(c); } } return { normals: n, legend: rng() < 0.5 ? a.legend : b.legend }; }
@@ -77,6 +82,7 @@ if (!(prev && prev.islands) && prev && prev.population) { islands[0].pop = prev.
 const META_PER = Math.max(2, Math.floor(META_G.length / ISLANDS));
 islands.forEach((isl, i) => {
   if (!isl.seed) isl.seed = ISLAND_SEED(i);
+  isl.anchor = anchorFor(i);                          // lock this island's legendary (null = free)
   if (!Array.isArray(isl.hof)) isl.hof = [];
   if (!isl.pop || !isl.pop.length) {                 // seed each island from a DIFFERENT slice of the meta + random → distinct basins
     reseed(isl.seed);
@@ -89,6 +95,10 @@ islands.forEach((isl, i) => {
     reseed(isl.seed + isl.pop.length);
     while (isl.pop.length < POP_SIZE) isl.pop.push(randomGenome());
   }
+  if (isl.anchor) {                                   // enforce the anchor: force every genome's legendary (re-aligns a pre-anchor converged pop) + drop off-archetype hof champs
+    isl.pop.forEach((g) => { g.legend = isl.anchor; });
+    isl.hof = isl.hof.filter((h) => h.legend === isl.anchor);
+  }
 });
 
 // ── Phase A: evolve each island INDEPENDENTLY under light-MCTS, splitting the Phase-A budget evenly ──
@@ -97,6 +107,7 @@ const PHASE_A_END = BUDGET * 0.55;                 // Phase A stops at 45% spent
 const sliceMs = (BUDGET - PHASE_A_END) / ISLANDS;  // even time slice per island
 function evolveIsland(isl, deadlineLeft) {
   reseed((isl.seed ^ (totalGens * 2654435761)) >>> 0);   // distinct, evolving-but-deterministic trajectory per island
+  const anchor = isl.anchor;
   let pop = isl.pop, hof = isl.hof, g = 0;
   while (left() > deadlineLeft) {
     const field = pop.map(toDeck).concat(hof.map(toDeck)).concat(builtMeta);   // vs OWN peers + OWN hof + shared meta benchmark
@@ -110,6 +121,7 @@ function evolveIsland(isl, deadlineLeft) {
     const tourn = () => { let b = null; for (let t = 0; t < 3; t++) { const c = pick(top); if (!b || c.f > b.f) b = c; } return b.g; };
     const next = elite.slice();
     while (next.length < pop.length) { let c = crossover(tourn(), tourn()); if (rng() < 0.7) c = mutate(c); next.push(c); }
+    if (anchor) for (const gm of next) gm.legend = anchor;   // lock the legendary → the island stays its archetype
     pop = next; g++;
   }
   isl.pop = pop; isl.hof = hof;
@@ -187,7 +199,7 @@ const cardSignal = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15).
 // ── write outputs ──
 const pct = (x) => (100 * x).toFixed(0) + '%';
 let md = `# Origins TCG — deck grind results\n\n`;
-md += `_Run #${runs} · ${totalGens} cumulative generations across ${ISLANDS} independent islands. Judged under the MCTS agent (rollouts=${ROLL}). Caveats: the agent is heuristic (not perfect play), small-sample noise, and the real meta shifts each game patch — treat as directional._\n\n`;
+md += `_Run #${runs} · ${totalGens} cumulative generations across ${ISLANDS} independent islands (anchored to distinct legendaries). Judged under the MCTS agent (rollouts=${ROLL}). Caveats: the agent is heuristic (not perfect play), small-sample noise, and the real meta shifts each game patch — treat as directional._\n\n`;
 if (finalRank.length) {
   md += `## 🏆 Final MCTS verdict (${finalRank.length}-deck tournament of the top ranked decks, 8 games/pairing/seat)\n\n`;
   for (const r of finalRank) {
