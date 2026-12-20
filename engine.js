@@ -178,7 +178,11 @@ const newRow = () => Array.from({ length: SLOTS }, () => null);
 function consumeItem(g, lane, pid, slot, m) {
   if (!g.items || !m) return;
   const it = g.items[lane][pid][slot];
-  if (it && it.type === 'Food') { m.power += 2; m.health += 2; m.maxHealth += 2; g.items[lane][pid][slot] = null; }
+  if (!it) return;
+  if (it.type === 'Food') { m.power += 2; m.health += 2; m.maxHealth += 2; }           // +2/+2 (C00206)
+  else if (it.type === 'Cookie') { m.power += 1; m.health += 1; m.maxHealth += 1; }     // +1/+1 (C00213)
+  else if (it.type === 'GoldCoin') { g.players[pid].manaBonusNext = (g.players[pid].manaBonusNext || 0) + 1; } // +1 mana next round to the owner (C00177)
+  g.items[lane][pid][slot] = null;
 }
 
 // add a card to a player's hand, enforcing the 10-card cap: a card that would overflow is discarded [Marcello 2026-12-17]
@@ -399,6 +403,7 @@ const api = {
   // Food item placement (location producers)
   putFoodAt: (ctx, pid, lane, slot) => { if (ctx.g.items && !ctx.g.items[lane][pid][slot]) ctx.g.items[lane][pid][slot] = { type: 'Food' }; }, // placed on a dying/empty space; consumed by the NEXT character to enter
   putFoodRandomInLane: (ctx, pid, lane) => { const em = []; for (let s = 0; s < SLOTS; s++) if (ctx.g.board[lane][pid][s] === null && !(ctx.g.items && ctx.g.items[lane][pid][s])) em.push(s); if (em.length) ctx.g.items[lane][pid][em[Math.floor(ctx.g.rng() * em.length)]] = { type: 'Food' }; },
+  putItemRandomInLane: (ctx, pid, lane, type) => { const em = []; for (let s = 0; s < SLOTS; s++) if (ctx.g.board[lane][pid][s] === null && !(ctx.g.items && ctx.g.items[lane][pid][s])) em.push(s); if (em.length) ctx.g.items[lane][pid][em[Math.floor(ctx.g.rng() * em.length)]] = { type }; }, // Food/Cookie/GoldCoin item onto an empty space (Treasure Trove)
   summonAtRandomInLane: (ctx, ownerPid, tok, lane) => { const empties = []; for (let s = 0; s < SLOTS; s++) if (ctx.g.board[lane][ownerPid][s] === null) empties.push([lane, s]); placeTokens(ctx.g, ownerPid, tok, empties, 1); },
   baseStats: (ctx, code) => { const c = cardByCode(code); return c ? { code, name: c.name, power: c.power, health: c.health, keywords: c.keywords } : null; }, // printed (un-buffed) stats
   // a taught spell→minion target (data/synergies.json spellOnto): the own-side cell holding the preferred target, if present
@@ -411,7 +416,7 @@ const api = {
   allCells: (ctx) => cellsOf(ctx.g, 0).concat(cellsOf(ctx.g, 1)),
   allBarriers: (ctx) => { const o = []; for (let p = 0; p < 2; p++) for (let l = 0; l < LANES; l++) o.push({ barrier: true, pid: p, lane: l }); return o; },
   dealTo: (ctx, t, dmg, src) => { if (!t) return; if (t.barrier) damageBarrier(ctx.g, t.pid, t.lane, dmg, false, null, true); else if (t.m) { if (t.m.shield) { t.m.shield = false; return; } if (src && hasKw(src, 'Deathtouch')) dmg = Math.max(dmg, t.m.health); /* Deathtouch source → ability damage is lethal (Poison Apple + Grendel/Gargoyle) */ const ln = t.lane != null ? t.lane : (findPos(ctx.g, t.m) || {}).lane; t.m.health -= dmg * laneDamageMult(ctx.g, ln); if (t.m.health > 0) { fireOn(ctx.g, t.m, 'onSurvive', {}); emit(ctx.g, 'onSurviveAny', { minion: t.m }); } } },
-  buff: (ctx, m, pw, h) => { if (m) { m.power += pw; m.health += h; m.maxHealth += h; } }, // buffs raise max too
+  buff: (ctx, m, pw, h) => { if (!m) return; let k = 1; const p = findPos(ctx.g, m); if (p && ctx.g.locations && ctx.g.locations[p.lane] && ctx.g.locations[p.lane].slug === 'the-honey-tree') k = 2; m.power += pw * k; m.health += h * k; m.maxHealth += h * k; }, // buffs raise max too; The Honey Tree doubles buffs to characters there
   giveKeyword: (ctx, m, kw) => { if (m) { m.kw.add(kw); if (kw === 'Shield') m.shield = true; } },
   destroyAll: (ctx) => { for (let p = 0; p < 2; p++) for (const c of cellsOf(ctx.g, p)) { fire(ctx.g, p, c.lane, c.slot, 'onDeath'); if (ctx.g.board[c.lane][p][c.slot] === c.m) ctx.g.board[c.lane][p][c.slot] = null; } },
   fillOwnBoard: (ctx, tok) => { const cells = []; for (let l = 0; l < LANES; l++) for (let s = 0; s < SLOTS; s++) if (ctx.g.board[l][ctx.pid][s] === null) cells.push([l, s]); placeTokens(ctx.g, ctx.pid, tok, cells, cells.length); },

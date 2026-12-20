@@ -1185,5 +1185,21 @@ const ctx0 = (g, pid = 0) => ({ g, pid, rng: g.rng });
   ok((frog.power === 5 && frog.health === 2) || (frog.power === 2 && frog.health === 5), 'N3: Frog Prince sceglie una modalità (+3⚔ oppure +3♥)');
 })();
 
+// O) Locations completed from the game data: item types (Cookie/Gold Coin) + The Honey Tree buff-doubling
+(() => {
+  // O1: Cookie item → a character entering the space gets +1/+1
+  let g = game(); g.items[0][0][0] = { type: 'Cookie' };
+  E.api.summonAt({ g, pid: 0, api: E.api, rng: g.rng }, 0, { name: 'Tok', power: 1, health: 1 }, 0, 0);
+  ok(at(g, 0, 0, 0) && at(g, 0, 0, 0).power === 2 && at(g, 0, 0, 0).health === 2, 'O1: Cookie dà +1/+1 a chi entra');
+  // O2: Gold Coin item → owner gets +1 mana next round
+  g = game(); g.items[0][0][0] = { type: 'GoldCoin' }; g.players[0].manaBonusNext = 0;
+  E.api.summonAt({ g, pid: 0, api: E.api, rng: g.rng }, 0, { name: 'Tok', power: 1, health: 1 }, 0, 0);
+  ok(g.players[0].manaBonusNext === 1, 'O2: Gold Coin dà +1 mana il round dopo');
+  // O3: The Honey Tree doubles buffs to characters there
+  g = game(); g.locations[0] = { slug: 'the-honey-tree' }; const h = m(2, 2); put(g, 0, 0, 0, h);
+  E.api.buff({ g, pid: 0, api: E.api, rng: g.rng }, h, 1, 1);
+  ok(h.power === 4 && h.health === 4, 'O3: The Honey Tree raddoppia i buff (+1/+1 → +2/+2)');
+})();
+
 console.log(`\n${pass} passati, ${fail} falliti`);
 process.exit(fail ? 1 : 0);

@@ -155,6 +155,11 @@ const LOCATIONS = {
   'snow-queens-palace': { init(ctx) { ctx.api.addToHand(ctx, 0, 'C00124_SB'); ctx.api.addToHand(ctx, 1, 'C00124_SB'); } },
   'poohs-pantry': { init(ctx) { ctx.api.addToHand(ctx, 0, 'C00085_SB'); ctx.api.addToHand(ctx, 1, 'C00085_SB'); } },
   'tornado-alley': { init(ctx) { ctx.api.addToHand(ctx, 0, 'C00061_SB'); ctx.api.addToHand(ctx, 1, 'C00061_SB'); } },
+  // ── locations completed from the game's own LocationData (2026-12-20) ──
+  'junkyard': { init(ctx) { for (let p = 0; p < 2; p++) { const c = ctx.api.handRandom(ctx, p); if (c) ctx.api.discard(ctx, p, c); } } }, // both players discard a random card
+  'hamelin': { onRoundStart(ctx) { if (ctx.g.round === 5) for (let p = 0; p < 2; p++) ctx.api.summonFromHand(ctx, p, ctx.lane); } }, // round 5: each player summons a random minion from hand here
+  'treasure-trove': { onRoundStart(ctx) { for (let p = 0; p < 2; p++) ctx.api.putItemRandomInLane(ctx, p, ctx.lane, 'GoldCoin'); } }, // each round: a Gold Coin on an empty space per player here
+  'bakery': { onBarrierDestroyed(ctx) { if (ctx.loc._done) return; ctx.loc._done = true; let i = 0; for (let l = 0; l < 3; l++) for (let p = 0; p < 2; p++) for (let s = 0; s < 3; s++) if (ctx.g.board[l][p][s] === null && !(ctx.g.items && ctx.g.items[l][p][s])) ctx.g.items[l][p][s] = { type: (i++ % 2 ? 'Cookie' : 'Food') }; } }, // first barrier destroyed here → fill empty spaces with Cookies (+1/+1) and Cakes (+2/+2)
 
   // Mirror Dimension (On Reveal ×2) & Burial Grounds (On Death ×2) handled in engine fire() — no entry.
   // treasurers-office (cost +1), drury-lane etc. handled in engine effectiveCost — no entry.
