@@ -1,0 +1,56 @@
+[
+  {
+    "name": "Island 1",
+    "legend": "Three Not So Little Pigs",
+    "cards": [
+      "Aladdin",
+      "Balor",
+      "Don Quixote",
+      "El Charro Negro",
+      "Freeze!",
+      "Heroic Charge",
+      "Jabberwock",
+      "Mowgli",
+      "Mummy",
+      "Quasimodo",
+      "Shield Maiden",
+      "Three Blind Mice"
+    ]
+  },
+  {
+    "name": "Island 2",
+    "legend": "Legion of the Dead",
+    "cards": [
+      "Bandersnatch",
+      "Cockatrice",
+      "Dark Omen",
+      "Don Quixote",
+      "Ellen Trechend",
+      "Franken Bride",
+      "Glinda",
+      "Jack",
+      "Prince Charming",
+      "Roo",
+      "Sandman",
+      "Thumbelina"
+    ]
+  },
+  {
+    "name": "Island 3",
+    "legend": "Van Helsing",
+    "cards": [
+      "Asanbosam",
+      "Baloo",
+      "Balor",
+      "Black Knight",
+      "Cockatrice",
+      "Dark Omen",
+      "Don Quixote",
+      "Magic Carpet",
+      "Morgiana",
+      "Obliterate",
+      "Stroke of Midnight",
+      "The Green Knight"
+    ]
+  }
+]
