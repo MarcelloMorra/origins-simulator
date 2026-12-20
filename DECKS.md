@@ -1,68 +1,66 @@
 # Origins TCG — deck grind results
 
-_Run #1 · 34 cumulative generations across 3 independent islands (anchored to distinct legendaries). Judged under the MCTS agent (rollouts=8). Caveats: the agent is heuristic (not perfect play), small-sample noise, and the real meta shifts each game patch — treat as directional._
+_Run #1 · 31 cumulative generations across 3 independent islands (anchored to distinct legendaries). Judged under the MCTS agent (rollouts=8). Caveats: the agent is heuristic (not perfect play), small-sample noise, and the real meta shifts each game patch — treat as directional._
 
 ## 🏆 Final MCTS verdict (6-deck tournament of the top ranked decks, 8 games/pairing/seat)
 
-### 63% — Three Not So Little Pigs  _(Pigs Tempo (CC), schooled 54%→75%)_
-Ali Baba, Bagheera, Bass Reeves, Bullseye, Christopher Robin, Dark Omen, Don Quixote, Frog Prince, Galahad, Li'l Billy Goat Gruff, Musketeer, Stroke of Midnight
-_school swaps: Red Knight → Christopher Robin; Jabberwock → Musketeer_
+### 65% — Legion of the Dead  _(Pigs Tempo (CC), schooled 61%→79%)_
+Ali Baba, Baba Yaga, Bagheera, Bass Reeves, Bullseye, Dark Omen, Don Quixote, Galahad, Jabberwock, Li'l Billy Goat Gruff, Red Knight, Stroke of Midnight
+_school swaps: Three Not So Little Pigs → Legion of the Dead; Frog Prince → Baba Yaga_
 
-### 57% — Three Not So Little Pigs  _(Pigs Aggro (CC))_
-Bullseye, Dark Omen, Don Quixote, Galahad, Jabberwock, Li'l Billy Goat Gruff, Mary, Rain of Arrows, Scarecrow, Three Blind Mice, Three Musketeers, Watson
+### 54% — Three Not So Little Pigs  _(Pigs Beatdown (CC), schooled 57%→68%)_
+Ali Baba, Axe Throw, Bagheera, Beast, Don Quixote, Grendel, Guy of Gisborne, Humpty, Itsy Bitsy Spider, Lancelot, Li'l Billy Goat Gruff, Thumbelina
+_school swaps: Bullseye → Guy of Gisborne; Bass Reeves → Grendel; Galahad → Itsy Bitsy Spider_
 
-### 48% — Three Not So Little Pigs  _(Pigs Beatdown (CC))_
-Ali Baba, Axe Throw, Bagheera, Bass Reeves, Beast, Bullseye, Don Quixote, Galahad, Humpty, Lancelot, Li'l Billy Goat Gruff, Thumbelina
+### 50% — Three Not So Little Pigs  _(Pigs Midnight (CC))_
+Balor, Boogeyman, Dark Omen, Flying Monkey, Golden Egg, Grendel, Jabberwock, Morgiana, Poison Apple, Scarecrow, Stroke of Midnight, Wicked Witch of the West
 
-### 45% — Three Not So Little Pigs  _(Island 1, schooled 39%→68%)_
-Aladdin, Balor, Don Quixote, El Charro Negro, Freeze!, Hare, Heroic Charge, Jabberwock, Mary, Mowgli, Mummy, Quasimodo
-_school swaps: Three Blind Mice → Mary; Shield Maiden → Hare_
+### 44% — Three Not So Little Pigs  _(Pigs Orlok Control (CC), schooled 21%→61%)_
+Balor, Count Orlok, Doppelganger, First Aid, Forbidden Knowledge, Gargoyle, Jabberwock, Morgiana, Moriarty, Obliterate, Rumple, Watson
+_school swaps: Blue Knight → First Aid; Boogeyman → Doppelganger_
 
-### 40% — Three Not So Little Pigs  _(Pigs Midnight (CC), schooled 54%→64%)_
-Balor, Boogeyman, Dark Omen, Flying Monkey, Golden Egg, Grendel, Morgiana, Obliterate, Poison Apple, Scarecrow, Stroke of Midnight, Wicked Witch of the West
-_school swaps: Jabberwock → Obliterate_
+### 40% — Three Not So Little Pigs  _(Pigs Aggro (CC), schooled 71%→75%)_
+Bullseye, Dark Omen, Galahad, Jabberwock, Li'l Billy Goat Gruff, Magic Lamp, Mary, Rain of Arrows, Scarecrow, Three Blind Mice, Three Musketeers, Watson
+_school swaps: Don Quixote → Magic Lamp_
 
-### 39% — Legion of the Dead  _(Legion Control (CC), schooled 36%→57%)_
-Ali Baba, Boitata, Bridge Troll, Count Orlok, Cowardly Lion, Forbidden Knowledge, Huck Finn, Jabberwock, Obliterate, Roo, Searing Light, Sherlock
-_school swaps: Bagheera → Jabberwock; El Charro Negro → Huck Finn_
+### 36% — Legion of the Dead  _(Legion Control (CC))_
+Ali Baba, Bagheera, Boitata, Bridge Troll, Count Orlok, Cowardly Lion, El Charro Negro, Forbidden Knowledge, Obliterate, Roo, Searing Light, Sherlock
 
 ## Broad ranking (win-rate vs the whole field)
 
-- **73%** — Pigs Tempo (CC)
-- **68%** — Pigs Beatdown (CC)
-- **59%** — Pigs Midnight (CC)
-- **56%** — Island 1
+- **70%** — Pigs Tempo (CC)
+- **65%** — Pigs Beatdown (CC)
+- **56%** — Pigs Aggro (CC)
+- **56%** — Pigs Orlok Control (CC)
+- **56%** — Pigs Midnight (CC)
 - **55%** — Legion Control (CC)
-- **55%** — Pigs Aggro (CC)
-- **55%** — Pigs Orlok Control (CC)
-- **52%** — Legion Midrange (CC)
-- **52%** — Island 2
+- **52%** — Island 1
 - **51%** — Legion Rumble (CC)
-- **49%** — Pigs Ramp (CC)
-- **48%** — Island 3
-- **47%** — Pigs Grendel (CC)
-- **47%** — King Arthur Midrange (CC)
-- **42%** — Legion Grendel (CC)
+- **47%** — Pigs Ramp (CC)
+- **45%** — Legion Midrange (CC)
+- **44%** — Pigs Grendel (CC)
+- **44%** — King Arthur Midrange (CC)
 - **42%** — Pigs Swarm (CC)
-- **41%** — Pigs Orlok (CC)
-- **40%** — Legion Spellbook (CC)
-- **40%** — Van Helsing Midrange (CC)
-- **34%** — Van Helsing Control (CC)
-- **33%** — Van Helsing Spellbook (CC)
-- **31%** — Dorothy Move (CC)
-- **25%** — Wicked Stepmother (CC)
+- **42%** — Van Helsing Midrange (CC)
+- **41%** — Legion Spellbook (CC)
+- **40%** — Legion Grendel (CC)
+- **38%** — Pigs Orlok (CC)
+- **35%** — Van Helsing Control (CC)
+- **33%** — Dorothy Move (CC)
+- **31%** — Van Helsing Spellbook (CC)
+- **24%** — Wicked Stepmother (CC)
 
 ## Island champions (each island evolves independently → a distinct strain)
 
 ### Island 1 — Three Not So Little Pigs
-Aladdin, Balor, Don Quixote, El Charro Negro, Freeze!, Heroic Charge, Jabberwock, Mowgli, Mummy, Quasimodo, Shield Maiden, Three Blind Mice
+Asanbosam, Bagheera, Banshee, Big Bad Wolf, Don Quixote, Grendel, Jabberwock, Old MacDonald, Rain of Arrows, The Green Knight, Three Blind Mice, Tweedledum
 
 ### Island 2 — Legion of the Dead
-Bandersnatch, Cockatrice, Dark Omen, Don Quixote, Ellen Trechend, Franken Bride, Glinda, Jack, Prince Charming, Roo, Sandman, Thumbelina
+Baba Yaga, Bridge Troll, Burning Oil, Esmeralda, Guy of Gisborne, Huck Finn, Jabberwock, King Shahryar, Little John, Paul Bunyan, Queen Guinevere, Watson
 
 ### Island 3 — Van Helsing
-Asanbosam, Baloo, Balor, Black Knight, Cockatrice, Dark Omen, Don Quixote, Magic Carpet, Morgiana, Obliterate, Stroke of Midnight, The Green Knight
+Baba Yaga, Billy, Blue Knight, Esmeralda, Fairy Godmother, Grendel, Lancelot, Paul Bunyan, Roo, Stroke of Midnight, Three Blind Mice, Trash for Treasure
 
 ## Card strength signal (appearances in the top-half decks)
 
-Don Quixote (8), Dark Omen (6), Jabberwock (5), Li'l Billy Goat Gruff (5), Obliterate (5), Bagheera (4), Bass Reeves (4), Balor (4), Count Orlok (4), Forbidden Knowledge (4), Watson (4), Ali Baba (3), Bullseye (3), Galahad (3), Stroke of Midnight (3)
+Don Quixote (6), Jabberwock (6), Bagheera (5), Dark Omen (5), Li'l Billy Goat Gruff (5), Watson (5), Obliterate (5), Bass Reeves (4), Boogeyman (4), Count Orlok (4), Forbidden Knowledge (4), Ali Baba (3), Bullseye (3), Galahad (3), Red Knight (3)

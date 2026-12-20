@@ -3,54 +3,54 @@
     "name": "Island 1",
     "legend": "Three Not So Little Pigs",
     "cards": [
-      "Aladdin",
-      "Balor",
+      "Asanbosam",
+      "Bagheera",
+      "Banshee",
+      "Big Bad Wolf",
       "Don Quixote",
-      "El Charro Negro",
-      "Freeze!",
-      "Heroic Charge",
+      "Grendel",
       "Jabberwock",
-      "Mowgli",
-      "Mummy",
-      "Quasimodo",
-      "Shield Maiden",
-      "Three Blind Mice"
+      "Old MacDonald",
+      "Rain of Arrows",
+      "The Green Knight",
+      "Three Blind Mice",
+      "Tweedledum"
     ]
   },
   {
     "name": "Island 2",
     "legend": "Legion of the Dead",
     "cards": [
-      "Bandersnatch",
-      "Cockatrice",
-      "Dark Omen",
-      "Don Quixote",
-      "Ellen Trechend",
-      "Franken Bride",
-      "Glinda",
-      "Jack",
-      "Prince Charming",
-      "Roo",
-      "Sandman",
-      "Thumbelina"
+      "Baba Yaga",
+      "Bridge Troll",
+      "Burning Oil",
+      "Esmeralda",
+      "Guy of Gisborne",
+      "Huck Finn",
+      "Jabberwock",
+      "King Shahryar",
+      "Little John",
+      "Paul Bunyan",
+      "Queen Guinevere",
+      "Watson"
     ]
   },
   {
     "name": "Island 3",
     "legend": "Van Helsing",
     "cards": [
-      "Asanbosam",
-      "Baloo",
-      "Balor",
-      "Black Knight",
-      "Cockatrice",
-      "Dark Omen",
-      "Don Quixote",
-      "Magic Carpet",
-      "Morgiana",
-      "Obliterate",
+      "Baba Yaga",
+      "Billy",
+      "Blue Knight",
+      "Esmeralda",
+      "Fairy Godmother",
+      "Grendel",
+      "Lancelot",
+      "Paul Bunyan",
+      "Roo",
       "Stroke of Midnight",
-      "The Green Knight"
+      "Three Blind Mice",
+      "Trash for Treasure"
     ]
   }
 ]
