@@ -1,57 +1,22 @@
 [
-  {
-    "name": "The Beauty & The Beast v.3",
-    "legend": "Three Not So Little Pigs",
-    "cards": ["Mummy", "Thumbelina", "Bagheera", "Humpty", "Red Knight", "Roo", "Ali Baba", "Beast", "En Passant", "Beauty", "Boitata", "Galahad"]
-  },
-  {
-    "name": "Cure Control (Van Helsing)",
-    "legend": "Van Helsing",
-    "cards": ["Ali Baba", "First Aid", "Jill", "Jekyll", "Phuong Hoang", "Searing Light", "Tin Woodman", "Boitata", "Bridge Troll", "Franken-Bride", "Rain of Arrows", "Dark Omen"]
-  },
-  {
-    "name": "EVIL (Legion/Grendel)",
-    "legend": "Legion of the Dead",
-    "cards": ["Poison Apple", "Morgiana", "Roo", "Rumple", "Golden Egg", "Imhotep", "Boogeyman", "Bridge Troll", "Grendel", "Frank's Monster", "Forbidden Knowledge", "Obliterate"]
-  },
-  {
-    "name": "Cerdis Oink (Pigs midrange)",
-    "legend": "Three Not So Little Pigs",
-    "cards": ["Stroke of Midnight", "Humpty", "Morgiana", "Roo", "Ali Baba", "Asanbosam", "En Passant", "Golden Egg", "Boogeyman", "Bigfoot", "Bridge Troll", "Paul Bunyan"]
-  },
-  {
-    "name": "Protect the Mulan",
-    "legend": "Mulan",
-    "cards": ["Defense Matrix", "Stroke of Midnight", "Bagheera", "Scarecrow", "Ali Baba", "Dark Omen", "Frog Prince", "Mary", "White Queen", "Fairy Godmother", "Galahad", "Mowgli"]
-  },
-  {
-    "name": "Zombies Are Coming",
-    "legend": "Legion of the Dead",
-    "cards": ["Roo", "Rumple", "Ali Baba", "En Passant", "Searing Light", "Count Orlok", "Jekyll", "Boitata", "Bridge Troll", "Impundulu", "Forbidden Knowledge", "Obliterate"]
-  },
-  {
-    "name": "Beowulf Ping (swarm)",
-    "legend": "Beowulf",
-    "cards": ["Bullseye", "Eeyore's Tail", "Reinforcements", "Animate Object", "Lightning Strike", "Magic Lamp", "Ali Baba", "Queen of the Night", "Slime", "Glinda", "Bell Witch", "Sorcerer's Apprentice"]
-  },
-  {
-    "name": "Dracula Discard (Harvest Bowl Top 4)",
-    "legend": "Dracula",
-    "cards": ["Ugly Duckling", "Aladdin", "Asanbosam", "Jack", "King Shahryar", "Quasimodo", "Necromancer", "Bridge Troll", "Captain Ahab", "Impundulu", "Koschei", "Underworld Flare"]
-  },
-  {
-    "name": "Legion Champion (Harvest Bowl 1st)",
-    "legend": "Legion of the Dead",
-    "cards": ["Bagheera", "Humpty", "Roo", "Rumple", "Ali Baba", "Boitata", "Bridge Troll", "Paul Bunyan", "Searing Light", "Spellbook", "Forbidden Knowledge", "Obliterate"]
-  },
-  {
-    "name": "Triple Birdies (Van Helsing midrange)",
-    "legend": "Van Helsing",
-    "cards": ["Basilisk", "Musketeer", "Roo", "Cowardly Lion", "Davy Crockett", "Golden Egg", "Phuong Hoang", "Impundulu", "Defense Matrix", "First Aid", "Lightning Strike", "Searing Light"]
-  },
-  {
-    "name": "Van Helsing Orlok Control (Marcello)",
-    "legend": "Van Helsing",
-    "cards": ["Stroke of Midnight", "Count Orlok", "Jekyll", "Pied Piper", "Glass Slipper", "Shahrazad", "Don Quixote", "Li'l Billy Goat Gruff", "Searing Light", "Tin Woodman", "Forbidden Knowledge", "Jill"]
-  }
+  { "name": "Legion Control (CC)", "legend": "Legion of the Dead", "cards": ["Ali Baba", "Bagheera", "Boitata", "Bridge Troll", "Count Orlok", "Cowardly Lion", "El Charro Negro", "Forbidden Knowledge", "Obliterate", "Roo", "Searing Light", "Sherlock"] },
+  { "name": "Legion Rumble (CC)", "legend": "Legion of the Dead", "cards": ["Boitata", "Butch Cassidy", "Count Orlok", "Dark Omen", "El Charro Negro", "Forbidden Knowledge", "Obliterate", "Roo", "Rumple", "Scarecrow", "Sherlock", "Watson"] },
+  { "name": "Legion Grendel (CC)", "legend": "Legion of the Dead", "cards": ["Barry", "Boitata", "Count Orlok", "Forbidden Knowledge", "Gargoyle", "Grendel", "Mind Palace", "Obliterate", "Poison Apple", "Scarecrow", "Shahrazad", "Tin Woodman"] },
+  { "name": "Legion Spellbook (CC)", "legend": "Legion of the Dead", "cards": ["Bagheera", "Boitata", "Count Orlok", "El Charro Negro", "Forbidden Knowledge", "Obliterate", "Prince Charming", "Roo", "Rumple", "Searing Light", "Sherlock", "Spellbook"] },
+  { "name": "Legion Midrange (CC)", "legend": "Legion of the Dead", "cards": ["Bagheera", "Bass Reeves", "Boitata", "Bridge Troll", "Count Orlok", "Don Quixote", "En Passant", "Forbidden Knowledge", "Li'l Billy Goat Gruff", "Obliterate", "Paul Bunyan", "Watson"] },
+  { "name": "Pigs Aggro (CC)", "legend": "Three Not So Little Pigs", "cards": ["Bullseye", "Dark Omen", "Don Quixote", "Galahad", "Jabberwock", "Li'l Billy Goat Gruff", "Mary", "Rain of Arrows", "Scarecrow", "Three Blind Mice", "Three Musketeers", "Watson"] },
+  { "name": "Pigs Beatdown (CC)", "legend": "Three Not So Little Pigs", "cards": ["Ali Baba", "Axe Throw", "Bagheera", "Bass Reeves", "Beast", "Bullseye", "Don Quixote", "Galahad", "Humpty", "Lancelot", "Li'l Billy Goat Gruff", "Thumbelina"] },
+  { "name": "Pigs Grendel (CC)", "legend": "Three Not So Little Pigs", "cards": ["Boogeyman", "Dark Omen", "Gargoyle", "Golden Egg", "Grendel", "Jabberwock", "Obliterate", "Poison Apple", "Red Knight", "Three Musketeers", "Watson", "Wicked Witch of the West"] },
+  { "name": "Pigs Orlok (CC)", "legend": "Three Not So Little Pigs", "cards": ["Asanbosam", "Boogeyman", "Count Orlok", "En Passant", "Flying Monkey", "Gargoyle", "Golden Egg", "Grendel", "Jabberwock", "Morgiana", "Poison Apple", "Red Knight"] },
+  { "name": "Pigs Ramp (CC)", "legend": "Three Not So Little Pigs", "cards": ["Bass Reeves", "Boogeyman", "Bridge Troll", "Don Quixote", "Dragon's Breath", "En Passant", "Flying Monkey", "Gargoyle", "Golden Egg", "Li'l Billy Goat Gruff", "Paul Bunyan", "Red Knight"] },
+  { "name": "Pigs Swarm (CC)", "legend": "Three Not So Little Pigs", "cards": ["Bandersnatch", "Banshee", "Bass Reeves", "Beast", "Beauty", "Boogeyman", "En Passant", "Itsy Bitsy Spider", "Li'l Billy Goat Gruff", "Mummy", "Red Knight", "Toto"] },
+  { "name": "Pigs Tempo (CC)", "legend": "Three Not So Little Pigs", "cards": ["Ali Baba", "Bagheera", "Bass Reeves", "Bullseye", "Dark Omen", "Don Quixote", "Frog Prince", "Galahad", "Jabberwock", "Li'l Billy Goat Gruff", "Red Knight", "Stroke of Midnight"] },
+  { "name": "Pigs Orlok Control (CC)", "legend": "Three Not So Little Pigs", "cards": ["Balor", "Blue Knight", "Boogeyman", "Count Orlok", "Forbidden Knowledge", "Gargoyle", "Jabberwock", "Morgiana", "Moriarty", "Obliterate", "Rumple", "Watson"] },
+  { "name": "Pigs Midnight (CC)", "legend": "Three Not So Little Pigs", "cards": ["Balor", "Boogeyman", "Dark Omen", "Flying Monkey", "Golden Egg", "Grendel", "Jabberwock", "Morgiana", "Poison Apple", "Scarecrow", "Stroke of Midnight", "Wicked Witch of the West"] },
+  { "name": "Van Helsing Spellbook (CC)", "legend": "Van Helsing", "cards": ["Don Quixote", "Eeyore's Tail", "Forbidden Knowledge", "Jekyll", "Li'l Billy Goat Gruff", "Magic Lamp", "Phuong Hoang", "Searing Light", "Shahrazad", "Sherlock", "Spellbook", "Tin Woodman"] },
+  { "name": "Van Helsing Midrange (CC)", "legend": "Van Helsing", "cards": ["Bass Reeves", "Don Quixote", "Lancelot", "Li'l Billy Goat Gruff", "Rain of Arrows", "Roo", "Rumple", "Searing Light", "Sherlock", "Stroke of Midnight", "Tigger", "Watson"] },
+  { "name": "Van Helsing Control (CC)", "legend": "Van Helsing", "cards": ["Baby Bear", "Boitata", "Forbidden Knowledge", "Jekyll", "Jill", "Obliterate", "Phuong Hoang", "Puck", "Roo", "Shahrazad", "Spellbook", "Tin Woodman"] },
+  { "name": "King Arthur Midrange (CC)", "legend": "King Arthur", "cards": ["Bagheera", "Bass Reeves", "Beauty", "Dark Omen", "Defense Matrix", "Don Quixote", "Lancelot", "Li'l Billy Goat Gruff", "Roo", "Sherlock", "Thumbelina", "Watson"] },
+  { "name": "Wicked Stepmother (CC)", "legend": "Wicked Stepmother", "cards": ["Baba Yaga", "Basilisk", "Don Quixote", "Dragon's Breath", "Eeyore", "Eeyore's Tail", "Gargoyle", "Grendel", "King Shahryar", "Obliterate", "Poison Apple", "Spellbook"] },
+  { "name": "Dorothy Move (CC)", "legend": "Dorothy", "cards": ["Bagheera", "Card Soldier", "Dark Omen", "Defense Matrix", "Ellen Trechend", "En Passant", "Kanga", "Magic Carpet", "Pegasus", "Pied Piper", "Three Musketeers", "Toto"] }
 ]
