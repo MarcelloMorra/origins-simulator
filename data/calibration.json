@@ -1,0 +1,28 @@
+{
+  "source": "Christmas Clash 2026 (originsvault.net) real per-legendary win-rate vs sim eval_meta on the CC meta (MCTS r2 g2), 2026-12-21. Delta = real - sim (percentage points). Re-calibrate each tournament.",
+  "real": {
+    "Legion of the Dead": 54.3,
+    "Three Not So Little Pigs": 53.1,
+    "Van Helsing": 52.2,
+    "King Arthur": 49.0,
+    "Wicked Stepmother": 47.1,
+    "Mulan": 43.7,
+    "Dr. Frank": 43.3,
+    "Dracula": 44.1,
+    "Merlin": 40.3,
+    "Dorothy": 38.7,
+    "Queen of Hearts": 38.6,
+    "Robin Hood": 37.7,
+    "Cinderella": 33.0,
+    "Phantom of the Opera": 30.7,
+    "Beowulf": 30.4
+  },
+  "sim": {
+    "Three Not So Little Pigs": 60.7,
+    "Legion of the Dead": 50.8,
+    "King Arthur": 50.0,
+    "Van Helsing": 43.0,
+    "Dorothy": 21.1,
+    "Wicked Stepmother": 17.1
+  }
+}

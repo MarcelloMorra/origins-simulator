@@ -14,6 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const E = require('./engine');
 const { makeSearchAgent } = require('./mcts');
+const { calibrate, hasDelta } = require('./calibrate'); // correct the agent's known per-archetype bias vs the real meta
 const META = require('./data/meta_decks.json');
 
 const BUDGET = (Number(process.argv[2]) || 1200) * 1000;
@@ -209,8 +210,10 @@ if (finalRank.length) {
     md += `\n`;
   }
 }
-md += `## Broad ranking (win-rate vs the whole field)\n\n`;
-for (const e of ranked) md += `- **${pct(e.wr)}** — ${e.name}\n`;
+md += `## Broad ranking — CALIBRATED win-rate (raw sim corrected toward the real Christmas Clash meta per legendary; re-sorted on calibrated)\n\n`;
+const calibrated = ranked.map((e) => { const leg = cardName(e.g.legend); return { e, leg, cal: calibrate(leg, e.wr) }; }).sort((a, b) => b.cal - a.cal);
+for (const r of calibrated) md += `- **${pct(r.cal)}**${hasDelta(r.leg) ? ` _(sim ${pct(r.e.wr)})_` : ' _(raw — no cal data)_'} — ${r.e.name}\n`;
+md += `\n_Calibration = per-legendary (real − sim) deltas from data/calibration.json. It corrects the agent's known over-tempo/under-control bias (Pigs −7.6, Van Helsing +9.2, …) — fixes the archetype average, not per-deck nuance. Re-calibrate each tournament._\n`;
 md += `\n## Island champions (each island evolves independently → a distinct strain)\n\n`;
 for (const d of discovered) { const g = d.g; md += `### Island ${d.island + 1} — ${cardName(g.legend)}\n${g.normals.map(cardName).sort().join(', ')}\n\n`; }
 md += `## Card strength signal (appearances in the top-half decks)\n\n${cardSignal.join(', ')}\n`;
