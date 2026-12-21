@@ -1,69 +1,71 @@
 # Origins TCG — deck grind results
 
-_Run #2 · 80 cumulative generations across 3 independent islands (anchored to distinct legendaries). Judged under the MCTS agent (rollouts=8). Caveats: the agent is heuristic (not perfect play), small-sample noise, and the real meta shifts each game patch — treat as directional._
+_Run #3 · 121 cumulative generations across 3 independent islands (anchored to distinct legendaries). Judged under the MCTS agent (rollouts=8). Caveats: the agent is heuristic (not perfect play), small-sample noise, and the real meta shifts each game patch — treat as directional._
 
 ## 🏆 Final MCTS verdict (6-deck tournament of the top ranked decks, 8 games/pairing/seat)
 
-### 61% — Three Not So Little Pigs  _(Pigs Beatdown (CC), schooled 46%→75%)_
-Ali Baba, Axe Throw, Bagheera, Beast, Bullseye, Don Quixote, Galahad, Humpty, Lancelot, Li'l Billy Goat Gruff, Thumbelina, White Queen
-_school swaps: Bass Reeves → White Queen_
+### 59% — Three Not So Little Pigs  _(Island 1, schooled 50%→71%)_
+Asanbosam, Beast, Bridge Troll, Bullseye, Count Orlok, Itsy Bitsy Spider, Jekyll, Li'l Billy Goat Gruff, Little John, Morgiana, Reinforcements, The Green Knight
+_school swaps: Stroke of Midnight → Count Orlok; Sandman → The Green Knight_
 
-### 60% — Three Not So Little Pigs  _(Pigs Tempo (CC), schooled 54%→71%)_
-Ali Baba, Bagheera, Bullseye, Dark Omen, Don Quixote, Frog Prince, Galahad, Li'l Billy Goat Gruff, Mind Palace, Red Knight, Reinforcements, Stroke of Midnight
-_school swaps: Jabberwock → Reinforcements; Bass Reeves → Mind Palace_
+### 55% — Three Not So Little Pigs  _(Pigs Tempo (CC), schooled 71%→79%)_
+Ali Baba, Bagheera, Bass Reeves, Bullseye, Dark Omen, Don Quixote, Frog Prince, Galahad, Heroic Charge, Jabberwock, Red Knight, Stroke of Midnight
+_school swaps: Li'l Billy Goat Gruff → Heroic Charge_
 
-### 57% — Legion of the Dead  _(Legion Control (CC), schooled 46%→68%)_
-Bagheera, Bridge Troll, Count Orlok, Cowardly Lion, Forbidden Knowledge, Mummy, Obliterate, Roo, Searing Light, Slime, Watson, White Queen
-_school swaps: Sherlock → White Queen; El Charro Negro → Slime; Ali Baba → Mummy; Boitata → Watson_
+### 54% — Three Not So Little Pigs  _(Pigs Beatdown (CC), schooled 64%→68%)_
+Ali Baba, Axe Throw, Bagheera, Bass Reeves, Beast, Bullseye, Don Quixote, Golden Egg, Humpty, Lancelot, Li'l Billy Goat Gruff, Thumbelina
+_school swaps: Galahad → Golden Egg_
 
-### 49% — Legion of the Dead  _(Island 2, schooled 46%→71%)_
-Asanbosam, Baloo, Beast, Big Bad Wolf, Cowardly Lion, Esmeralda, Frank's Monster, Jack-in-the-Box, Lady of the Lake, Little John, Rain of Arrows, Stroke of Midnight
-_school swaps: Lancelot → Impundulu; Impundulu → Asanbosam_
+### 49% — Three Not So Little Pigs  _(Pigs Aggro (CC))_
+Bullseye, Dark Omen, Don Quixote, Galahad, Jabberwock, Li'l Billy Goat Gruff, Mary, Rain of Arrows, Scarecrow, Three Blind Mice, Three Musketeers, Watson
 
-### 48% — Three Not So Little Pigs  _(Pigs Midnight (CC))_
-Balor, Boogeyman, Dark Omen, Flying Monkey, Golden Egg, Grendel, Jabberwock, Morgiana, Poison Apple, Scarecrow, Stroke of Midnight, Wicked Witch of the West
+### 45% — Legion of the Dead  _(Island 2, schooled 68%→79%)_
+Beast, Bridge Troll, Card Soldier, Cockatrice, Frank's Monster, Frog Prince, Gargoyle, Little Miss Muffet, Mothman, Quasimodo, Stroke of Midnight, Thumbelina
+_school swaps: Eeyore → Card Soldier_
 
-### 41% — Three Not So Little Pigs  _(Pigs Orlok Control (CC), schooled 43%→57%)_
-Balor, Blue Knight, Boogeyman, Bullseye, Count Orlok, Gargoyle, Imhotep, Moriarty, Obliterate, Rumple, Scarecrow, Watson
-_school swaps: Morgiana → Imhotep; Forbidden Knowledge → Bullseye; Jabberwock → Scarecrow_
+### 34% — Three Not So Little Pigs  _(Pigs Orlok Control (CC), schooled 43%→50%)_
+Balor, Blue Knight, Boogeyman, Fairy Godmother, Forbidden Knowledge, Gargoyle, Jabberwock, Morgiana, Moriarty, Obliterate, Rumple, Watson
+_school swaps: Count Orlok → Fairy Godmother_
 
-## Broad ranking (win-rate vs the whole field)
+## Broad ranking — CALIBRATED win-rate (raw sim corrected toward the real Christmas Clash meta per legendary; re-sorted on calibrated)
 
-- **68%** — Pigs Tempo (CC)
-- **66%** — Pigs Beatdown (CC)
-- **63%** — Island 2
-- **58%** — Pigs Orlok Control (CC)
-- **57%** — Legion Control (CC)
-- **57%** — Pigs Midnight (CC)
-- **56%** — Pigs Aggro (CC)
-- **56%** — Island 1
-- **49%** — Legion Rumble (CC)
-- **48%** — Legion Midrange (CC)
-- **48%** — Island 3
-- **47%** — Pigs Ramp (CC)
-- **44%** — Pigs Grendel (CC)
-- **44%** — King Arthur Midrange (CC)
-- **43%** — Legion Grendel (CC)
-- **42%** — Legion Spellbook (CC)
-- **42%** — Pigs Swarm (CC)
-- **41%** — Van Helsing Midrange (CC)
-- **36%** — Pigs Orlok (CC)
-- **35%** — Van Helsing Control (CC)
-- **31%** — Van Helsing Spellbook (CC)
-- **31%** — Dorothy Move (CC)
-- **24%** — Wicked Stepmother (CC)
+- **66%** _(sim 63%)_ — Island 2
+- **63%** _(sim 70%)_ — Pigs Tempo (CC)
+- **61%** _(sim 68%)_ — Island 1
+- **58%** _(sim 66%)_ — Pigs Beatdown (CC)
+- **58%** _(sim 55%)_ — Legion Control (CC)
+- **55%** _(sim 45%)_ — Island 3
+- **53%** _(sim 23%)_ — Wicked Stepmother (CC)
+- **52%** _(sim 49%)_ — Legion Rumble (CC)
+- **50%** _(sim 58%)_ — Pigs Orlok Control (CC)
+- **50%** _(sim 41%)_ — Van Helsing Midrange (CC)
+- **50%** _(sim 47%)_ — Legion Midrange (CC)
+- **49%** _(sim 32%)_ — Dorothy Move (CC)
+- **48%** _(sim 56%)_ — Pigs Aggro (CC)
+- **48%** _(sim 56%)_ — Pigs Midnight (CC)
+- **46%** _(sim 36%)_ — Van Helsing Control (CC)
+- **44%** _(sim 41%)_ — Legion Grendel (CC)
+- **43%** _(sim 44%)_ — King Arthur Midrange (CC)
+- **43%** _(sim 40%)_ — Legion Spellbook (CC)
+- **41%** _(sim 32%)_ — Van Helsing Spellbook (CC)
+- **40%** _(sim 48%)_ — Pigs Ramp (CC)
+- **38%** _(sim 45%)_ — Pigs Grendel (CC)
+- **33%** _(sim 41%)_ — Pigs Swarm (CC)
+- **31%** _(sim 39%)_ — Pigs Orlok (CC)
+
+_Calibration = per-legendary (real − sim) deltas from data/calibration.json. It corrects the agent's known over-tempo/under-control bias (Pigs −7.6, Van Helsing +9.2, …) — fixes the archetype average, not per-deck nuance. Re-calibrate each tournament._
 
 ## Island champions (each island evolves independently → a distinct strain)
 
 ### Island 1 — Three Not So Little Pigs
-Asanbosam, Bagheera, Banshee, Big Bad Wolf, Don Quixote, Grendel, Jabberwock, Old MacDonald, Rain of Arrows, The Green Knight, Three Blind Mice, Tweedledum
+Asanbosam, Beast, Bridge Troll, Bullseye, Itsy Bitsy Spider, Jekyll, Li'l Billy Goat Gruff, Little John, Morgiana, Reinforcements, Sandman, Stroke of Midnight
 
 ### Island 2 — Legion of the Dead
-Baloo, Beast, Big Bad Wolf, Cowardly Lion, Esmeralda, Frank's Monster, Jack-in-the-Box, Lady of the Lake, Lancelot, Little John, Rain of Arrows, Stroke of Midnight
+Beast, Bridge Troll, Cockatrice, Eeyore, Frank's Monster, Frog Prince, Gargoyle, Little Miss Muffet, Mothman, Quasimodo, Stroke of Midnight, Thumbelina
 
 ### Island 3 — Van Helsing
 Baba Yaga, Billy, Blue Knight, Esmeralda, Fairy Godmother, Golden Egg, Grendel, Lancelot, Roo, Stroke of Midnight, Three Blind Mice, Trash for Treasure
 
 ## Card strength signal (appearances in the top-half decks)
 
-Don Quixote (6), Bagheera (5), Jabberwock (5), Li'l Billy Goat Gruff (5), Bass Reeves (4), Dark Omen (4), Stroke of Midnight (4), Count Orlok (4), Forbidden Knowledge (4), Obliterate (4), Watson (4), Ali Baba (3), Bullseye (3), Galahad (3), Lancelot (3)
+Li'l Billy Goat Gruff (6), Dark Omen (5), Don Quixote (5), Jabberwock (5), Bridge Troll (5), Obliterate (5), Watson (5), Bagheera (4), Bass Reeves (4), Bullseye (4), Stroke of Midnight (4), Gargoyle (4), Boogeyman (4), Count Orlok (4), Forbidden Knowledge (4)
