@@ -1,6 +1,6 @@
 # Origins TCG — synergy analyzer (2-card interaction)
 
-_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 27933 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
+_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 33703 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
 
 ## Top combos (positive interaction)
 
@@ -8,11 +8,12 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Heroic Charge + Franken Bride  (+21.7%, n=6)
 - Li'l Billy Goat Gruff + Animate Object  (+18.3%, n=6)
 - Genie + Buffalo Bill  (+17.5%, n=10)
-- Billy + Baba Yaga  (+16.1%, n=9)
 - Bandersnatch + Shield Maiden  (+16.0%, n=10)
 - Watson + Stroke of Midnight  (+15.8%, n=6)
+- Christopher Robin + Frog Prince  (+15.8%, n=6)
 - Cowardly Lion + Lady of the Lake  (+15.8%, n=6)
 - Watson + Gargoyle  (+15.7%, n=7)
+- Billy + Baba Yaga  (+15.7%, n=15)
 - Genie + Huck Finn  (+15.0%, n=6)
 - Dark Omen + Eeyore  (+15.0%, n=6)
 - Prince Charming + Huck Finn  (+15.0%, n=7)
@@ -21,7 +22,6 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Grendel + Spellbook  (+14.4%, n=8)
 - Big Bad Wolf + Queen Guinevere  (+14.4%, n=8)
 - Tweedledum + Jack-in-the-Box  (+14.4%, n=8)
-- Golden Egg + Toto  (+14.2%, n=6)
 - Twister Toss + Queen Guinevere  (+14.2%, n=6)
 - Genie + Spellbook  (+14.2%, n=6)
 
@@ -30,10 +30,10 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Esmeralda + Huck Finn  (-22.2%, n=9)
 - Grendel + Jack-in-the-Box  (-20.0%, n=7)
 - Esmeralda + Glass Slipper  (-19.2%, n=6)
+- Jekyll + Asanbosam  (-18.1%, n=8)
 - Marian + The Green Knight  (-17.5%, n=8)
 - Black Knight + Genie  (-17.5%, n=6)
 - Big Bad Wolf + Fairy Godmother  (-17.1%, n=12)
+- Three Blind Mice + Bullseye  (-16.7%, n=6)
 - Tweedledum + Burning Oil  (-16.4%, n=7)
 - Rain of Arrows + Beast  (-15.8%, n=6)
-- Impundulu + Magic Carpet  (-15.7%, n=7)
-- Banshee + Bagheera  (-15.6%, n=9)
