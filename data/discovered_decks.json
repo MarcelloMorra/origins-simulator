@@ -39,18 +39,36 @@
     "name": "Island 3",
     "legend": "Van Helsing",
     "cards": [
-      "Baloo",
-      "Count Orlok",
-      "Frank's Monster",
-      "Huck Finn",
-      "Marian",
-      "Mind Palace",
-      "Paul Bunyan",
-      "Puck",
-      "Reinforcements",
+      "Baba Yaga",
+      "Billy",
+      "Blue Knight",
+      "Esmeralda",
+      "Fairy Godmother",
+      "Golden Egg",
+      "Grendel",
+      "Lancelot",
       "Roo",
-      "Toto",
-      "Watson"
+      "Stroke of Midnight",
+      "Three Blind Mice",
+      "Trash for Treasure"
+    ]
+  },
+  {
+    "name": "Island 4",
+    "legend": "Robin Hood",
+    "cards": [
+      "Asanbosam",
+      "Count Orlok",
+      "Franken Bride",
+      "Itsy Bitsy Spider",
+      "Jack",
+      "Lightning Strike",
+      "Mind Palace",
+      "Morgiana",
+      "Mowgli",
+      "Musketeer",
+      "Old MacDonald",
+      "Paul Bunyan"
     ]
   }
 ]
