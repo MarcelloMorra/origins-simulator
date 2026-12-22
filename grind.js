@@ -19,7 +19,7 @@ const META = require('./data/meta_decks.json');
 
 const BUDGET = (Number(process.argv[2]) || 1200) * 1000;
 const ROLL = Number(process.argv[3]) || 8;   // MCTS rollouts for the JUDGE (higher = stronger, less noise)
-const ISLANDS = Math.max(1, Number(process.argv[4]) || 3);   // independent co-evolution populations (island model)
+const ISLANDS = Math.max(1, Number(process.argv[4]) || 4);   // independent co-evolution populations (island model)
 const START = Date.now();
 const left = () => BUDGET - (Date.now() - START);
 
@@ -40,8 +40,8 @@ const pick = (a) => a[Math.floor(rng() * a.length)];
 const metaGenome = (d) => ({ normals: d.cards.map((n) => byName.get(norm(n)).code), legend: byName.get(norm(d.legend)).code, name: d.name });
 const META_G = META.map(metaGenome);
 // Island ANCHORS: lock each island to a fixed legendary so islands can't all converge to the dominant one
-// (Pigs) — guarantees distinct archetypes (best Pigs vs best Legion vs best Van Helsing control). null = free.
-const ANCHOR_NAMES = ['Three Not So Little Pigs', 'Legion of the Dead', 'Van Helsing'];
+// (Pigs) — guarantees distinct archetypes (best Pigs vs best Legion vs best Van Helsing vs best Robin Hood). null = free.
+const ANCHOR_NAMES = ['Three Not So Little Pigs', 'Legion of the Dead', 'Van Helsing', 'Robin Hood'];
 const ANCHORS = ANCHOR_NAMES.map((n) => { const c = byName.get(norm(n)); return c ? c.code : null; });
 const anchorFor = (i) => ANCHORS[i] || null;
 function randomGenome() { const s = new Set(), n = []; while (n.length < 12) { const c = pick(NORMALS).code; if (!s.has(c)) { s.add(c); n.push(c); } } return { normals: n, legend: pick(LEGENDS).code }; }
