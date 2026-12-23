@@ -1,26 +1,26 @@
 # Origins TCG — synergy analyzer (2-card interaction)
 
-_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 69616 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
+_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 75392 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
 
 ## Top combos (positive interaction)
 
-- Heroic Charge + Franken Bride  (+21.7%, n=6)
 - Three Blind Mice + Sinbad  (+20.0%, n=6)
 - Li'l Billy Goat Gruff + Animate Object  (+18.3%, n=6)
 - Genie + Buffalo Bill  (+17.5%, n=10)
+- Card Soldier + Count Orlok  (+17.5%, n=6)
+- Heroic Charge + Franken Bride  (+16.7%, n=9)
 - Bandersnatch + Shield Maiden  (+16.0%, n=10)
-- Scarecrow + Huck Finn  (+16.0%, n=10)
 - Christopher Robin + Frog Prince  (+15.8%, n=6)
 - Cowardly Lion + Lady of the Lake  (+15.8%, n=6)
+- Red Knight + Huck Finn  (+15.6%, n=8)
+- Huntsman + Christopher Robin  (+15.6%, n=8)
 - Marian + Prince Charming  (+15.0%, n=9)
 - Genie + Huck Finn  (+15.0%, n=6)
 - Dark Omen + Eeyore  (+15.0%, n=6)
 - Glinda + Gargoyle  (+15.0%, n=9)
 - Dark Omen + Obliterate  (+15.0%, n=7)
 - Grendel + Spellbook  (+14.4%, n=8)
-- Big Bad Wolf + Queen Guinevere  (+14.4%, n=8)
 - Tweedledum + Jack-in-the-Box  (+14.4%, n=8)
-- Huck Finn + Itsy Bitsy Spider  (+14.4%, n=8)
 - Twister Toss + Queen Guinevere  (+14.2%, n=6)
 - Genie + Spellbook  (+14.2%, n=6)
 - Freeze! + Ellen Trechend  (+14.2%, n=6)
@@ -35,5 +35,5 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Tweedledum + Burning Oil  (-16.4%, n=7)
 - Rain of Arrows + Beast  (-15.8%, n=6)
 - Impundulu + Magic Carpet  (-15.7%, n=7)
-- Huntsman + Li'l Billy Goat Gruff  (-15.6%, n=8)
 - Banshee + Bagheera  (-15.6%, n=9)
+- Queen Guinevere + Bridge Troll  (-15.0%, n=6)
