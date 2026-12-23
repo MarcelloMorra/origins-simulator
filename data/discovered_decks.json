@@ -4,17 +4,17 @@
     "legend": "Three Not So Little Pigs",
     "cards": [
       "Baba Yaga",
-      "Cockatrice",
-      "Count Orlok",
-      "Davy Crockett",
+      "Big Bad Wolf",
+      "Bridge Troll",
+      "Card Soldier",
       "Don Quixote",
-      "Galahad",
-      "Phuong Hoang",
-      "Quasimodo",
-      "Reinforcements",
-      "Scarecrow",
-      "Sinbad",
-      "White Queen"
+      "El Charro Negro",
+      "Heroic Charge",
+      "Huck Finn",
+      "Huntsman",
+      "Jack",
+      "Li'l Billy Goat Gruff",
+      "Stroke of Midnight"
     ]
   },
   {
@@ -39,36 +39,36 @@
     "name": "Island 3",
     "legend": "Van Helsing",
     "cards": [
-      "Baba Yaga",
-      "Billy",
-      "Blue Knight",
-      "Esmeralda",
-      "Fairy Godmother",
-      "Golden Egg",
-      "Grendel",
+      "Count Orlok",
+      "Don Quixote",
+      "Eeyore",
+      "Franken Bride",
       "Lancelot",
-      "Roo",
+      "Mind Palace",
+      "Red Knight",
+      "Reinforcements",
+      "Shahrazad",
+      "Sinbad",
       "Stroke of Midnight",
-      "Three Blind Mice",
-      "Trash for Treasure"
+      "Watson"
     ]
   },
   {
     "name": "Island 4",
     "legend": "Robin Hood",
     "cards": [
-      "Asanbosam",
+      "Baloo",
+      "Billy",
+      "Christopher Robin",
       "Count Orlok",
-      "Franken Bride",
+      "Impundulu",
       "Itsy Bitsy Spider",
-      "Jack",
-      "Lightning Strike",
-      "Mind Palace",
-      "Morgiana",
-      "Mowgli",
-      "Musketeer",
-      "Old MacDonald",
-      "Paul Bunyan"
+      "Quasimodo",
+      "Queen Guinevere",
+      "Rain of Arrows",
+      "Searing Light",
+      "Thumbelina",
+      "White Queen"
     ]
   }
 ]
