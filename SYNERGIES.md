@@ -1,10 +1,11 @@
 # Origins TCG — synergy analyzer (2-card interaction)
 
-_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 61528 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
+_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 69616 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
 
 ## Top combos (positive interaction)
 
 - Heroic Charge + Franken Bride  (+21.7%, n=6)
+- Three Blind Mice + Sinbad  (+20.0%, n=6)
 - Li'l Billy Goat Gruff + Animate Object  (+18.3%, n=6)
 - Genie + Buffalo Bill  (+17.5%, n=10)
 - Bandersnatch + Shield Maiden  (+16.0%, n=10)
@@ -23,17 +24,16 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Twister Toss + Queen Guinevere  (+14.2%, n=6)
 - Genie + Spellbook  (+14.2%, n=6)
 - Freeze! + Ellen Trechend  (+14.2%, n=6)
-- Little John + Jack  (+14.0%, n=10)
 
 ## Strongest anti-synergies (negative interaction)
 
-- Mowgli + Phuong Hoang  (-20.8%, n=6)
-- Grendel + Jack-in-the-Box  (-20.0%, n=7)
 - Esmeralda + Glass Slipper  (-19.2%, n=6)
 - Jekyll + Asanbosam  (-18.1%, n=8)
 - Black Knight + Genie  (-17.5%, n=6)
 - Big Bad Wolf + Fairy Godmother  (-17.1%, n=12)
-- Jack + Baba Yaga  (-17.0%, n=10)
 - Three Blind Mice + Bullseye  (-16.7%, n=6)
 - Tweedledum + Burning Oil  (-16.4%, n=7)
 - Rain of Arrows + Beast  (-15.8%, n=6)
+- Impundulu + Magic Carpet  (-15.7%, n=7)
+- Huntsman + Li'l Billy Goat Gruff  (-15.6%, n=8)
+- Banshee + Bagheera  (-15.6%, n=9)
