@@ -149,7 +149,9 @@ const discovered = islands.map((isl, i) => {
 // ── Phase B: MCTS judge — round-robin over (discovered + meta) ──
 console.log('Phase B: MCTS ranking…');
 const mcts = makeSearchAgent({ candidates: 4, rollouts: ROLL });
-const entries = META_G.map((g) => ({ name: g.name, g })).concat(discovered.map((d) => ({ name: 'Island ' + (d.island + 1), g: d.g })));
+// Islands FIRST, then meta: Phase B's budget guard (below) drops any trailing entry it can't score, so the
+// islands — the whole point of the grind (discovery) — must be scored before the already-known meta benchmark.
+const entries = discovered.map((d) => ({ name: 'Island ' + (d.island + 1), g: d.g })).concat(META_G.map((g) => ({ name: g.name, g })));
 const field = entries.map((e) => toDeck(e.g));
 for (const e of entries) { if (left() < BUDGET * 0.35) break; e.wr = winrate(toDeck(e.g), field.filter((_, i) => entries[i] !== e), [mcts, mcts], 2, 11); } // 2 games/pairing (steadier ranking); reserve 35% for school+tournament
 const ranked = entries.filter((e) => e.wr != null).sort((a, b) => b.wr - a.wr);
