@@ -3,18 +3,18 @@
     "name": "Island 1",
     "legend": "Three Not So Little Pigs",
     "cards": [
-      "Asanbosam",
-      "Cockatrice",
+      "Banshee",
+      "Bridge Troll",
       "Don Quixote",
+      "Eeyore",
+      "Esmeralda",
+      "Franken Bride",
       "Galahad",
       "Gargoyle",
+      "Guy of Gisborne",
       "Heroic Charge",
-      "Humpty",
-      "Huntsman",
-      "Jill",
-      "Koschei",
-      "Lady of the Lake",
-      "Poison Apple"
+      "Imhotep",
+      "Shahrazad"
     ]
   },
   {
@@ -39,36 +39,36 @@
     "name": "Island 3",
     "legend": "Van Helsing",
     "cards": [
-      "Baba Yaga",
+      "Beast",
+      "Billy",
       "Buffalo Bill",
+      "Esmeralda",
       "Fairy Godmother",
       "First Aid",
-      "Franken Bride",
-      "Gargoyle",
       "Impundulu",
-      "Kanga",
-      "Piglet",
-      "Reinforcements",
-      "The Green Knight",
-      "Toto"
+      "Prince Charming",
+      "Sinbad",
+      "Stroke of Midnight",
+      "Toto",
+      "White Queen"
     ]
   },
   {
     "name": "Island 4",
     "legend": "Robin Hood",
     "cards": [
-      "Big Bad Wolf",
       "Christopher Robin",
-      "Doppelganger",
+      "Don Quixote",
       "Esmeralda",
-      "Glinda",
-      "Impundulu",
+      "Guy of Gisborne",
+      "Huck Finn",
       "Itsy Bitsy Spider",
       "Jabberwock",
-      "Jekyll",
-      "Morgiana",
-      "Toto",
-      "White Queen"
+      "King Shahryar",
+      "Queen Guinevere",
+      "Reinforcements",
+      "Roo",
+      "Thumbelina"
     ]
   }
 ]
