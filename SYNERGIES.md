@@ -1,18 +1,21 @@
 # Origins TCG — synergy analyzer (2-card interaction)
 
-_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 83209 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
+_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 89373 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
 
 ## Top combos (positive interaction)
 
 - Three Blind Mice + Sinbad  (+20.0%, n=6)
+- Bullseye + Humpty  (+18.6%, n=7)
 - Li'l Billy Goat Gruff + Animate Object  (+18.3%, n=6)
+- Humpty + Red Knight  (+17.9%, n=7)
 - Genie + Buffalo Bill  (+17.5%, n=10)
 - Watson + Jekyll  (+16.7%, n=6)
-- Heroic Charge + Franken Bride  (+16.7%, n=9)
 - Bandersnatch + Shield Maiden  (+16.0%, n=10)
 - Christopher Robin + Frog Prince  (+15.8%, n=6)
 - Cowardly Lion + Lady of the Lake  (+15.8%, n=6)
+- Red Knight + Jill  (+15.8%, n=6)
 - Red Knight + Huck Finn  (+15.6%, n=8)
+- Jekyll + Stroke of Midnight  (+15.6%, n=17)
 - Marian + Prince Charming  (+15.0%, n=9)
 - Genie + Huck Finn  (+15.0%, n=6)
 - Dark Omen + Eeyore  (+15.0%, n=6)
@@ -21,9 +24,6 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Tweedledum + Jack-in-the-Box  (+14.4%, n=8)
 - Twister Toss + Queen Guinevere  (+14.2%, n=6)
 - Genie + Spellbook  (+14.2%, n=6)
-- Freeze! + Ellen Trechend  (+14.2%, n=6)
-- Little John + Jack  (+14.0%, n=10)
-- Mummy + Glass Slipper  (+13.9%, n=9)
 
 ## Strongest anti-synergies (negative interaction)
 
@@ -34,6 +34,6 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Rain of Arrows + Beast  (-15.8%, n=6)
 - Impundulu + Magic Carpet  (-15.7%, n=7)
 - Banshee + Bagheera  (-15.6%, n=9)
+- Piglet + First Aid  (-15.5%, n=10)
+- Jekyll + Heroic Charge  (-15.0%, n=6)
 - Glinda + Banshee  (-15.0%, n=8)
-- Trash for Treasure + Merlin's Prophecy  (-15.0%, n=6)
-- Baby Bear + Li'l Billy Goat Gruff  (-15.0%, n=6)
