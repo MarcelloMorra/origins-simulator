@@ -1,9 +1,10 @@
 # Origins TCG — synergy analyzer (2-card interaction)
 
-_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 89373 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
+_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 96980 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
 
 ## Top combos (positive interaction)
 
+- Heroic Charge + King Shahryar  (+24.2%, n=6)
 - Three Blind Mice + Sinbad  (+20.0%, n=6)
 - Bullseye + Humpty  (+18.6%, n=7)
 - Li'l Billy Goat Gruff + Animate Object  (+18.3%, n=6)
@@ -14,7 +15,6 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Christopher Robin + Frog Prince  (+15.8%, n=6)
 - Cowardly Lion + Lady of the Lake  (+15.8%, n=6)
 - Red Knight + Jill  (+15.8%, n=6)
-- Red Knight + Huck Finn  (+15.6%, n=8)
 - Jekyll + Stroke of Midnight  (+15.6%, n=17)
 - Marian + Prince Charming  (+15.0%, n=9)
 - Genie + Huck Finn  (+15.0%, n=6)
