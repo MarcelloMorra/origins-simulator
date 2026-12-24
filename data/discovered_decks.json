@@ -3,36 +3,36 @@
     "name": "Island 1",
     "legend": "Three Not So Little Pigs",
     "cards": [
-      "Ali Baba",
-      "Baloo",
-      "Banshee",
-      "Big Bad Wolf",
-      "Card Soldier",
+      "Asanbosam",
+      "Cockatrice",
       "Don Quixote",
-      "Fairy Godmother",
-      "Grendel",
-      "Itsy Bitsy Spider",
-      "Jack",
-      "Necromancer",
-      "Paul Bunyan"
+      "Galahad",
+      "Gargoyle",
+      "Heroic Charge",
+      "Humpty",
+      "Huntsman",
+      "Jill",
+      "Koschei",
+      "Lady of the Lake",
+      "Poison Apple"
     ]
   },
   {
     "name": "Island 2",
     "legend": "Legion of the Dead",
     "cards": [
-      "Boitata",
-      "Buffalo Bill",
+      "Aladdin",
+      "Bandersnatch",
+      "Bullseye",
+      "Cockatrice",
       "Don Quixote",
-      "Grendel",
-      "Humpty",
-      "Huntsman",
-      "Itsy Bitsy Spider",
-      "Jack-in-the-Box",
-      "Queen of the Night",
-      "Scarecrow",
+      "Esmeralda",
+      "Fairy Godmother",
+      "Gargoyle",
+      "Jabberwock",
+      "Red Knight",
       "Stroke of Midnight",
-      "Watson"
+      "White Queen"
     ]
   },
   {
@@ -40,17 +40,17 @@
     "legend": "Van Helsing",
     "cards": [
       "Baba Yaga",
-      "Beast",
       "Buffalo Bill",
-      "Cockatrice",
-      "Esmeralda",
-      "Frank's Monster",
+      "Fairy Godmother",
+      "First Aid",
+      "Franken Bride",
       "Gargoyle",
+      "Impundulu",
       "Kanga",
-      "Obliterate",
-      "Queen Guinevere",
-      "Scarecrow",
-      "Watson"
+      "Piglet",
+      "Reinforcements",
+      "The Green Knight",
+      "Toto"
     ]
   },
   {
