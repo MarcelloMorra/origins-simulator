@@ -5,16 +5,16 @@
     "cards": [
       "Banshee",
       "Bridge Troll",
+      "Cowardly Lion",
       "Don Quixote",
-      "Eeyore",
       "Esmeralda",
-      "Franken Bride",
-      "Galahad",
-      "Gargoyle",
-      "Guy of Gisborne",
-      "Heroic Charge",
-      "Imhotep",
-      "Shahrazad"
+      "Hare",
+      "Jabberwock",
+      "Mothman",
+      "Reinforcements",
+      "Scarecrow",
+      "Thumbelina",
+      "White Queen"
     ]
   },
   {
@@ -57,18 +57,18 @@
     "name": "Island 4",
     "legend": "Robin Hood",
     "cards": [
-      "Christopher Robin",
-      "Don Quixote",
+      "Baloo",
+      "Basilisk",
+      "Bass Reeves",
+      "Cockatrice",
       "Esmeralda",
-      "Guy of Gisborne",
+      "Fairy Godmother",
+      "Golden Egg",
       "Huck Finn",
-      "Itsy Bitsy Spider",
-      "Jabberwock",
-      "King Shahryar",
-      "Queen Guinevere",
+      "Quasimodo",
       "Reinforcements",
-      "Roo",
-      "Thumbelina"
+      "Thumbelina",
+      "White Queen"
     ]
   }
 ]
