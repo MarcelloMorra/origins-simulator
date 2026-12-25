@@ -1,20 +1,20 @@
 # Origins TCG — synergy analyzer (2-card interaction)
 
-_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 107410 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
+_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 118248 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
 
 ## Top combos (positive interaction)
 
-- Heroic Charge + King Shahryar  (+24.2%, n=6)
+- Rumple + Grendel  (+19.2%, n=6)
 - Bullseye + Humpty  (+18.6%, n=7)
 - Mummy + Esmeralda  (+18.5%, n=10)
 - Li'l Billy Goat Gruff + Animate Object  (+18.3%, n=6)
 - Humpty + Red Knight  (+17.9%, n=7)
 - Genie + Buffalo Bill  (+17.5%, n=10)
 - Watson + Jekyll  (+16.7%, n=6)
+- Stroke of Midnight + Bigfoot  (+16.7%, n=9)
 - Bandersnatch + Shield Maiden  (+16.0%, n=10)
 - Cowardly Lion + Lady of the Lake  (+15.8%, n=6)
 - Red Knight + Jill  (+15.8%, n=6)
-- Reinforcements + King Shahryar  (+15.5%, n=10)
 - Genie + Huck Finn  (+15.0%, n=6)
 - Dark Omen + Eeyore  (+15.0%, n=6)
 - Dark Omen + Obliterate  (+15.0%, n=7)
@@ -27,11 +27,11 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 
 ## Strongest anti-synergies (negative interaction)
 
+- Little John + Bigfoot  (-21.0%, n=10)
 - Esmeralda + Glass Slipper  (-19.2%, n=6)
 - Tin Woodman + Gargoyle  (-17.5%, n=6)
 - Black Knight + Genie  (-17.5%, n=6)
 - Tweedledum + Burning Oil  (-16.4%, n=7)
-- Rain of Arrows + Beast  (-15.8%, n=6)
 - Impundulu + Magic Carpet  (-15.7%, n=7)
 - Banshee + Bagheera  (-15.6%, n=9)
 - Piglet + First Aid  (-15.5%, n=10)
