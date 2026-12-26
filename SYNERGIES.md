@@ -1,17 +1,18 @@
 # Origins TCG — synergy analyzer (2-card interaction)
 
-_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 140826 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
+_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 151452 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
 
 ## Top combos (positive interaction)
 
-- Mummy + Esmeralda  (+18.5%, n=10)
 - Humpty + Red Knight  (+17.9%, n=7)
 - Genie + Buffalo Bill  (+17.5%, n=10)
 - Watson + Jekyll  (+16.7%, n=6)
+- Slime + Count Orlok  (+16.7%, n=6)
 - Bandersnatch + Shield Maiden  (+16.0%, n=10)
 - Red Knight + Jill  (+15.8%, n=6)
 - Genie + Huck Finn  (+15.0%, n=6)
 - Dark Omen + Eeyore  (+15.0%, n=6)
+- Searing Light + Huck Finn  (+15.0%, n=10)
 - Mummy + Prince Charming  (+14.5%, n=11)
 - Grendel + Spellbook  (+14.4%, n=8)
 - Tweedledum + Jack-in-the-Box  (+14.4%, n=8)
@@ -23,13 +24,11 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Freeze! + Ellen Trechend  (+14.2%, n=6)
 - Rumple + Christopher Robin  (+14.1%, n=17)
 - Little John + Jack  (+14.0%, n=10)
-- Jekyll + Stroke of Midnight  (+13.9%, n=23)
 
 ## Strongest anti-synergies (negative interaction)
 
 - Esmeralda + Glass Slipper  (-19.2%, n=6)
 - Lady of the Lake + Animate Object  (-17.9%, n=7)
-- Tin Woodman + Gargoyle  (-17.5%, n=6)
 - Black Knight + Genie  (-17.5%, n=6)
 - Tweedledum + Burning Oil  (-16.4%, n=7)
 - Bullseye + Axe Throw  (-16.2%, n=16)
@@ -37,3 +36,4 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Little John + Bigfoot  (-15.7%, n=15)
 - Banshee + Bagheera  (-15.6%, n=9)
 - Piglet + First Aid  (-15.5%, n=10)
+- Billy + Lady of the Lake  (-15.4%, n=13)
