@@ -1,16 +1,16 @@
 # Origins TCG — synergy analyzer (2-card interaction)
 
-_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 123985 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
+_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 133150 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
 
 ## Top combos (positive interaction)
 
-- Bullseye + Humpty  (+18.6%, n=7)
 - Mummy + Esmeralda  (+18.5%, n=10)
 - Li'l Billy Goat Gruff + Animate Object  (+18.3%, n=6)
 - Humpty + Red Knight  (+17.9%, n=7)
 - Genie + Buffalo Bill  (+17.5%, n=10)
 - Watson + Jekyll  (+16.7%, n=6)
 - Bandersnatch + Shield Maiden  (+16.0%, n=10)
+- Galahad + Barry  (+15.8%, n=6)
 - Cowardly Lion + Lady of the Lake  (+15.8%, n=6)
 - Red Knight + Jill  (+15.8%, n=6)
 - Genie + Huck Finn  (+15.0%, n=6)
@@ -20,20 +20,20 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Grendel + Spellbook  (+14.4%, n=8)
 - Tweedledum + Jack-in-the-Box  (+14.4%, n=8)
 - Three Blind Mice + Puck  (+14.3%, n=7)
-- Tweedledum + Itsy Bitsy Spider  (+14.3%, n=7)
 - Fairy Godmother + Basilisk  (+14.3%, n=7)
 - Twister Toss + Queen Guinevere  (+14.2%, n=6)
 - Genie + Spellbook  (+14.2%, n=6)
+- Freeze! + Ellen Trechend  (+14.2%, n=6)
 
 ## Strongest anti-synergies (negative interaction)
 
 - Esmeralda + Glass Slipper  (-19.2%, n=6)
 - Tin Woodman + Gargoyle  (-17.5%, n=6)
 - Black Knight + Genie  (-17.5%, n=6)
+- Li'l Billy Goat Gruff + Pied Piper  (-17.1%, n=7)
 - Tweedledum + Burning Oil  (-16.4%, n=7)
+- Axe Throw + Bagheera  (-16.0%, n=10)
 - Impundulu + Magic Carpet  (-15.7%, n=7)
 - Little John + Bigfoot  (-15.7%, n=15)
 - Banshee + Bagheera  (-15.6%, n=9)
 - Piglet + First Aid  (-15.5%, n=10)
-- Jekyll + Heroic Charge  (-15.0%, n=6)
-- Glinda + Banshee  (-15.0%, n=8)
