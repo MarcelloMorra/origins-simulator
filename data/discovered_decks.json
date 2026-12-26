@@ -3,17 +3,17 @@
     "name": "Island 1",
     "legend": "Three Not So Little Pigs",
     "cards": [
-      "Banshee",
-      "Bridge Troll",
-      "Cowardly Lion",
+      "Axe Throw",
+      "Barry",
+      "Buffalo Bill",
+      "Bullseye",
+      "Card Soldier",
       "Don Quixote",
-      "Esmeralda",
-      "Hare",
+      "Glinda",
       "Jabberwock",
-      "Mothman",
+      "Pied Piper",
       "Reinforcements",
-      "Scarecrow",
-      "Thumbelina",
+      "Shield Maiden",
       "White Queen"
     ]
   },
@@ -21,18 +21,18 @@
     "name": "Island 2",
     "legend": "Legion of the Dead",
     "cards": [
-      "Banshee",
-      "Beast",
-      "Bigfoot",
-      "Bridge Troll",
-      "Frog Prince",
-      "Itsy Bitsy Spider",
-      "Little John",
-      "Morgiana",
-      "Reinforcements",
-      "Rumple",
-      "Sinbad",
-      "Stroke of Midnight"
+      "Bagheera",
+      "Balor",
+      "Billy",
+      "Blue Knight",
+      "Don Quixote",
+      "Galahad",
+      "Golden Egg",
+      "Jack",
+      "Mind Palace",
+      "Mowgli",
+      "Obliterate",
+      "White Queen"
     ]
   },
   {
@@ -57,18 +57,18 @@
     "name": "Island 4",
     "legend": "Robin Hood",
     "cards": [
-      "Baloo",
-      "Basilisk",
-      "Bass Reeves",
-      "Cockatrice",
+      "Buffalo Bill",
+      "Christopher Robin",
       "Esmeralda",
-      "Fairy Godmother",
-      "Golden Egg",
-      "Huck Finn",
-      "Quasimodo",
-      "Reinforcements",
-      "Thumbelina",
-      "White Queen"
+      "Flying Monkey",
+      "Grendel",
+      "Humpty",
+      "Itsy Bitsy Spider",
+      "Marian",
+      "Mowgli",
+      "Paul Bunyan",
+      "Rain of Arrows",
+      "Thumbelina"
     ]
   }
 ]
