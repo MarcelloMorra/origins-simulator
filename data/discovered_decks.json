@@ -22,16 +22,16 @@
     "legend": "Legion of the Dead",
     "cards": [
       "Bagheera",
-      "Balor",
+      "Baloo",
       "Billy",
-      "Blue Knight",
-      "Don Quixote",
-      "Galahad",
-      "Golden Egg",
-      "Jack",
-      "Mind Palace",
+      "Count Orlok",
+      "Cowardly Lion",
+      "Esmeralda",
+      "Guy of Gisborne",
+      "Impundulu",
+      "Itsy Bitsy Spider",
       "Mowgli",
-      "Obliterate",
+      "Musketeer",
       "White Queen"
     ]
   },
@@ -57,18 +57,18 @@
     "name": "Island 4",
     "legend": "Robin Hood",
     "cards": [
-      "Buffalo Bill",
-      "Christopher Robin",
+      "Aladdin",
+      "Ali Baba",
+      "Animate Object",
+      "Cockatrice",
+      "Dark Omen",
       "Esmeralda",
-      "Flying Monkey",
-      "Grendel",
-      "Humpty",
-      "Itsy Bitsy Spider",
-      "Marian",
-      "Mowgli",
-      "Paul Bunyan",
-      "Rain of Arrows",
-      "Thumbelina"
+      "Fairy Godmother",
+      "Lady of the Lake",
+      "Obliterate",
+      "Red Knight",
+      "Toto",
+      "Watson"
     ]
   }
 ]
