@@ -1,6 +1,6 @@
 # Origins TCG — synergy analyzer (2-card interaction)
 
-_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 151452 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
+_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 157207 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
 
 ## Top combos (positive interaction)
 
@@ -8,6 +8,7 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Genie + Buffalo Bill  (+17.5%, n=10)
 - Watson + Jekyll  (+16.7%, n=6)
 - Slime + Count Orlok  (+16.7%, n=6)
+- Rumple + Grendel  (+16.2%, n=17)
 - Bandersnatch + Shield Maiden  (+16.0%, n=10)
 - Red Knight + Jill  (+15.8%, n=6)
 - Genie + Huck Finn  (+15.0%, n=6)
@@ -15,7 +16,6 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Searing Light + Huck Finn  (+15.0%, n=10)
 - Mummy + Prince Charming  (+14.5%, n=11)
 - Grendel + Spellbook  (+14.4%, n=8)
-- Tweedledum + Jack-in-the-Box  (+14.4%, n=8)
 - Dark Omen + Pied Piper  (+14.3%, n=7)
 - Three Blind Mice + Puck  (+14.3%, n=7)
 - Fairy Godmother + Basilisk  (+14.3%, n=7)
