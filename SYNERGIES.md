@@ -1,6 +1,6 @@
 # Origins TCG — synergy analyzer (2-card interaction)
 
-_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 163237 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
+_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 171001 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
 
 ## Top combos (positive interaction)
 
@@ -12,6 +12,7 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Rumple + Grendel  (+16.2%, n=17)
 - Bandersnatch + Shield Maiden  (+16.0%, n=10)
 - Red Knight + Jill  (+15.8%, n=6)
+- Frog Prince + Old MacDonald  (+15.6%, n=8)
 - Genie + Huck Finn  (+15.0%, n=6)
 - Searing Light + Huck Finn  (+15.0%, n=10)
 - Mummy + Prince Charming  (+14.5%, n=11)
@@ -23,7 +24,6 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Genie + Spellbook  (+14.2%, n=6)
 - Freeze! + Ellen Trechend  (+14.2%, n=6)
 - Rumple + Christopher Robin  (+14.1%, n=17)
-- Little John + Jack  (+14.0%, n=10)
 
 ## Strongest anti-synergies (negative interaction)
 
@@ -31,9 +31,9 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Koschei + Huck Finn  (-18.1%, n=8)
 - Lady of the Lake + Animate Object  (-17.9%, n=7)
 - Black Knight + Genie  (-17.5%, n=6)
-- Wicked Witch of the West + Jabberwock  (-16.4%, n=7)
 - Tweedledum + Burning Oil  (-16.4%, n=7)
 - Bullseye + Axe Throw  (-16.2%, n=16)
 - Impundulu + Magic Carpet  (-15.7%, n=7)
 - Little John + Bigfoot  (-15.7%, n=15)
 - Banshee + Bagheera  (-15.6%, n=9)
+- Piglet + First Aid  (-15.5%, n=10)
