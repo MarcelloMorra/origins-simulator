@@ -1,6 +1,6 @@
 # Origins TCG — synergy analyzer (2-card interaction)
 
-_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 178652 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
+_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 186831 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
 
 ## Top combos (positive interaction)
 
@@ -22,11 +22,12 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Twister Toss + Queen Guinevere  (+14.2%, n=6)
 - Genie + Spellbook  (+14.2%, n=6)
 - Freeze! + Ellen Trechend  (+14.2%, n=6)
-- Little John + Jack  (+14.0%, n=10)
 - Jekyll + Stroke of Midnight  (+13.9%, n=23)
+- Mummy + Glass Slipper  (+13.9%, n=9)
 
 ## Strongest anti-synergies (negative interaction)
 
+- Roo + Little Miss Muffet  (-19.4%, n=8)
 - Esmeralda + Glass Slipper  (-19.2%, n=6)
 - Koschei + Huck Finn  (-18.1%, n=8)
 - Lady of the Lake + Animate Object  (-17.9%, n=7)
@@ -34,6 +35,5 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Tweedledum + Burning Oil  (-16.4%, n=7)
 - Bullseye + Axe Throw  (-16.2%, n=16)
 - Impundulu + Magic Carpet  (-15.7%, n=7)
-- Little John + Bigfoot  (-15.7%, n=15)
+- Ali Baba + Scarecrow  (-15.7%, n=7)
 - Banshee + Bagheera  (-15.6%, n=9)
-- Piglet + First Aid  (-15.5%, n=10)
