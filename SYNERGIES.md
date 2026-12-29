@@ -1,6 +1,6 @@
 # Origins TCG — synergy analyzer (2-card interaction)
 
-_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 186831 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
+_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 197629 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
 
 ## Top combos (positive interaction)
 
@@ -9,26 +9,25 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Genie + Buffalo Bill  (+17.5%, n=10)
 - Watson + Jekyll  (+16.7%, n=6)
 - Slime + Count Orlok  (+16.7%, n=6)
-- Rumple + Grendel  (+16.5%, n=20)
 - Bandersnatch + Shield Maiden  (+16.0%, n=10)
 - Red Knight + Jill  (+15.8%, n=6)
+- Rumple + Grendel  (+15.2%, n=32)
 - Genie + Huck Finn  (+15.0%, n=6)
 - Searing Light + Huck Finn  (+15.0%, n=10)
+- Rumple + Doppelganger  (+15.0%, n=8)
 - Mummy + Prince Charming  (+14.5%, n=11)
+- Cowardly Lion + Queen Guinevere  (+14.4%, n=9)
 - Grendel + Spellbook  (+14.4%, n=8)
-- Dark Omen + Pied Piper  (+14.3%, n=7)
 - Three Blind Mice + Puck  (+14.3%, n=7)
 - Fairy Godmother + Basilisk  (+14.3%, n=7)
 - Twister Toss + Queen Guinevere  (+14.2%, n=6)
 - Genie + Spellbook  (+14.2%, n=6)
 - Freeze! + Ellen Trechend  (+14.2%, n=6)
-- Jekyll + Stroke of Midnight  (+13.9%, n=23)
 - Mummy + Glass Slipper  (+13.9%, n=9)
 
 ## Strongest anti-synergies (negative interaction)
 
-- Roo + Little Miss Muffet  (-19.4%, n=8)
-- Esmeralda + Glass Slipper  (-19.2%, n=6)
+- Jekyll + Pied Piper  (-18.3%, n=6)
 - Koschei + Huck Finn  (-18.1%, n=8)
 - Lady of the Lake + Animate Object  (-17.9%, n=7)
 - Black Knight + Genie  (-17.5%, n=6)
@@ -37,3 +36,4 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Impundulu + Magic Carpet  (-15.7%, n=7)
 - Ali Baba + Scarecrow  (-15.7%, n=7)
 - Banshee + Bagheera  (-15.6%, n=9)
+- Piglet + First Aid  (-15.5%, n=10)
