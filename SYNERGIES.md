@@ -1,6 +1,6 @@
 # Origins TCG — synergy analyzer (2-card interaction)
 
-_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 197629 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
+_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 203328 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
 
 ## Top combos (positive interaction)
 
@@ -11,19 +11,19 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Slime + Count Orlok  (+16.7%, n=6)
 - Bandersnatch + Shield Maiden  (+16.0%, n=10)
 - Red Knight + Jill  (+15.8%, n=6)
-- Rumple + Grendel  (+15.2%, n=32)
 - Genie + Huck Finn  (+15.0%, n=6)
 - Searing Light + Huck Finn  (+15.0%, n=10)
 - Rumple + Doppelganger  (+15.0%, n=8)
 - Mummy + Prince Charming  (+14.5%, n=11)
-- Cowardly Lion + Queen Guinevere  (+14.4%, n=9)
 - Grendel + Spellbook  (+14.4%, n=8)
 - Three Blind Mice + Puck  (+14.3%, n=7)
 - Fairy Godmother + Basilisk  (+14.3%, n=7)
-- Twister Toss + Queen Guinevere  (+14.2%, n=6)
 - Genie + Spellbook  (+14.2%, n=6)
 - Freeze! + Ellen Trechend  (+14.2%, n=6)
 - Mummy + Glass Slipper  (+13.9%, n=9)
+- Reinforcements + Glinda  (+13.8%, n=17)
+- Paul Bunyan + Slime  (+13.8%, n=8)
+- Jabberwock + Mothman  (+13.6%, n=7)
 
 ## Strongest anti-synergies (negative interaction)
 
