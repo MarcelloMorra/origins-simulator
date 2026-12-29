@@ -39,35 +39,35 @@
     "name": "Island 3",
     "legend": "Van Helsing",
     "cards": [
-      "Ali Baba",
-      "Buffalo Bill",
+      "Baloo",
+      "Count Orlok",
+      "Dark Omen",
       "Don Quixote",
-      "Fairy Godmother",
-      "Frog Prince",
-      "Itsy Bitsy Spider",
-      "Phuong Hoang",
-      "Red Knight",
-      "Reinforcements",
-      "Scarecrow",
-      "Stroke of Midnight",
-      "Toto"
+      "Doppelganger",
+      "El Charro Negro",
+      "Franken Bride",
+      "Jabberwock",
+      "Jack",
+      "Jekyll",
+      "Pied Piper",
+      "Rumple"
     ]
   },
   {
     "name": "Island 4",
     "legend": "Robin Hood",
     "cards": [
-      "Big Bad Wolf",
-      "Bigfoot",
-      "Buffalo Bill",
-      "Bullseye",
+      "Boitata",
+      "Count Orlok",
+      "Cowardly Lion",
+      "Dark Omen",
       "Don Quixote",
-      "Doppelganger",
-      "Golden Egg",
+      "Ellen Trechend",
       "Jabberwock",
+      "Necromancer",
+      "Stroke of Midnight",
       "Thumbelina",
       "Tin Woodman",
-      "Tweedledum",
       "White Queen"
     ]
   }
