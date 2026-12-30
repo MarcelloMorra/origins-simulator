@@ -1,10 +1,10 @@
 # Origins TCG — synergy analyzer (2-card interaction)
 
-_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 209086 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
+_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 217249 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
 
 ## Top combos (positive interaction)
 
-- Lancelot + Jill  (+22.9%, n=7)
+- Lancelot + Jill  (+22.5%, n=16)
 - Beast + Ellen Trechend  (+18.8%, n=8)
 - Humpty + Red Knight  (+17.9%, n=7)
 - Genie + Buffalo Bill  (+17.5%, n=10)
@@ -15,15 +15,15 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Genie + Huck Finn  (+15.0%, n=6)
 - Searing Light + Huck Finn  (+15.0%, n=10)
 - Rumple + Doppelganger  (+15.0%, n=8)
+- Dark Omen + Baba Yaga  (+14.5%, n=11)
 - Mummy + Prince Charming  (+14.5%, n=11)
+- Rumple + Lancelot  (+14.4%, n=9)
 - Grendel + Spellbook  (+14.4%, n=8)
 - Three Blind Mice + Puck  (+14.3%, n=7)
 - Fairy Godmother + Basilisk  (+14.3%, n=7)
 - Genie + Spellbook  (+14.2%, n=6)
 - Freeze! + Ellen Trechend  (+14.2%, n=6)
 - Mummy + Glass Slipper  (+13.9%, n=9)
-- Reinforcements + Glinda  (+13.8%, n=17)
-- Paul Bunyan + Slime  (+13.8%, n=8)
 
 ## Strongest anti-synergies (negative interaction)
 
@@ -33,7 +33,7 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Black Knight + Genie  (-17.5%, n=6)
 - Tweedledum + Burning Oil  (-16.4%, n=7)
 - Bullseye + Axe Throw  (-16.2%, n=16)
+- Piglet + Pied Piper  (-16.0%, n=10)
 - Impundulu + Magic Carpet  (-15.7%, n=7)
 - Ali Baba + Scarecrow  (-15.7%, n=7)
 - Banshee + Bagheera  (-15.6%, n=9)
-- Piglet + First Aid  (-15.5%, n=10)
