@@ -1,9 +1,10 @@
 # Origins TCG — synergy analyzer (2-card interaction)
 
-_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 203328 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
+_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 209086 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
 
 ## Top combos (positive interaction)
 
+- Lancelot + Jill  (+22.9%, n=7)
 - Beast + Ellen Trechend  (+18.8%, n=8)
 - Humpty + Red Knight  (+17.9%, n=7)
 - Genie + Buffalo Bill  (+17.5%, n=10)
@@ -23,7 +24,6 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Mummy + Glass Slipper  (+13.9%, n=9)
 - Reinforcements + Glinda  (+13.8%, n=17)
 - Paul Bunyan + Slime  (+13.8%, n=8)
-- Jabberwock + Mothman  (+13.6%, n=7)
 
 ## Strongest anti-synergies (negative interaction)
 
