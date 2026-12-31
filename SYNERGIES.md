@@ -1,11 +1,9 @@
 # Origins TCG — synergy analyzer (2-card interaction)
 
-_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 225535 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
+_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 233892 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
 
 ## Top combos (positive interaction)
 
-- Lancelot + Jill  (+20.7%, n=22)
-- Beast + Ellen Trechend  (+18.8%, n=8)
 - Humpty + Red Knight  (+17.9%, n=7)
 - Genie + Buffalo Bill  (+17.5%, n=10)
 - Watson + Jekyll  (+16.7%, n=6)
@@ -19,11 +17,13 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Grendel + Spellbook  (+14.4%, n=8)
 - Three Blind Mice + Puck  (+14.3%, n=7)
 - Fairy Godmother + Basilisk  (+14.3%, n=7)
+- Marian + Jill  (+14.2%, n=12)
 - Genie + Spellbook  (+14.2%, n=6)
 - Freeze! + Ellen Trechend  (+14.2%, n=6)
 - Mummy + Glass Slipper  (+13.9%, n=9)
 - Reinforcements + Glinda  (+13.8%, n=17)
 - Paul Bunyan + Slime  (+13.8%, n=8)
+- Doppelganger + Jill  (+13.5%, n=10)
 
 ## Strongest anti-synergies (negative interaction)
 
@@ -32,8 +32,8 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Lady of the Lake + Animate Object  (-17.9%, n=7)
 - Black Knight + Genie  (-17.5%, n=6)
 - Tweedledum + Burning Oil  (-16.4%, n=7)
+- Big Bad Wolf + Mothman  (-16.4%, n=7)
 - Bullseye + Axe Throw  (-16.2%, n=16)
-- Piglet + Pied Piper  (-16.0%, n=15)
 - Impundulu + Magic Carpet  (-15.7%, n=7)
 - Ali Baba + Scarecrow  (-15.7%, n=7)
 - Banshee + Bagheera  (-15.6%, n=9)
