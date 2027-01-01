@@ -21,17 +21,17 @@
     "name": "Island 2",
     "legend": "Legion of the Dead",
     "cards": [
-      "Baba Yaga",
-      "Big Bad Wolf",
+      "Ali Baba",
+      "Billy",
+      "Cockatrice",
       "Esmeralda",
-      "Grendel",
-      "Huck Finn",
-      "Jill",
-      "Lancelot",
-      "Pied Piper",
-      "Piglet",
-      "Quasimodo",
-      "Toto",
+      "Galahad",
+      "Huntsman",
+      "Necromancer",
+      "Queen Guinevere",
+      "Reinforcements",
+      "Rumple",
+      "Thumbelina",
       "White Queen"
     ]
   },
@@ -57,18 +57,18 @@
     "name": "Island 4",
     "legend": "Robin Hood",
     "cards": [
-      "Big Bad Wolf",
-      "Christopher Robin",
-      "Cowardly Lion",
-      "Dark Omen",
-      "Grendel",
-      "Huck Finn",
+      "Aladdin",
+      "Baba Yaga",
+      "Balor",
+      "Don Quixote",
+      "Gargoyle",
+      "Impundulu",
       "Jabberwock",
-      "Paul Bunyan",
+      "Mothman",
       "Red Knight",
-      "Rumple",
-      "Slime",
-      "White Queen"
+      "Stroke of Midnight",
+      "Toto",
+      "Wicked Stepsisters"
     ]
   }
 ]
