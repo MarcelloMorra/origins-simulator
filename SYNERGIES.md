@@ -1,9 +1,10 @@
 # Origins TCG — synergy analyzer (2-card interaction)
 
-_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 257443 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
+_Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agent, 263138 pair-samples over a 48-card pool. Positive = a real COMBO (worth more together). Caveats: greedy-piloted (combos needing clever play are under-seen → MCTS later), noisy, only pairs within the candidate pool are tested._
 
 ## Top combos (positive interaction)
 
+- Count Orlok + Butch Cassidy  (+21.7%, n=6)
 - Humpty + Red Knight  (+17.9%, n=7)
 - Genie + Buffalo Bill  (+17.5%, n=10)
 - Watson + Jekyll  (+16.7%, n=6)
@@ -23,7 +24,6 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Marian + Jill  (+13.3%, n=18)
 - Humpty + Thumbelina  (+13.2%, n=11)
 - Genie + Cockatrice  (+13.1%, n=8)
-- Humpty + Cowardly Lion  (+12.9%, n=12)
 
 ## Strongest anti-synergies (negative interaction)
 
@@ -33,7 +33,7 @@ _Interaction = WR(both) − WR(A only) − WR(B only) + WR(neither), greedy agen
 - Black Knight + Genie  (-17.5%, n=6)
 - Tweedledum + Burning Oil  (-16.4%, n=7)
 - Bullseye + Axe Throw  (-16.2%, n=16)
+- Lightning Strike + Butch Cassidy  (-15.8%, n=6)
 - Impundulu + Magic Carpet  (-15.7%, n=7)
 - Ali Baba + Scarecrow  (-15.7%, n=7)
 - Banshee + Bagheera  (-15.6%, n=9)
-- Piglet + First Aid  (-15.5%, n=10)
