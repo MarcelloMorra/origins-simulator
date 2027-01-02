@@ -3,17 +3,17 @@
     "name": "Island 1",
     "legend": "Three Not So Little Pigs",
     "cards": [
+      "Baloo",
+      "Bandersnatch",
       "Bass Reeves",
+      "Bridge Troll",
+      "Bullseye",
       "Don Quixote",
       "Fairy Godmother",
-      "Grendel",
-      "Kanga",
-      "Lady of the Lake",
-      "Necromancer",
-      "Old MacDonald",
-      "Queen Guinevere",
-      "Stroke of Midnight",
-      "Tweedledum",
+      "Gargoyle",
+      "Jack",
+      "Rumple",
+      "Twister Toss",
       "White Queen"
     ]
   },
@@ -22,17 +22,17 @@
     "legend": "Legion of the Dead",
     "cards": [
       "Ali Baba",
-      "Billy",
-      "Cockatrice",
+      "Big Bad Wolf",
+      "Buffalo Bill",
+      "Card Soldier",
       "Esmeralda",
-      "Galahad",
-      "Huntsman",
-      "Necromancer",
-      "Queen Guinevere",
-      "Reinforcements",
+      "Golden Egg",
+      "Jabberwock",
+      "Mowgli",
+      "Piglet",
       "Rumple",
-      "Thumbelina",
-      "White Queen"
+      "Stroke of Midnight",
+      "Three Blind Mice"
     ]
   },
   {
@@ -57,18 +57,18 @@
     "name": "Island 4",
     "legend": "Robin Hood",
     "cards": [
-      "Baloo",
-      "Blue Knight",
-      "Butch Cassidy",
       "Captain Ahab",
+      "Card Soldier",
       "Cockatrice",
-      "Davy Crockett",
-      "Frog Prince",
-      "Little Miss Muffet",
-      "Paul Bunyan",
-      "Shahrazad",
-      "Stroke of Midnight",
-      "White Queen"
+      "Cowardly Lion",
+      "Freeze!",
+      "Gargoyle",
+      "Hare",
+      "Koschei",
+      "Little John",
+      "Necromancer",
+      "Rain of Arrows",
+      "Stroke of Midnight"
     ]
   }
 ]
